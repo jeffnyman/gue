@@ -221,7 +221,7 @@ internal static class Program
                 }
             }
 
-            if (options.ShotFolder is not null && tick % options.ShotEvery == 0 && host.Graphics.LastFrame is not null)
+            if (options.ShotFolder is not null && tick % options.ShotEvery == 0 && (host.Graphics.LastFrame ?? (object?)host.Graphics.LastTrueColorFrame) is not null)
             {
                 File.WriteAllBytes(Path.Combine(options.ShotFolder, $"{tick:D6}.png"), host.Graphics.EncodePng());
             }
@@ -233,7 +233,7 @@ internal static class Program
             File.WriteAllBytes(options.Wav, Gue.Audio.WavWriter.Encode(recording.ToArray(), host.Audio.SampleRate, 2));
         }
 
-        if (options.Screenshot is not null && host.Graphics.LastFrame is not null)
+        if (options.Screenshot is not null && (host.Graphics.LastFrame ?? (object?)host.Graphics.LastTrueColorFrame) is not null)
         {
             File.WriteAllBytes(options.Screenshot, host.Graphics.EncodePng());
         }

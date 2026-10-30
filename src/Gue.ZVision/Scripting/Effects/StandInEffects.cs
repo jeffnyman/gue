@@ -255,19 +255,6 @@ public sealed class DistortEffect : ScriptingEffect
     public float EndLineScale { get; }
 }
 
-/// <summary>RegionNode: a graphics effect (waves, light, fog) over part of the view, until killed.</summary>
-public sealed class RegionEffect(ZVisionEngine engine, uint key, string art, string custom, int type, int delay)
-    : ScriptingEffect(engine, key, ScriptingEffectType.Region)
-{
-    public string Art { get; } = art;
-
-    public string Custom { get; } = custom;
-
-    public int EffectType { get; } = type;
-
-    public int Delay { get; } = delay;
-}
-
 /// <summary>ttyTextNode: text typed out a character at a time; 1 while it types, here with nothing to type.</summary>
 public sealed class TtyTextEffect : ScriptingEffect
 {

@@ -46,7 +46,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
-| ZVISION | Z0 and Z1 done: detection, ZFS archives, LZSS, the ZIX index and search paths (both games from a folder or the DVD image); the scripts run, from the title screens into the first locations. | Rendering onward (Z2 to Z6). |
+| ZVISION | Z0 to Z2 done: detection and data access (both games from a folder or the DVD image), the scripts, and the screen: panoramas, tilts, turning, cursors, region effects. | Controls onward (Z3 to Z6). |
 
 ## Game data
 
@@ -288,13 +288,44 @@ its data is already on disk.
   `sscanf` on the formats the actions use.
 - `gue --trace` logs every puzzle that fires with its results; `-v` logs each location reached.
 
-### Z2. Rendering
+### Z2. Rendering: done
 
-- Source: `graphics/render_manager.cpp`, `render_table.cpp`, `graphics/effects/`, `cursors/`.
-- 640x480 true colour (`ITrueColorGraphicsDriver`), the panorama and tilt warp tables, the
-  background scroll, cursors.
-- The per-frame warp is the hot path. Profile it early, especially if a browser host follows.
-- Check: headless screenshots of the first locations of each game.
+- Source: `graphics/render_manager.cpp`, `render_table.cpp`, `graphics/effects/`, `cursors/`,
+  `scripting/effects/region_effect.cpp`, `core/events.cpp`, `core/clock.cpp`, and the main loop
+  of `ZVision::run`.
+- Ported: `Graphics/RenderManager` (the two games' screen layouts, the background image and the
+  part of it in view with the panorama's wrap at its seam, the effects, the menu and text areas,
+  coloured-key blits, the light and fog masks, turning and its full-turn count, the tilt's
+  limits, `rotate_to`), `Graphics/RenderTable` (the cylinder warp for panoramas and tilts, high
+  quality bilinear and low quality nearest, from the same quarter-table mirrored),
+  `Graphics/ImageReader` (TGZ and the games' TGA files, panoramas turned round),
+  `Graphics/CursorManager` (the eighteen cursors up and pushed, the item cursors), the wave,
+  light and fog effects behind the `region` action (a sub-agent's port), and from `events.cpp`
+  the mouse and keyboard handling that turns the view, the key codes the scripts read, and the
+  cheats that move the player (the GO cheat goes to any location; the ones that show a message
+  wait for the subtitles).
+- The engine: the game loop is ScummVM's `run()` as an async task on the `FrameScheduler`, as
+  MADE's interpreter is, so `rotate_to` (and the videos of Z5) wait on frames where ScummVM
+  blocks; the script manager's cycle is async for the same reason. The game clock stops while
+  the view turns. Frames are 60 a second with the turning speed halved, which is ScummVM's
+  frame limiter deferring to vsync, its usual case; the scene is composed every cycle and a
+  render delay only holds back showing it, as in ScummVM. Everything is RGB 555 until the frame
+  goes to the host in true colour, with the cursor drawn over it.
+- Left out: the DVD's high-resolution mode and the wide-screen option (with the MPEG-2 movies).
+- Differences from ScummVM: the one 24-bit TGA (Grand Inquisitor's `g0lpv071.tga`) is converted,
+  where ScummVM reads its pixels as 16-bit; a missing cursor file gives an empty cursor rather
+  than an error; the effects do nothing where ScummVM would crash (a light's point off the
+  background, a missing fog image).
+- Checked: headless screenshots of both title screens, Nemesis's ta30 (the first temple
+  panorama) and mc2e (a tilt), Grand Inquisitor's ps10 in Port Foozle. Tests: the title screen
+  is its image pixel for pixel; the panorama turns with the mouse at the window's edge (with the
+  right-arrow cursor) and stops in the middle, and the arrow keys turn it by the keyboard speed;
+  the tilt starts at its gap; the warp is symmetrical and a tilt keeps its view inside the
+  image; the cursors of both games load; TGA orientation, transposed panoramas, coloured-key
+  blits and `Common::Rect` clipping; the effects on synthetic surfaces, and all 37 region
+  actions in Nemesis's scripts built and drawn in their locations.
+- `gue --key` with the GO cheat (for example `100:g;105:o;110:t;115:a;120:3;125:0`) reaches any
+  location headless until the controls arrive.
 
 ### Z3. Controls
 

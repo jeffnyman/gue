@@ -1,5 +1,7 @@
 using Gue.Core.Hosting;
 using Gue.ZVision.Detection;
+using Gue.ZVision.Graphics;
+using Gue.ZVision.Graphics.Effects;
 using Gue.ZVision.Scripting.Controls;
 using Gue.ZVision.Scripting.Effects;
 
@@ -28,6 +30,9 @@ public abstract class ResultAction(ZVisionEngine engine, int slotKey, string nam
 
     /// <summary>Runs the action: false when the script system should stop testing puzzles until the next cycle.</summary>
     public abstract bool Execute();
+
+    /// <summary>Runs the action, waiting on frames where ScummVM's blocks (turning to a view, a video).</summary>
+    public virtual ValueTask<bool> ExecuteAsync() => new(Execute());
 
     public virtual void Dispose()
     {
@@ -865,39 +870,135 @@ public sealed class ActionQuit(ZVisionEngine engine, int slotKey) : ResultAction
     }
 }
 
-/// <summary>ActionRegion (Nemesis only): a wave, light or fog effect over part of the view.</summary>
+/// <summary>
+/// ActionRegion (Nemesis only): a wave, light or fog effect over part of the view. The arguments
+/// are the art (a picture, or for a light <c>useart[x,y,depth]</c>), the rectangle, the delay
+/// between steps, the kind, whether it works on the background before the warp, an unused number,
+/// and the kind's own settings.
+/// </summary>
 public sealed class ActionRegion : ResultAction
 {
     private readonly string _art = string.Empty;
     private readonly string _custom = string.Empty;
-    private readonly int _delay;
-    private readonly int _type;
+    private readonly ushort _delay;
+    private readonly ushort _type;
+    private readonly ushort _unk1;
+    private readonly ushort _unk2;
+    private ZRect _rect;
 
     public ActionRegion(ZVisionEngine engine, int slotKey, string line)
         : base(engine, slotKey, "region", line)
     {
-        if (CFormat.Scan(line, "%s %d %d %d %d %hu %hu %hu %hu %s") is not { Count: 10 } scan)
+        var scan = CFormat.Scan(line, "%s %d %d %d %d %hu %hu %hu %hu %s");
+
+        // sscanf writes the numbers it reached straight into the members, even when the line is malformed
+        int count = Math.Max(scan.Count, 0);
+        _delay = count > 5 ? scan.UShort(5) : (ushort)0;
+        _type = count > 6 ? scan.UShort(6) : (ushort)0;
+        _unk1 = count > 7 ? scan.UShort(7) : (ushort)0;
+        _unk2 = count > 8 ? scan.UShort(8) : (ushort)0;
+        if (scan.Count != 10)
         {
             Malformed();
             return;
         }
 
         _art = scan.String(0);
-        _delay = scan.UShort(5);
-        _type = scan.UShort(6);
         _custom = scan.String(9);
+        _rect = new ZRect(scan.Int(1), scan.Int(2), scan.Int(3) + 1, scan.Int(4) + 1);
     }
+
+    /// <summary>The rectangle the effect covers; a fog's becomes its mask's size when it runs.</summary>
+    public ZRect Rect => _rect;
+
+    /// <summary>The kind of effect: 0 waves, 1 light, 9 fog.</summary>
+    public int EffectType => _type;
+
+    /// <summary>The fourth number, which ScummVM reads and ignores.</summary>
+    public int Unknown2 => _unk2;
 
     public override bool Execute()
     {
-        // ScummVM adds the effect only for the three kinds it knows: 0 waves, 1 light, 9 fog
-        if (ScriptManager.GetSideFX((uint)SlotKey) is null && _type is 0 or 1 or 9)
+        if (ScriptManager.GetSideFX((uint)SlotKey) is not null)
         {
-            ScriptManager.AddSideFX(new RegionEffect(Engine, (uint)SlotKey, _art, _custom, _type, _delay));
+            return true;
+        }
+
+        var renderManager = Engine.RenderManager;
+        GraphicsEffect? effect = null;
+        switch (_type)
+        {
+            case 0:
+                {
+                    var scan = CFormat.Scan(_custom, "%hu,%hu,%hu,%lf,%lf,%lf,");
+                    if (scan.Count != 6)
+                    {
+                        MalformedCustom();
+                        break;
+                    }
+
+                    // centre x, centre y and frames are uint16 passed as int16; the doubles as float
+                    effect = new WaveEffect(Engine, (uint)SlotKey, _rect, _unk1 != 0, (short)scan.UShort(2), (short)scan.UShort(0), (short)scan.UShort(1),
+                        (float)scan.Double(3), (float)scan.Double(4), (float)scan.Double(5));
+                    break;
+                }
+
+            case 1:
+                {
+                    // a panorama's art is stored on its side: the point's coordinates come the other way round
+                    var scan = CFormat.Scan(_art, "useart[%hu,%hu,%hu]");
+                    if (scan.Count != 3)
+                    {
+                        Engine.Log.Debug("zvision.script", $"Malformed ActionRegion art string: {_art}");
+                        break;
+                    }
+
+                    bool panorama = renderManager.RenderTable.State == RenderState.Panorama;
+                    int aX = (short)scan.UShort(panorama ? 1 : 0);
+                    int aY = (short)scan.UShort(panorama ? 0 : 1);
+                    int aD = (short)scan.UShort(2);
+                    var map = renderManager.MakeEffectMap(aX, aY, aD, _rect, out int minD, out int maxD);
+                    effect = new LightEffect(Engine, (uint)SlotKey, _rect, _unk1 != 0, map, unchecked((sbyte)CFormat.Atoi(_custom)), unchecked((sbyte)minD), unchecked((sbyte)maxD));
+                    break;
+                }
+
+            case 9:
+                {
+                    var scan = CFormat.Scan(_custom, "%hd,%d,%s");
+                    if (scan.Count != 3)
+                    {
+                        MalformedCustom();
+                        break;
+                    }
+
+                    // the art is the mask, and the rectangle becomes its size (for good: ScummVM changes the member)
+                    var tempMask = renderManager.ReadImageToSurface(_art) ?? new Surface555(0, 0);
+                    if (_rect.Width != tempMask.Width)
+                    {
+                        _rect = _rect.WithWidth(tempMask.Width);
+                    }
+
+                    if (_rect.Height != tempMask.Height)
+                    {
+                        _rect = _rect.WithHeight(tempMask.Height);
+                    }
+
+                    var map = RenderManager.MakeEffectMap(tempMask, 0);
+                    effect = new FogEffect(Engine, (uint)SlotKey, _rect, _unk1 != 0, map, scan.String(2));
+                    break;
+                }
+        }
+
+        if (effect is not null)
+        {
+            ScriptManager.AddSideFX(new RegionEffect(Engine, (uint)SlotKey, effect, _delay));
+            renderManager.AddEffect(effect);
         }
 
         return true;
     }
+
+    private void MalformedCustom() => Engine.Log.Debug("zvision.script", $"Malformed ActionRegion custom string: {_custom}");
 
     public override void Dispose()
     {
@@ -973,9 +1074,12 @@ public sealed class ActionRotateTo : ResultAction
         _time = scan.Count > 1 ? scan.Int(1) : 0;
     }
 
-    public override bool Execute()
+    /// <summary>Turning waits on frames; scripts run it through <see cref="ExecuteAsync"/>.</summary>
+    public override bool Execute() => throw new InvalidOperationException("rotate_to waits on frames: use ExecuteAsync.");
+
+    public override async ValueTask<bool> ExecuteAsync()
     {
-        Engine.RenderManager.RotateTo(_toPos, _time);
+        await Engine.RenderManager.RotateToAsync(_toPos, _time);
         return true;
     }
 }
@@ -1008,8 +1112,32 @@ public sealed class ActionSetPartialScreen : ResultAction
 
     public override bool Execute()
     {
-        // which colour is transparent is the renderer's business (stage Z2)
-        Engine.RenderManager.RenderImageToBackground(_fileName, _x, _y);
+        var renderManager = Engine.RenderManager;
+        if (Engine.GameId == ZVisionGameId.Nemesis)
+        {
+            // Nemesis: any colour means the colour of the image's top-left pixel is see-through
+            if (_backgroundColor != 0)
+            {
+                renderManager.RenderImageToBackground(_fileName, _x, _y, 0, 0);
+            }
+            else
+            {
+                renderManager.RenderImageToBackground(_fileName, _x, _y);
+            }
+        }
+        else if (_backgroundColor >= 0)
+        {
+            renderManager.RenderImageToBackground(_fileName, _x, _y, (uint)_backgroundColor);
+        }
+        else if (_backgroundColor == -2)
+        {
+            renderManager.RenderImageToBackground(_fileName, _x, _y, 0, 0);
+        }
+        else
+        {
+            renderManager.RenderImageToBackground(_fileName, _x, _y);
+        }
+
         return true;
     }
 }

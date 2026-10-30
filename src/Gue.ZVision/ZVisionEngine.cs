@@ -1,5 +1,6 @@
 using Gue.Core.Graphics;
 using Gue.Core.Hosting;
+using Gue.Core.Input;
 using Gue.Core.Storage;
 using Gue.ZVision.Detection;
 using Gue.ZVision.Files;
@@ -9,9 +10,12 @@ using Gue.ZVision.Scripting;
 namespace Gue.ZVision;
 
 /// <summary>
-/// The Z-Vision engine, port of ScummVM's <c>ZVision</c> (<c>engines/zvision/zvision.cpp</c>).
-/// So far it finds the game's files (stage Z0) and runs its scripts (Z1), on an empty 640x480
-/// screen: the renderer, controls, sound and video come with the later stages.
+/// The Z-Vision engine, port of ScummVM's <c>ZVision</c> (<c>engines/zvision/zvision.cpp</c> and
+/// <c>core/events.cpp</c>). The game loop runs as an async task the engine resumes from
+/// <see cref="Tick"/>, so that what blocks in ScummVM (turning to a view, playing a video) can
+/// wait on frames here. So far: the game's files, its scripts, and the screen with the panorama
+/// and tilt views, the cursors and turning with the mouse and arrow keys. The controls, sound,
+/// video and menus come with the later stages.
 /// </summary>
 public sealed class ZVisionEngine : Engine
 {
@@ -19,9 +23,28 @@ public sealed class ZVisionEngine : Engine
     public const int ScreenWidth = 640;
     public const int ScreenHeight = 480;
 
+    // how close to the working window's edges the mouse turns the view
+    private const int RotationScreenEdgeOffset = 60;
+    private const int MaxRotationSpeed = 400;
+
+    // ScummVM limits the game to 30 frames a second, but defers to the display's vsync when it is
+    // on, as it usually is: 60 frames, with the turning speed halved to keep it the same
+    private const int FramesPerSecond = 60;
+    private const int KeyBufferSize = 20;
+
     private readonly Random _random;
-    private Surface8? _screen;
-    private double _pendingMillis;
+    private readonly Queue<InputEvent> _events = new();
+    private readonly byte[] _cheatBuffer = new byte[KeyBufferSize];
+    private Surface32? _frame;
+    private Task? _gameTask;
+    private TimeSpan _engineTime;
+    private TimeSpan _clockLast;
+    private TimeSpan _clockPausedAt;
+    private bool _clockPaused;
+    private TimeSpan _lastFrameStart;
+    private int _frameRenderDelay;
+    private int _mouseVelocity;
+    private int _keyboardVelocity;
     private bool _quit;
 
     public ZVisionEngine(IHost host, IGameContainer game, ZVisionDetectedGame detected)
@@ -42,16 +65,15 @@ public sealed class ZVisionEngine : Engine
 
     public ScriptManager ScriptManager { get; private set; } = null!;
 
-    public RenderManager RenderManager { get; } = new();
+    public RenderManager RenderManager { get; private set; } = null!;
 
-    /// <summary>Whether the scripts want the cursor shown (the cursor action).</summary>
-    public bool MouseVisible { get; set; } = true;
+    public CursorManager CursorManager { get; private set; } = null!;
+
+    /// <summary>What the game loop's waits run on; the engine advances it from <see cref="Tick"/>.</summary>
+    public FrameScheduler Scheduler { get; } = new();
 
     /// <summary>The menu bar's enabled menus, as menu_bar_enable sets them.</summary>
     public ushort MenuBarEnabled { get; set; } = 0xFFFF;
-
-    /// <summary>Frames the renderer is to hold off for, as delay_render and location changes ask.</summary>
-    public uint RenderDelay { get; private set; }
 
     /// <summary>The videos the scripts played, which are passed over until stage Z5.</summary>
     public List<string> VideosPassedOver { get; } = [];
@@ -62,7 +84,17 @@ public sealed class ZVisionEngine : Engine
     /// <summary>Called with each location reached; may be set before <see cref="Initialize"/>.</summary>
     public Action<Location>? LocationTrace { get; init; }
 
+    /// <summary>Where the host's mouse is, in screen coordinates.</summary>
+    public (int X, int Y) MousePosition { get; private set; } = (ScreenWidth / 2, ScreenHeight / 2);
+
     public bool ShouldQuit => _quit;
+
+    /// <summary>Whether the scripts want the cursor shown (the cursor action).</summary>
+    public bool MouseVisible
+    {
+        get => CursorManager.Visible;
+        set => CursorManager.ShowMouse(value);
+    }
 
     public override void Initialize()
     {
@@ -75,42 +107,102 @@ public sealed class ZVisionEngine : Engine
 
         Host.Graphics.SetMode(ScreenWidth, ScreenHeight);
         Host.Graphics.SetTitle($"GUE - {Detected.Title}");
-        _screen = new Surface8(ScreenWidth, ScreenHeight);
+        _frame = new Surface32(ScreenWidth, ScreenHeight);
 
-        // ZVision::initialize: the scripts start, then the settings go into the state table
+        // ZVision::initialize: the managers, the scripts, then the settings into the state table
+        RenderManager = new RenderManager(this, GameId == ZVisionGameId.Nemesis ? ScreenLayout.Nemesis : ScreenLayout.GrandInquisitor);
+        CursorManager = new CursorManager(Files, GameId);
         ScriptManager = new ScriptManager(this) { PuzzleTrace = PuzzleTrace, LocationTrace = LocationTrace };
         ScriptManager.Initialize();
         LoadSettings();
     }
 
+    /// <summary>Starts the game loop; the first <see cref="Tick"/> calls it, a test may call it sooner.</summary>
+    public void Start()
+    {
+        if (_gameTask is not null)
+        {
+            return;
+        }
+
+        if (ScriptManager is null)
+        {
+            throw new InvalidOperationException("ZVisionEngine.Start: call Initialize first.");
+        }
+
+        using (NoSynchronizationContext.Enter())
+        {
+            _gameTask = RunAsync();
+        }
+    }
+
     public override TickResult Tick(TimeSpan elapsed)
     {
-        if (_quit)
+        using var noContext = NoSynchronizationContext.Enter();
+        _engineTime += elapsed;
+        while (Host.Input.TryRead(out var inputEvent))
+        {
+            if (inputEvent.Type == InputEventType.Quit)
+            {
+                _quit = true;
+                return TickResult.Quit;
+            }
+
+            if (inputEvent.Type is InputEventType.MouseMove or InputEventType.MouseDown or InputEventType.MouseUp)
+            {
+                MousePosition = (inputEvent.X, inputEvent.Y);
+            }
+
+            _events.Enqueue(inputEvent);
+        }
+
+        Start();
+        Scheduler.Advance(_engineTime);
+        if (_gameTask is { IsFaulted: true })
+        {
+            var inner = _gameTask.Exception?.InnerException ?? _gameTask.Exception!;
+            throw new InvalidOperationException($"The Z-Vision engine failed: {inner.Message}", inner);
+        }
+
+        if (_gameTask is null || _gameTask.IsCompleted || _quit)
         {
             return TickResult.Quit;
         }
 
-        // ZVision::run's loop: the clock, then the scripts
-        _pendingMillis += elapsed.TotalMilliseconds;
-        uint deltaTime = (uint)_pendingMillis;
-        _pendingMillis -= deltaTime;
-        ScriptManager.Process(deltaTime);
-
-        if (RenderDelay > 0)
-        {
-            RenderDelay--;
-        }
-
-        Host.Graphics.Present(_screen!);
-        return _quit ? TickResult.Quit : TickResult.Immediately;
+        // the cursor follows the mouse even while the game waits
+        PresentScreen();
+        var delay = (Scheduler.WakeAt ?? _engineTime) - _engineTime;
+        return delay > TimeSpan.Zero ? TickResult.After(delay) : TickResult.Immediately;
     }
 
     /// <summary>getRandomNumber: 0 to <paramref name="max"/>, both included.</summary>
     public int GetRandomNumber(int max) => (int)(uint)_random.NextInt64((uint)max + 1L);
 
-    public void SetRenderDelay(uint frames) => RenderDelay = frames;
+    /// <summary>setRenderDelay: the next frames are not shown, for scenes that need a moment to settle.</summary>
+    public void SetRenderDelay(uint frames) => _frameRenderDelay = (int)frames;
+
+    public bool CanRender => _frameRenderDelay <= 0;
 
     public void Quit() => _quit = true;
+
+    /// <summary>Clock::stop: the time the scripts see stands still (while turning to a view or playing a video).</summary>
+    public void StopClock()
+    {
+        if (!_clockPaused)
+        {
+            _clockPausedAt = Scheduler.Now;
+            _clockPaused = true;
+        }
+    }
+
+    public void StartClock()
+    {
+        if (_clockPaused)
+        {
+            _clockLast = Scheduler.Now;
+            _clockPaused = false;
+        }
+    }
 
     /// <summary>
     /// loadSettings: the settings the scripts read, ScummVM's settingsKeys with their defaults
@@ -130,6 +222,425 @@ public sealed class ZVisionEngine : Engine
     public void SaveSettings()
     {
     }
+
+    /// <summary>The composed screen to the host, with the cursor over it.</summary>
+    public void PresentScreen()
+    {
+        if (_frame is null)
+        {
+            return;
+        }
+
+        var screen = RenderManager.Screen;
+        var pixels = _frame.Pixels;
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = Surface555.ToXrgb(screen.Data[i]);
+        }
+
+        if (CursorManager.Visible)
+        {
+            var cursor = CursorManager.Current;
+            int left = MousePosition.X - cursor.HotspotX;
+            int top = MousePosition.Y - cursor.HotspotY;
+            for (int y = 0; y < cursor.Surface.Height; y++)
+            {
+                for (int x = 0; x < cursor.Surface.Width; x++)
+                {
+                    ushort color = cursor.Surface[x, y];
+                    int sx = left + x, sy = top + y;
+                    if (color != 0 && sx >= 0 && sy >= 0 && sx < ScreenWidth && sy < ScreenHeight)
+                    {
+                        pixels[sy * ScreenWidth + sx] = Surface555.ToXrgb(color);
+                    }
+                }
+            }
+        }
+
+        if (Host.Graphics is ITrueColorGraphicsDriver trueColor)
+        {
+            trueColor.Present(_frame);
+        }
+    }
+
+    /// <summary>onMouseMove: the scripts' controls, then turning near the window's edges and the cursor that goes with it.</summary>
+    public void OnMouseMove()
+    {
+        var (x, y) = MousePosition;
+        var workingArea = RenderManager.WorkingArea;
+        bool cursorWasChanged = false;
+
+        // the horizontal position is clipped to the working window
+        int clippedX = Math.Clamp(x, workingArea.Left + 1, workingArea.Right - 1);
+        if (workingArea.Contains(clippedX, y))
+        {
+            var imageCoord = RenderManager.ScreenSpaceToImageSpace(x, y);
+            cursorWasChanged = ScriptManager.OnMouseMove((clippedX, y), imageCoord);
+            int mspeed = ScriptManager.GetStateValue(StateKey.RotateSpeed) >> 4;
+            if (mspeed <= 0)
+            {
+                mspeed = 25;
+            }
+
+            switch (RenderManager.RenderTable.State)
+            {
+                case RenderState.Panorama:
+                    if (clippedX >= workingArea.Left && clippedX < workingArea.Left + RotationScreenEdgeOffset)
+                    {
+                        _mouseVelocity = Math.Min(RationalToInt((mspeed * (clippedX - workingArea.Left)) - (mspeed * RotationScreenEdgeOffset), RotationScreenEdgeOffset), -1);
+                        CursorManager.ChangeCursor(CursorIndex.Left);
+                        cursorWasChanged = true;
+                    }
+                    else if (clippedX <= workingArea.Right && clippedX > workingArea.Right - RotationScreenEdgeOffset)
+                    {
+                        _mouseVelocity = Math.Max(RationalToInt(mspeed * (clippedX - workingArea.Right + RotationScreenEdgeOffset), RotationScreenEdgeOffset), 1);
+                        CursorManager.ChangeCursor(CursorIndex.Right);
+                        cursorWasChanged = true;
+                    }
+                    else
+                    {
+                        _mouseVelocity = 0;
+                    }
+
+                    break;
+                case RenderState.Tilt:
+                    if (y >= workingArea.Top && y < workingArea.Top + RotationScreenEdgeOffset)
+                    {
+                        _mouseVelocity = Math.Min(RationalToInt((mspeed * (y - workingArea.Top)) - (mspeed * RotationScreenEdgeOffset), RotationScreenEdgeOffset), -1);
+                        CursorManager.ChangeCursor(CursorIndex.UpArr);
+                        cursorWasChanged = true;
+                    }
+                    else if (y <= workingArea.Bottom && y > workingArea.Bottom - RotationScreenEdgeOffset)
+                    {
+                        // ScummVM uses the maximum speed going down, not the setting
+                        _mouseVelocity = Math.Max(RationalToInt(MaxRotationSpeed * (y - workingArea.Bottom + RotationScreenEdgeOffset), RotationScreenEdgeOffset), 1);
+                        CursorManager.ChangeCursor(CursorIndex.DownArr);
+                        cursorWasChanged = true;
+                    }
+                    else
+                    {
+                        _mouseVelocity = 0;
+                    }
+
+                    break;
+                default:
+                    _mouseVelocity = 0;
+                    break;
+            }
+        }
+        else
+        {
+            _mouseVelocity = 0;
+        }
+
+        if (!cursorWasChanged)
+        {
+            CursorManager.ChangeCursor(CursorIndex.Idle);
+        }
+    }
+
+    /// <summary>ZVision::run: the game loop, one cycle per frame at most thirty frames a second.</summary>
+    private async Task RunAsync()
+    {
+        _clockLast = Scheduler.Now;
+        _lastFrameStart = Scheduler.Now;
+        while (!_quit)
+        {
+            // the clock, then the cursor for the item in hand, the events, turning, the scripts, the screen
+            uint deltaTime = UpdateClock();
+            CursorManager.SetItemId(ScriptManager.GetStateValue(StateKey.InventoryItem));
+            ProcessEvents();
+            RenderManager.UpdateRotation((short)(_mouseVelocity + _keyboardVelocity) / 2);
+            await ScriptManager.ProcessAsync(deltaTime);
+            RenderManager.PrepareBackground();
+
+            // the scene is composed every cycle; a render delay only holds back showing it
+            RenderManager.RenderSceneToScreen();
+            if (CanRender)
+            {
+                // the frame limiter
+                var wait = _lastFrameStart + TimeSpan.FromSeconds(1.0 / FramesPerSecond) - Scheduler.Now;
+                if (wait > TimeSpan.Zero)
+                {
+                    await Scheduler.Delay(wait);
+                }
+                else
+                {
+                    await Scheduler.Yield();
+                }
+
+                _lastFrameStart = Scheduler.Now;
+                PresentScreen();
+            }
+            else
+            {
+                _frameRenderDelay--;
+            }
+        }
+    }
+
+    /// <summary>Clock::update: the milliseconds since the last cycle, less any time the clock stood still.</summary>
+    private uint UpdateClock()
+    {
+        var now = Scheduler.Now;
+        var delta = now - _clockLast;
+        if (_clockPaused)
+        {
+            delta -= now - _clockPausedAt;
+        }
+
+        _clockLast = now;
+        return delta > TimeSpan.Zero ? (uint)delta.TotalMilliseconds : 0;
+    }
+
+    /// <summary>processEvents: the host's input as ScummVM's event loop and keymap give it to the engine.</summary>
+    private void ProcessEvents()
+    {
+        while (_events.TryDequeue(out var e))
+        {
+            switch (e.Type)
+            {
+                case InputEventType.MouseDown when e.Button == MouseButton.Left:
+                    CursorManager.CursorDown(true);
+                    ScriptManager.SetStateValue(StateKey.LMouse, 1);
+                    ScriptManager.AddEvent(e);
+                    break;
+                case InputEventType.MouseUp when e.Button == MouseButton.Left:
+                    CursorManager.CursorDown(false);
+                    ScriptManager.SetStateValue(StateKey.LMouse, 0);
+                    ScriptManager.AddEvent(e);
+                    break;
+                case InputEventType.MouseDown when e.Button == MouseButton.Right:
+                    CursorManager.CursorDown(true);
+                    ScriptManager.SetStateValue(StateKey.RMouse, 1);
+                    if (GameId == ZVisionGameId.Nemesis)
+                    {
+                        ScriptManager.InventoryCycle();
+                    }
+
+                    break;
+                case InputEventType.MouseUp when e.Button == MouseButton.Right:
+                    CursorManager.CursorDown(false);
+                    ScriptManager.SetStateValue(StateKey.RMouse, 0);
+                    break;
+                case InputEventType.MouseMove:
+                    OnMouseMove();
+                    break;
+
+                // the keymap's turn actions: the arrows turn a panorama left and right, a tilt up and down
+                case InputEventType.KeyDown when e.Key is Key.Left or Key.Right:
+                    if (RenderManager.RenderTable.State == RenderState.Panorama && !e.Repeat)
+                    {
+                        _keyboardVelocity = (e.Key == Key.Left ? -1 : 1) * ScriptManager.GetStateValue(StateKey.KbdRotateSpeed) * 2;
+                    }
+
+                    break;
+                case InputEventType.KeyDown when e.Key is Key.Up or Key.Down:
+                    if (RenderManager.RenderTable.State == RenderState.Tilt && !e.Repeat)
+                    {
+                        _keyboardVelocity = (e.Key == Key.Up ? -1 : 1) * ScriptManager.GetStateValue(StateKey.KbdRotateSpeed) * 2;
+                    }
+
+                    break;
+                case InputEventType.KeyUp when e.Key is Key.Left or Key.Right:
+                    if (RenderManager.RenderTable.State == RenderState.Panorama)
+                    {
+                        _keyboardVelocity = 0;
+                    }
+
+                    break;
+                case InputEventType.KeyUp when e.Key is Key.Up or Key.Down:
+                    if (RenderManager.RenderTable.State == RenderState.Tilt)
+                    {
+                        _keyboardVelocity = 0;
+                    }
+
+                    break;
+
+                // the keymap's Ctrl+S, Ctrl+R, Ctrl+P and Ctrl+Q
+                case InputEventType.KeyDown when (e.Modifiers & KeyModifiers.Ctrl) != 0 && e.Key is Key.S or Key.R or Key.P or Key.Q:
+                    KeymapAction(e.Key);
+                    break;
+                case InputEventType.KeyDown:
+                    {
+                        byte vkKey = GetZVisionKey(e.Key);
+                        ScriptManager.SetStateValue(StateKey.KeyPress, vkKey);
+                        ScriptManager.AddEvent(e);
+                        CheatCodes(vkKey);
+                        break;
+                    }
+
+                case InputEventType.KeyUp:
+                    ScriptManager.AddEvent(e);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The save, restore, preferences and quit keys, when the menu bar has them enabled.</summary>
+    private void KeymapAction(Key key)
+    {
+        switch (key)
+        {
+            case Key.S when (MenuBarEnabled & MainMenuSave) != 0:
+                ScriptManager.ChangeLocation(new Location('g', 'j', 's', 'e'));
+                break;
+            case Key.R when (MenuBarEnabled & MainMenuLoad) != 0:
+                ScriptManager.ChangeLocation(new Location('g', 'j', 'r', 'e'));
+                break;
+            case Key.P when (MenuBarEnabled & MainMenuPrefs) != 0:
+                ScriptManager.ChangeLocation(new Location('g', 'j', 'p', 'e'));
+                break;
+            case Key.Q when (MenuBarEnabled & MainMenuExit) != 0:
+                Quit();
+                break;
+        }
+    }
+
+    // the menu bar's bits, MenuManager::setEnable's masks for save, restore, preferences and quit
+    private const ushort MainMenuSave = 0x8;
+    private const ushort MainMenuLoad = 0x4;
+    private const ushort MainMenuPrefs = 0x2;
+    private const ushort MainMenuExit = 0x1;
+
+    /// <summary>
+    /// cheatCodes: the original games' typed cheats that move the player or set state. Those that
+    /// show a message wait for the subtitles (stage Z6).
+    /// </summary>
+    private void CheatCodes(byte key)
+    {
+        var location = ScriptManager.CurrentLocation;
+        if (location.World == 'g' && location.Room == 'j')
+        {
+            // not in the game's menus
+            return;
+        }
+
+        Array.Copy(_cheatBuffer, 1, _cheatBuffer, 0, KeyBufferSize - 1);
+        _cheatBuffer[KeyBufferSize - 1] = key;
+
+        if (GameId == ZVisionGameId.GrandInquisitor)
+        {
+            if (CheckCode("KILLMENOW"))
+            {
+                ScriptManager.ChangeLocation(new Location('g', 'j', 'd', 'e'));
+                ScriptManager.SetStateValue(2201, 35);
+            }
+
+            if (CheckCode("MIKESPANTS"))
+            {
+                ScriptManager.ChangeLocation(new Location('g', 'j', 't', 'm'));
+            }
+        }
+        else if (GameId == ZVisionGameId.Nemesis)
+        {
+            if (CheckCode("CHLOE"))
+            {
+                ScriptManager.ChangeLocation(new Location('t', 'm', '2', 'g'));
+                ScriptManager.SetStateValue(224, 1);
+            }
+
+            if (CheckCode("IDKFA"))
+            {
+                ScriptManager.ChangeLocation(new Location('t', 'w', '3', 'f'));
+                ScriptManager.SetStateValue(249, 1);
+            }
+
+            if (CheckCode("309NEWDORMA"))
+            {
+                ScriptManager.ChangeLocation(new Location('g', 'j', 'g', 'j'));
+            }
+        }
+
+        // XYZZY switches the GOxxxx cheat, which goes to any location
+        if (CheckCode("XYZZY"))
+        {
+            ScriptManager.SetStateValue(StateKey.DebugCheats, 1 - ScriptManager.GetStateValue(StateKey.DebugCheats));
+        }
+
+        if (ScriptManager.GetStateValue(StateKey.DebugCheats) == 1 && CheckCode("GO????"))
+        {
+            ScriptManager.ChangeLocation(new Location((char)BufferedKey(3), (char)BufferedKey(2), (char)BufferedKey(1), (char)BufferedKey(0)));
+        }
+
+        // "?" or "/" in the temple shows the Venus screen
+        if (ScriptManager.GetStateValue(StateKey.VenusEnable) == 1 && BufferedKey(0) == 0xBF && ScriptManager.GetStateValue(StateKey.World) == 't')
+        {
+            ScriptManager.ChangeLocation(new Location('g', 'j', 'h', 'e'));
+        }
+    }
+
+    private bool CheckCode(string code)
+    {
+        if (code.Length > KeyBufferSize)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < code.Length; i++)
+        {
+            if (code[i] != _cheatBuffer[KeyBufferSize - code.Length + i] && code[i] != '?')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private byte BufferedKey(int pos) => pos >= KeyBufferSize ? (byte)0 : _cheatBuffer[KeyBufferSize - pos - 1];
+
+    /// <summary>getZvisionKey: the Windows virtual key code the scripts compare KeyPress with.</summary>
+    private static byte GetZVisionKey(Key key) => key switch
+    {
+        >= Key.A and <= Key.Z => (byte)(0x41 + (key - Key.A)),
+        >= Key.D0 and <= Key.D9 => (byte)(0x30 + (key - Key.D0)),
+        >= Key.F1 and <= Key.F15 => (byte)(0x70 + (key - Key.F1)),
+        >= Key.Keypad0 and <= Key.Keypad9 => (byte)(0x60 + (key - Key.Keypad0)),
+        Key.Backspace => 0x8,
+        Key.Tab => 0x9,
+        Key.Clear => 0xC,
+        Key.Return => 0xD,
+        Key.CapsLock => 0x14,
+        Key.Escape => 0x1B,
+        Key.Space => 0x20,
+        Key.PageUp => 0x21,
+        Key.PageDown => 0x22,
+        Key.End => 0x23,
+        Key.Home => 0x24,
+        Key.Left => 0x25,
+        Key.Up => 0x26,
+        Key.Right => 0x27,
+        Key.Down => 0x28,
+        Key.Insert => 0x2D,
+        Key.Delete => 0x2E,
+        Key.KeypadMultiply => 0x6A,
+        Key.KeypadPlus => 0x6B,
+        Key.KeypadMinus => 0x6D,
+        Key.KeypadPeriod => 0x6E,
+        Key.KeypadDivide => 0x6F,
+        Key.NumLock => 0x90,
+        Key.ScrollLock => 0x91,
+        Key.LeftShift => 0xA0,
+        Key.RightShift => 0xA1,
+        Key.LeftCtrl => 0xA2,
+        Key.RightCtrl => 0xA3,
+        Key.LeftBracket => 0xDB,
+        Key.RightBracket => 0xDD,
+        Key.Semicolon => 0xBA,
+        Key.Backslash => 0xDC,
+        Key.Quote => 0xDE,
+        Key.Slash => 0xBF,
+        Key.Backquote => 0xC0,
+        Key.Comma => 0xBC,
+        Key.Period => 0xBE,
+        Key.Minus => 0xBD,
+        Key.Plus => 0xBB,
+        _ => 0,
+    };
+
+    /// <summary>Common::Rational(a, b).toInt(): the exact quotient, rounded toward zero once.</summary>
+    private static int RationalToInt(int numerator, int denominator) => numerator / denominator;
 
     // ZVision's settingsKeys and the values ScummVM starts them with
     private static readonly (uint Key, int Value)[] Settings =

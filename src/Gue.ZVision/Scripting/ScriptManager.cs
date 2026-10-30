@@ -103,15 +103,15 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
         }
     }
 
-    /// <summary>One game cycle of the scripts.</summary>
-    public void Process(uint deltaTimeMillis)
+    /// <summary>One game cycle of the scripts. It completes at once unless an action waits on frames (turning to a view).</summary>
+    public async ValueTask ProcessAsync(uint deltaTimeMillis)
     {
         // when the location is changing, the script that changed it may have set off others, so
         // they all get some extra cycles (this fixes some missing scoring in Grand Inquisitor)
         for (int pass = 0; pass <= (ChangingLocation ? ChangeLocationExtraCycles : 0); pass++)
         {
             UpdateNodes(pass == 0 ? deltaTimeMillis : 0);
-            if (!ExecScope(_nodeView) || !ExecScope(_room) || !ExecScope(_world) || !ExecScope(_universe))
+            if (!await ExecScopeAsync(_nodeView) || !await ExecScopeAsync(_room) || !await ExecScopeAsync(_world) || !await ExecScopeAsync(_universe))
             {
                 break;
             }
@@ -120,9 +120,15 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
         UpdateControls(deltaTimeMillis);
         if (ChangingLocation)
         {
-            ChangeLocationReal(isLoading: false);
+            await ChangeLocationRealAsync(isLoading: false);
         }
     }
+
+    /// <summary>
+    /// onMouseMove: the controls under the mouse, from the last; true when one changed the cursor.
+    /// The controls come with stage Z3; until then none does.
+    /// </summary>
+    public bool OnMouseMove((int X, int Y) screenSpacePos, (int X, int Y) backgroundImageSpacePos) => false;
 
     public int GetStateValue(uint key) => _globalState.GetValueOrDefault(key);
 
@@ -291,7 +297,7 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
         }
     }
 
-    private bool ExecScope(ScriptScope scope)
+    private async ValueTask<bool> ExecScopeAsync(ScriptScope scope)
     {
         // swap the queues
         (scope.ExecQueue, scope.ScopeQueue) = (scope.ScopeQueue, scope.ExecQueue);
@@ -309,7 +315,7 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
         var puzzles = everything ? scope.Puzzles : scope.ExecQueue;
         for (int i = 0; i < puzzles.Count; i++)
         {
-            if (!CheckPuzzleCriteria(puzzles[i], scope.ProcCount))
+            if (!await CheckPuzzleCriteriaAsync(puzzles[i], scope.ProcCount))
             {
                 return false;
             }
@@ -404,7 +410,7 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
     /// pass only one flagged DO_ME_NOW, fires when any of its criteria lists holds, or when it has
     /// none. False when a result asks for the rest of the cycle to be skipped.
     /// </summary>
-    private bool CheckPuzzleCriteria(Puzzle puzzle, int counter)
+    private async ValueTask<bool> CheckPuzzleCriteriaAsync(Puzzle puzzle, int counter)
     {
         if (GetStateValue(puzzle.Key) == 1 || (GetStateFlag(puzzle.Key) & PuzzleFlags.Disabled) != 0)
         {
@@ -458,7 +464,7 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
             SetStateValue(puzzle.Key, 1);
             foreach (var result in puzzle.ResultActions.ToList())
             {
-                if (!result.Execute())
+                if (!await result.ExecuteAsync())
                 {
                     return false;
                 }
@@ -498,10 +504,10 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
     /// </summary>
     /// <remarks>
     /// ScummVM by default swaps the game's save and restore screens for its own dialogs; GUE keeps
-    /// the game's screens, as ScummVM's "original save/load" option does. The renderer, cursor and
-    /// menu calls are made as far as those parts are ported.
+    /// the game's screens, as ScummVM's "original save/load" option does. The menu and save
+    /// manager calls wait for stage Z6.
     /// </remarks>
-    private void ChangeLocationReal(bool isLoading)
+    private async ValueTask ChangeLocationRealAsync(bool isLoading)
     {
         bool enteringMenu = _nextLocation.World == 'g' && _nextLocation.Room == 'j';
         bool leavingMenu = _currentLocation.World == 'g' && _currentLocation.Room == 'j';
@@ -582,6 +588,8 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
 
         _activeControls = _nodeView.Controls;
 
+        // back to the idle cursor, and the view where the new location starts
+        engine.CursorManager.ChangeCursor(Graphics.CursorIndex.Idle);
         engine.RenderManager.SetBackgroundPosition((int)_nextLocation.Offset);
 
         if (_currentLocation.Is("0000"))
@@ -596,19 +604,23 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
 
         if (level == TransitionLevel.World)
         {
-            ExecScope(_world);
+            await ExecScopeAsync(_world);
         }
 
         if (level is TransitionLevel.World or TransitionLevel.Room)
         {
-            ExecScope(_room);
+            await ExecScopeAsync(_room);
         }
 
         if (level != TransitionLevel.None)
         {
-            ExecScope(_nodeView);
+            await ExecScopeAsync(_nodeView);
         }
 
+        engine.RenderManager.CheckBorders();
+
+        // a pretend mouse move, for the cursor if the new location starts with it over a hotspot
+        engine.OnMouseMove();
         LocationTrace?.Invoke(_currentLocation);
     }
 
