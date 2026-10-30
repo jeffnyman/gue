@@ -1,4 +1,6 @@
+using Gue.Core.Graphics;
 using Gue.Core.Hosting;
+using Gue.Core.Input;
 using Gue.Core.Storage;
 using Gue.Host.Sdl;
 using Gue.Made;
@@ -7,55 +9,52 @@ namespace Gue.Player;
 
 internal static class Program
 {
+    private sealed class Options
+    {
+        public string? GamePath { get; set; }
+
+        public bool ListOnly { get; set; }
+
+        public int Scale { get; set; } = 3;
+
+        /// <summary>Run without a window for this many ticks of 1/60 s.</summary>
+        public int? Headless { get; set; }
+
+        /// <summary>Headless: write the last frame here.</summary>
+        public string? Screenshot { get; set; }
+
+        /// <summary>Headless: write a frame to this folder every <see cref="ShotEvery"/> ticks.</summary>
+        public string? ShotFolder { get; set; }
+
+        public int ShotEvery { get; set; } = 60;
+
+        /// <summary>Log every kernel call with its arguments.</summary>
+        public bool Trace { get; set; }
+
+        /// <summary>Headless: click the left button at these ticks.</summary>
+        public List<(int Tick, int X, int Y)> Clicks { get; } = [];
+
+        public bool Verbose { get; set; }
+    }
+
     private static int Main(string[] args)
     {
-        string? gamePath = null;
-        bool listOnly = false;
-        int scale = 3;
-
-        for (int i = 0; i < args.Length; i++)
-        {
-            switch (args[i])
-            {
-                case "--list":
-                    listOnly = true;
-                    break;
-                case "--scale" when i + 1 < args.Length && int.TryParse(args[i + 1], out var value) && value > 0:
-                    scale = value;
-                    i++;
-                    break;
-                case "-h" or "--help":
-                    PrintUsage();
-                    return 0;
-                default:
-                    if (args[i].StartsWith('-') || gamePath is not null)
-                    {
-                        Console.Error.WriteLine($"Unknown argument: {args[i]}");
-                        PrintUsage();
-                        return 2;
-                    }
-
-                    gamePath = args[i];
-                    break;
-            }
-        }
-
-        if (gamePath is null || !Directory.Exists(gamePath))
+        if (Parse(args) is not { } options)
         {
             PrintUsage();
             return 2;
         }
 
-        var log = new TextWriterLog(Console.Error);
+        var log = new TextWriterLog(Console.Error, options.Verbose || options.Trace ? LogLevel.Debug : LogLevel.Info);
         var registry = new EngineRegistry().Add(new MadeEngineProvider { Log = log });
 
-        if (registry.DetectInDirectory(gamePath) is not var (container, games))
+        if (registry.DetectInDirectory(options.GamePath!) is not var (container, games))
         {
-            Console.Error.WriteLine($"No supported game found in {gamePath}.");
+            Console.Error.WriteLine($"No supported game found in {options.GamePath}.");
             return 1;
         }
 
-        if (listOnly)
+        if (options.ListOnly)
         {
             foreach (var game in games)
             {
@@ -67,21 +66,176 @@ internal static class Program
 
         var detected = games[0];
         var saveDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "gue", "saves", detected.GameId);
+
+        if (options.Headless is { } ticks)
+        {
+            return RunHeadless(registry, container, detected, options, ticks, log, saveDirectory);
+        }
+
         using var host = new SdlHost(new SdlHostOptions
         {
             Title = $"GUE - {detected.Title}",
-            Scale = scale,
+            Scale = options.Scale,
             Log = log,
             Saves = new FileSaveStore(saveDirectory),
         });
         using var engine = registry.Create(host, container, detected);
-        engine.Initialize();
+        Prepare(engine, options, log);
         host.Run(engine);
         return 0;
     }
 
+    private static int RunHeadless(EngineRegistry registry, IGameContainer container, DetectedGame detected, Options options, int ticks, ILog log, string saveDirectory)
+    {
+        var host = new HeadlessHost(log, new FileSaveStore(saveDirectory));
+        using var engine = registry.Create(host, container, detected);
+        engine.Initialize();
+        Prepare(engine, options, log);
+
+        if (options.ShotFolder is not null)
+        {
+            Directory.CreateDirectory(options.ShotFolder);
+        }
+
+        int tick = 0;
+        for (; tick < ticks; tick++)
+        {
+            foreach (var (at, x, y) in options.Clicks)
+            {
+                // move, press, and release a few ticks later, as a hand would
+                if (tick == at - 2)
+                {
+                    host.Input.Push(InputEvent.MouseMove(x, y));
+                }
+                else if (tick == at)
+                {
+                    host.Input.Push(InputEvent.MouseDown(MouseButton.Left, x, y));
+                }
+                else if (tick == at + 6)
+                {
+                    host.Input.Push(InputEvent.MouseUp(MouseButton.Left, x, y));
+                }
+            }
+
+            if (!engine.Tick(tick == 0 ? TimeSpan.Zero : host.TickInterval).Continue)
+            {
+                break;
+            }
+
+            if (options.ShotFolder is not null && tick % options.ShotEvery == 0 && host.Graphics.LastFrame is not null)
+            {
+                File.WriteAllBytes(Path.Combine(options.ShotFolder, $"{tick:D6}.png"), host.Graphics.EncodePng());
+            }
+        }
+
+        log.Info("player", $"Stopped after {tick} ticks, {(engine as MadeEngine)?.Script.OpcodeCount} opcodes.");
+        if (options.Screenshot is not null && host.Graphics.LastFrame is not null)
+        {
+            File.WriteAllBytes(options.Screenshot, host.Graphics.EncodePng());
+        }
+
+        return 0;
+    }
+
+    private static void Prepare(Engine engine, Options options, ILog log)
+    {
+        if (engine is not MadeEngine made)
+        {
+            return;
+        }
+
+        if (options.Trace)
+        {
+            made.Script.Functions.Trace = (name, argv) =>
+            {
+                var values = new short[argv.Count];
+                for (int i = 0; i < argv.Count; i++)
+                {
+                    values[i] = argv[argv.Count - 1 - i];
+                }
+
+                log.Debug("trace", $"{made.Millis,8} {name}({string.Join(", ", values)})");
+            };
+        }
+
+        made.Start();
+    }
+
+    private static Options? Parse(string[] args)
+    {
+        var options = new Options();
+        for (int i = 0; i < args.Length; i++)
+        {
+            string arg = args[i];
+            string? Next() => i + 1 < args.Length ? args[++i] : null;
+
+            switch (arg)
+            {
+                case "--list":
+                    options.ListOnly = true;
+                    break;
+                case "--scale" when int.TryParse(Next(), out var scale) && scale > 0:
+                    options.Scale = scale;
+                    break;
+                case "--headless" when int.TryParse(Next(), out var ticks) && ticks > 0:
+                    options.Headless = ticks;
+                    break;
+                case "--screenshot" when Next() is { } path:
+                    options.Screenshot = path;
+                    break;
+                case "--shots" when Next() is { } folder:
+                    options.ShotFolder = folder;
+                    break;
+                case "--shot-every" when int.TryParse(Next(), out var every) && every > 0:
+                    options.ShotEvery = every;
+                    break;
+                case "--click" when Next() is { } spec:
+                    // tick:x,y;tick:x,y
+                    foreach (var part in spec.Split(';', StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var pieces = part.Split(':', ',');
+                        if (pieces.Length != 3 || !int.TryParse(pieces[0], out var t) || !int.TryParse(pieces[1], out var x) || !int.TryParse(pieces[2], out var y))
+                        {
+                            return null;
+                        }
+
+                        options.Clicks.Add((t, x, y));
+                    }
+
+                    break;
+                case "--trace":
+                    options.Trace = true;
+                    break;
+                case "-v" or "--verbose":
+                    options.Verbose = true;
+                    break;
+                default:
+                    if (arg.StartsWith('-') || options.GamePath is not null)
+                    {
+                        Console.Error.WriteLine($"Unknown or incomplete argument: {arg}");
+                        return null;
+                    }
+
+                    options.GamePath = arg;
+                    break;
+            }
+        }
+
+        return options.GamePath is not null && Directory.Exists(options.GamePath) ? options : null;
+    }
+
     private static void PrintUsage()
     {
-        Console.Error.WriteLine("usage: gue <game folder> [--list] [--scale N]");
+        Console.Error.WriteLine("""
+            usage: gue <game folder> [options]
+              --list                  show the games found and stop
+              --scale N               window scale (default 3)
+              --headless TICKS        run without a window for TICKS ticks of 1/60 s
+              --screenshot FILE       headless: write the last frame to FILE
+              --shots FOLDER          headless: write a frame every --shot-every ticks (default 60)
+              --click T:X,Y;...       headless: click the left button at tick T
+              --trace                 log every kernel call
+              -v, --verbose           debug logging
+            """);
     }
 }

@@ -23,8 +23,9 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 
 - `Gue.Core` (from `Daventry.Core`): `Engine`, `IHost`, `IEngineProvider`, `EngineRegistry`,
   game containers, `Surface8`/`Surface32`, `ITrueColorGraphicsDriver`, `HeadlessHost`,
-  `PngWriter`, `Md5`, save stores, input. Left out: Apple II disk images, the SCI save patterns,
-  Sha1, and the browser host's scheduling, none of which GUE uses.
+  `PngWriter`, `Md5`, save stores, input, and `FrameScheduler` with `NoSynchronizationContext`,
+  which let the interpreter's blocking waits run as awaits inside a tick-driven engine. Left out:
+  Apple II disk images, the SCI save patterns and Sha1, none of which GUE uses.
 - `Gue.Host.Sdl` (from `Daventry.Host.Sdl`): window, input and audio for the `gue` player.
 - `Gue.Audio`: not yet created. M4 brings it in, copied from Daventry as needed: the mixer, the
   DOSBox OPL core (in Daventry it lives in `Daventry.Sci/Sound`) for AdLib, and the MT-32
@@ -40,7 +41,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | Solution | `Gue.Core`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.Player` (`gue`), `Gue.Made.Tests`; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
-| MADE engine | Opens the data files and the resource archive, then quits. | M2 onward. |
+| MADE engine | Database, interpreter, kernel functions, screen and visual effects. The opening runs to the credits and into play; clicks reach the scripts. Headless only so far. | Sound, music and CD audio (M4), movies (M5), play in the window and a walkthrough (M6). |
 | ZVISION | Not started. | Everything below. |
 
 ## Game data
@@ -89,29 +90,46 @@ data.
   whatever memory followed; the cache forgets everything when it passes its budget, as the
   garbage collector keeps anything still in use.
 
-### M2. Database and script interpreter
+### M2 and M3. Database, interpreter, screen and the first scene: done
 
-- Source: `database.cpp/h` (944 + 215, RTZ uses `GameDatabaseV3`), `script.cpp/h` (825 + 191),
-  `scriptfuncs.cpp/h` (1,239 + 187).
-- Objects, variables and the bytecode VM, then the kernel functions. Ported with logging stubs
-  first, so the game runs as far as it can before the screen exists.
-- Check: a headless trace of the opening's script calls, compared against ScummVM's debug output.
+Done as one stage: the scripts read the screen's sprite channels back (`placeSprite` returns a
+channel, `getChannelState` asks after one), so a stubbed screen would have made the trace mean little.
 
-### M3. Screen, input and the first scene
-
-- Source: `screen.cpp/h` (993 + 238), `screenfx.cpp/h` (543 + 88), the event handling in
-  `made.cpp`.
-- Channels, sprites, text and fonts, the clip area, palette transitions, the mouse.
-- 320x200 with a 256-colour palette: `Surface8` and Daventry's palette path.
-- Check: headless screenshots of the title and the first location; scripted clicks through the
-  opening.
+- Source: `database.cpp/h` (`GameDatabaseV3`), `script.cpp/h`, `scriptfuncs.cpp/h`,
+  `screen.cpp/h`, `screenfx.cpp/h`, the timers and event handling in `made.cpp`.
+- Ported: `Database/GameDatabase` (objects as views into the game state or their own bytes;
+  ScummVM's `int16*` property pointers become buffer and offset), `Script/ScriptInterpreter`,
+  `Script/ScriptFunctions` (the table Return to Zork uses), `Graphics/Screen` (background and
+  work screens, sprite channels, clip and exclude areas, text with outline and drop shadow, the
+  display and its palette, a software cursor), `Graphics/ScreenEffects` (all 21 effects and the
+  flash), timers, events and the keymapper keys (F1 to F4, arrows) in `MadeEngine`.
+- Blocking: ScummVM runs the main script to the end in one call and sleeps inside it. Here the
+  interpreter is async: `updateScreenAndWait` awaits the engine's `FrameScheduler`, and the
+  engine resumes it from `Tick`. Only kernel functions that wait (`sfPollEvent`, `sfShowPage`,
+  `sfUpdateSprites`, `sfFlashScreen`) and the pause every 500 opcodes take the async path.
+- Saves: the `SGAM` format, written through the host's save store as `rtz.NNN`; reads ScummVM's
+  gzip-wrapped saves too.
+- Stubs until M4 and M5: sound, voices, music, CD audio and movies log and report what a silent
+  machine would (no sound playing, CD stopped, movie finished).
+- Not ported: text to speech; the version 2 games' screen mask and sprite list.
+- Checked: the opening runs headless (`gue <folder> --headless N --shots DIR --trace`): black,
+  the INFOCOM logo with its flashes, the fade, "The Art of Adventure", then the credits over the
+  Valley of the Vultures and play, with the vulture and the birds animating. A scripted click on
+  the vulture opens the action diamond. Tests: hand-assembled scripts (arithmetic, calls,
+  arguments, kernel calls), printf formatting, the logo frame equal to picture 1319 pixel for
+  pixel, and a save round trip on the real database.
+- Differences from ScummVM: text drawn past a surface's edge is dropped instead of written past
+  it; `cmd_save`/`cmd_restore` (version 2 file name strings) return failure.
+- `gue` gained headless options: `--headless`, `--screenshot`, `--shots`, `--click`, `--trace`.
 
 ### M4. Sound and music
 
 - Source: `sound.cpp/h` (282 + 74), `music.cpp/h` (231 + 112), the CD functions in
   `scriptfuncs.cpp`.
 - Digital samples (with `decompressSound`), XMIDI through the MADE AdLib driver (needs OPL, see
-  Shared foundations), MT-32 and General MIDI through `Daventry.Audio`.
+  Shared foundations), MT-32 and General MIDI copied into `Gue.Audio`.
+- Replaces the stubs in `ScriptFunctions`: `sfPlaySound`, `sfPlayVoice`, `sfSoundPlaying`,
+  `sfGetSoundEnergy` (mouths), the music functions and the CD functions.
 - CD audio from the FLAC tracks, and the intro's digital music option
   (`GAMEOPTION_INTRO_MUSIC_DIGITAL`).
 - Check: WAV captures of the intro against ScummVM's.
@@ -124,8 +142,8 @@ data.
 
 ### M6. Saves and play-through
 
-- Source: the save code in `database.cpp`, the RTZ save screens in `made.cpp`.
-- A save format ScummVM can read, if that is practical (Daventry managed it for AGI, SCI and ADL).
+- The save format is already ScummVM's (M2). Left: check a save made here loads in ScummVM and
+  the other way round; ScummVM names saves after the target, which the player may set.
 - Check: scripted headless runs along a walkthrough, kept as regression tests; then play in the
   window.
 
@@ -185,6 +203,5 @@ its data is already on disk.
 
 ## Later
 
-- A browser host, modelled on Daventry's `Host.Browser`, once the SDL player is solid. It would
-  bring back the scheduling pieces left out of `Gue.Core`.
+- A browser host, modelled on Daventry's `Host.Browser`, once the SDL player is solid.
 - CI and NuGet packages on Daventry's workflows.

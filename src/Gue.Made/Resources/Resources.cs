@@ -212,12 +212,19 @@ public sealed class FontResource : Resource
     /// <summary>The character's rows, one byte each, or empty for a character the font lacks.</summary>
     public ReadOnlySpan<byte> GetChar(int c) => CharOffset(c) is { } offset ? _data.AsSpan(offset + 1, Height) : [];
 
+    /// <summary>
+    /// The original passes each <c>char</c> on as an unsigned number; chars are signed, so bytes of
+    /// 0x80 and up come out huge and count as zero width. That is kept.
+    /// </summary>
     public int GetTextWidth(string? text)
     {
         int width = 0;
         foreach (char c in text ?? string.Empty)
         {
-            width += GetCharWidth(c);
+            if ((sbyte)c >= 0)
+            {
+                width += GetCharWidth(c);
+            }
         }
 
         return width;
