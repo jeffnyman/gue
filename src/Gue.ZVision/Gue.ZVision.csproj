@@ -7,6 +7,11 @@
     <InternalsVisibleTo Include="Gue.ZVision.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <!-- the Liberation fonts standing in for ScummVM's fonts.dat; see Text/Fonts/LICENSE -->
+    <EmbeddedResource Include="Text\Fonts\*.ttf" LogicalName="Gue.ZVision.Text.Fonts.%(Filename)%(Extension)" />
+    <None Include="Text\Fonts\LICENSE" Pack="true" PackagePath="fonts/" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Gue.Core\Gue.Core.csproj" />
     <ProjectReference Include="..\Gue.Audio\Gue.Audio.csproj" />
   </ItemGroup>

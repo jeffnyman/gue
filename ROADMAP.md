@@ -49,7 +49,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
-| ZVISION | Z0 to Z5 done: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, and the RLF and AVI animations and videos. | Text, menus and saves (Z6). |
+| ZVISION | Z0 to Z6 done: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | A longer walkthrough; a save carried to ScummVM and back by hand; TrueType hinting. |
 
 ## Game data
 
@@ -279,7 +279,7 @@ its data is already on disk.
   position. Each is replaced by the real thing in Z2 to Z5.
 - Differences from ScummVM: the game's own save and restore screens are kept, as ScummVM's
   "original save/load" option does; a result line of no known kind is read past, where ScummVM
-  would loop on it (the games have none); `restore_game` waits for saves (Z6).
+  would loop on it (the games have none); `restore_game` came with the saves (Z6).
 - Checked: every script in both games parses with no unknown action and no malformed line: Nemesis
   1,126 files (8,371 puzzles, 3,745 controls), Grand Inquisitor 443 (12,687 puzzles, 1,598
   controls), the same for Nemesis from the DVD. Headless, Nemesis plays its title video to the
@@ -346,8 +346,8 @@ its data is already on disk.
   distort effect (Nemesis's Sanitarium).
 - Stand-ins until Z5: an AVI animation's header is read (its frame count, rate and size), so its
   frames come and go on time and the scripts and controls see its progress as in ScummVM, but
-  they have no pictures yet. The input, save and titler controls wait for the text (Z6); they
-  are only on the save and restore screens and in one Nemesis location.
+  they have no pictures yet. The input, save and titler controls came with the text (Z6); they
+  are only on the save and restore screens and Nemesis's death screen.
 - Differences from ScummVM: where it stops with an error (an animation of an unknown kind or a
   missing file) or reads past its arrays (a hot movie clicked before its first frame, a lever
   frame out of range), GUE logs a warning, gives an animation with no frames, or ignores the
@@ -383,7 +383,7 @@ its data is already on disk.
   and the piano releases its notes after about 2.5 s by itself, as its instrument says.
 - A sound file is decoded whole when it starts; a looped one plays it again from the start,
   which is what ScummVM's rewind does.
-- Waiting for Z6: a sound's subtitles (the `.sub` file beside it).
+- A sound's subtitles (the `.sub` file beside it) came with Z6.
 - Differences from ScummVM: a sound file that is missing gives a warning and nothing to play,
   where ScummVM would crash (Grand Inquisitor's gjnj names `me00h62p.raw`, which is not on the
   DVD); MIDI data bytes are masked to 7 bits where ScummVM asserts; a balance for a MIDI note
@@ -424,7 +424,7 @@ its data is already on disk.
   workaround. `ZVisionEngine.VideoIsPlaying` and `VideosPlayed` are for tests.
 - The DVD's MPEG-2 movies are out of scope; the low-resolution AVIs are played, as ScummVM does
   without libmpeg2.
-- Waiting for Z6: a video's subtitles, and the text area redrawn under a video for them.
+- A video's subtitles came with Z6.
 - Differences from ScummVM: where it stops with an error (a TrueMotion header it cannot read,
   an AVI it cannot load) GUE gives no picture or an animation with no frames; a TrueMotion
   frame that runs out of data stops decoding there; a frame of a new size gets a new surface;
@@ -438,13 +438,54 @@ its data is already on disk.
   out, picture and sound, in a plausible time; New Game in both games with their videos
   skipped by Space.
 
-### Z6. Text, menus and saves
+### Z6. Text, menus and saves: done
 
-- Source: `text/` (string manager, subtitles, the text styling), `scripting/menu.cpp`,
-  `scripting/inventory.cpp`, `file/save_manager.cpp`, and the input, save and titler controls.
-- **Risk:** ScummVM draws text with FreeType from TrueType fonts (`text/truetype_font.cpp`). GUE
-  needs a managed TrueType rasterizer, either a small one of its own for the glyph outlines the
-  Liberation fonts use, or a package. This is the second-largest unknown after video.
+- Source: `text/` (string manager, text styling, subtitles, `truetype_font.cpp`),
+  `scripting/menu.cpp`, `common/scroller.cpp` and `focus_list.h`, `file/save_manager.cpp`,
+  `ScriptManager::serialize`/`deserialize`, the input, save and titler controls, the ttytext
+  effect, the cheats' messages and `quit` in `core/events.cpp`, and from the shared code
+  `graphics/fonts/ttf.cpp`, `graphics/font.cpp` (string drawing) and `graphics/thumbnail.cpp`.
+- Fonts: `Text/TrueTypeFont` (a sub-agent's work) reads TrueType files and draws them as
+  ScummVM's FreeType-backed `TTFFont` does: the cell-size point size, FreeType's size metrics,
+  whole-pixel advances, the `kern` table, and ports of FreeType's anti-aliased rasterizer and
+  of its monochrome one with drop-out control for the sharp text. Against FreeType 2.13.2 (by a
+  throwaway script, not part of the repo) the metrics, advances, kerning and unhinted bitmaps
+  of both kinds match exactly. The fonts are
+  the original's (`times.ttf` and so on) when the game's files have them, else the Liberation
+  fonts, from the game's files or GUE's own copies of ScummVM's (`Text/Fonts`, under the OFL),
+  so the DVD image needs nothing extra.
+- Text: `StringManager` (`nemesis.str`, `inquis.str`), `TextStyleState` (the `<FONT ... POINT
+  ... RED ...>` tags), `StyledTtfFont` (underline and strikethrough), `TextRenderer` (a line;
+  wrapped text with its tags applied as they come and each line justified), `SubtitleManager`:
+  the subtitles of sounds and videos from their `.sub` files (Grand Inquisitor has 794; Nemesis
+  none), messages, and the questions and messages that stop the game (the quit question, the
+  save screen's overwrite question and "Game saved.") as awaits on the engine's frames. The
+  ttytext effect types Grand Inquisitor's help, score, death and credits screens; the titler
+  shows Nemesis's death messages; the cheats' messages and F10's frame rate show.
+- Menus: Nemesis's bar that drops from the top two rows, Grand Inquisitor's main menu with the
+  inventory sliding in from the left and the spell book from the right; clicking swaps items
+  and readies spells; `menu_bar_enable` and the menu state the scripts read. Quit from the menu
+  asks first; Ctrl+Q does not, as ScummVM's does not without its confirm_exit setting.
+- Saves: `Files/SaveManager` in ScummVM's format (`<gameid>.NNN`: the ZENG header, a 160x120
+  thumbnail in its THMB block, the date, the play time, then the state in the original's
+  chunks), through the games' own save and restore screens, which keep the state from the way
+  into the save screen. The original games' own `nemsav*.sav` and `inqsav*.sav` restore too.
+  While a slot takes typing the game's keys are off, as ScummVM's keymap is.
+- Differences from ScummVM: the fonts are not hinted (glyph shapes are softer and some sit a
+  pixel higher or lower; the sharp text's advances may differ by a pixel), so text is not pixel
+  for pixel ScummVM's; right-to-left text is not reordered (the Hebrew releases are not
+  supported); a subtitle line number one past the last is ignored where ScummVM writes past its
+  array; Grand Inquisitor's spell icons are cached by the spell, where ScummVM compares with the
+  inventory's and reloads them; ScummVM's own save dialogs, its widescreen layout and loading a
+  save from the launcher are not there.
+- Checked: screenshots of the save screen with a typed name and its cursor, "Game saved.",
+  Nemesis's death message, Grand Inquisitor's menu, inventory bar, a sound's subtitle and the
+  help screen's typed text. Tests: wide lines, style tags, both games' strings, wrapping and
+  justification, a sound's subtitles following it, Nemesis's menu dropping and hiding, quitting
+  from Grand Inquisitor's menu answered no then yes, the death screen's titler, typed text to
+  its end, and in both games a game saved on the save screen (typed name, Enter, "Game saved.",
+  back to the location) and restored on the restore screen with its state; the font's 33
+  tests, among them exact FreeType bitmaps and the help screen's 't' keeping its stem.
 
 ## Later
 

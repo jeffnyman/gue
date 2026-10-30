@@ -23,8 +23,7 @@ public enum ControlType
 /// <summary>
 /// Something in a location the player works with: ScummVM's <c>Control</c>
 /// (<c>zvision/scripting/control.cpp</c>). The mouse and key handlers return true to stop the
-/// controls after them from seeing the event. The input, save and titler controls come with
-/// stage Z6; until then they keep their key, kind and the lines of their block.
+/// controls after them from seeing the event.
 /// </summary>
 public class Control(ZVisionEngine engine, uint key, ControlType type) : IDisposable
 {
@@ -35,9 +34,6 @@ public class Control(ZVisionEngine engine, uint key, ControlType type) : IDispos
     public uint Key { get; } = key;
 
     public ControlType Type { get; } = type;
-
-    /// <summary>The block's lines, comments and surrounding whitespace removed, for a kind not ported yet.</summary>
-    public List<string> Lines { get; } = [];
 
     /// <summary>The state key set to this control's key when the player uses it (venus_id), or -1.</summary>
     protected int VenusId { get; set; } = -1;
@@ -69,23 +65,12 @@ public class Control(ZVisionEngine engine, uint key, ControlType type) : IDispos
     /// <summary>Called every cycle; true stops the controls after it from being processed.</summary>
     public virtual bool Process(uint deltaTimeInMillis) => false;
 
+    /// <summary>The cycle of a control that may wait on frames (the save control's questions and loading); the scripts call this.</summary>
+    public virtual ValueTask<bool> ProcessAsync(uint deltaTimeInMillis) => new(Process(deltaTimeInMillis));
+
     public virtual void Dispose()
     {
         GC.SuppressFinalize(this);
-    }
-
-    /// <summary>A control of a kind not ported yet: reads its block, to the line with the closing brace.</summary>
-    public static Control ReadUnported(ZVisionEngine engine, uint key, ControlType type, ScriptReader stream)
-    {
-        var control = new Control(engine, key, type);
-        string line = stream.ReadTrimmedLine();
-        while (!stream.Eos && !line.Contains('}'))
-        {
-            control.Lines.Add(line);
-            line = stream.ReadTrimmedLine();
-        }
-
-        return control;
     }
 
     /// <summary>setVenus: when the venus key is set, it is set to this control's venus id.</summary>

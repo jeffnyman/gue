@@ -417,14 +417,14 @@ public sealed partial class ScriptManager
                 Control.ParseTiltControl(engine, stream);
                 return null;
             case "slot": return new SlotControl(engine, key, stream);
-            case "input": return Control.ReadUnported(engine, key, ControlType.Input, stream);
-            case "save": return Control.ReadUnported(engine, key, ControlType.Save, stream);
+            case "input": return new InputControl(engine, key, stream);
+            case "save": return new SaveControl(engine, key, stream);
             case "lever": return new LeverControl(engine, key, stream);
             case "safe": return new SafeControl(engine, key, stream);
             case "hotmovie": return new HotMovieControl(engine, key, stream);
             case "fist": return new FistControl(engine, key, stream);
             case "paint": return new PaintControl(engine, key, stream);
-            case "titler": return Control.ReadUnported(engine, key, ControlType.Titler, stream);
+            case "titler": return new TitlerControl(engine, key, stream);
             default:
                 return null;
         }

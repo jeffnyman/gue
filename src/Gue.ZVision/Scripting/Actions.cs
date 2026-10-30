@@ -4,6 +4,7 @@ using Gue.ZVision.Graphics;
 using Gue.ZVision.Graphics.Effects;
 using Gue.ZVision.Scripting.Controls;
 using Gue.ZVision.Scripting.Effects;
+using Gue.ZVision.Text;
 
 namespace Gue.ZVision.Scripting;
 
@@ -287,10 +288,9 @@ public sealed class ActionDisplayMessage : ResultAction
 
     public override bool Execute()
     {
-        // TitlerControl::setString comes with the text (stage Z6)
-        if (ScriptManager.GetControl((uint)_control) is { Type: ControlType.Titler })
+        if (ScriptManager.GetControl((uint)_control) is TitlerControl titler)
         {
-            Engine.Log.Debug("zvision.script", $"display_message {_messageId} on titler {_control}: titler not ported yet");
+            titler.SetString(_messageId);
         }
 
         return true;
@@ -1031,7 +1031,7 @@ public sealed class ActionRandom : ResultAction
     }
 }
 
-/// <summary>ActionRestoreGame: Grand Inquisitor's credits restart from r.svr. Saves come with stage Z6.</summary>
+/// <summary>ActionRestoreGame: Grand Inquisitor's death screen restarts the game; the file it names (r.svr) is not read, as in ScummVM.</summary>
 public sealed class ActionRestoreGame : ResultAction
 {
     public ActionRestoreGame(ZVisionEngine engine, int slotKey, string line)
@@ -1051,7 +1051,7 @@ public sealed class ActionRestoreGame : ResultAction
 
     public override bool Execute()
     {
-        Engine.Log.Warning("zvision.script", $"restore_game({FileName}): saves are not ported yet");
+        Engine.SaveManager.RestartGame();
         return false;
     }
 }
@@ -1190,7 +1190,7 @@ public sealed class ActionStop : ResultAction
     }
 }
 
-/// <summary>ActionStreamVideo: a full-screen video the scripts wait for. Videos come with stage Z5; until then one is passed over.</summary>
+/// <summary>ActionStreamVideo: a video the scripts wait for, with the subtitles of the .sub file beside it.</summary>
 public sealed class ActionStreamVideo : ResultAction
 {
     private readonly ZRect _destRect;
@@ -1223,8 +1223,9 @@ public sealed class ActionStreamVideo : ResultAction
             return true;
         }
 
-        // the .sub file beside a video gives its subtitles, which come with the text (Z6)
         var decoder = Engine.LoadAnimation(FileName);
+        string subName = SubtitleManager.SubtitleFileName(FileName);
+        ushort sub = Engine.Files.Exists(subName) ? Engine.SubtitleManager.Create(subName) : (ushort)0;
         Engine.VideosPlayed.Add(FileName);
         Engine.MouseVisible = false;
 
@@ -1236,7 +1237,7 @@ public sealed class ActionStreamVideo : ResultAction
             Engine.Mixer.PauseAll(true);
         }
 
-        await Engine.PlayVideoAsync(decoder, _destRect, skippable: true, ZRect.Empty);
+        await Engine.PlayVideoAsync(decoder, _destRect, skippable: true, sub, ZRect.Empty);
 
         if (pauseBackgroundMusic)
         {
@@ -1244,6 +1245,7 @@ public sealed class ActionStreamVideo : ResultAction
         }
 
         Engine.MouseVisible = true;
+        Engine.SubtitleManager.Destroy(sub);
 
         // two frames' delay keeps the previous scene from showing between videos and before a location change
         Engine.SetRenderDelay(2);
@@ -1314,9 +1316,11 @@ public sealed class ActionTimer : ResultAction
     }
 }
 
+/// <summary>ActionTtyText: text typed out into a rectangle of the background, a character at a time.</summary>
 public sealed class ActionTtyText : ResultAction
 {
     private readonly string _fileName = string.Empty;
+    private readonly ZRect _rect;
     private readonly int _delay;
 
     public ActionTtyText(ZVisionEngine engine, int slotKey, string line)
@@ -1328,6 +1332,7 @@ public sealed class ActionTtyText : ResultAction
             return;
         }
 
+        _rect = new ZRect(scan.Int(0), scan.Int(1), scan.Int(2), scan.Int(3));
         _fileName = scan.String(4);
         _delay = scan.Int(5);
     }
@@ -1336,7 +1341,7 @@ public sealed class ActionTtyText : ResultAction
     {
         if (ScriptManager.GetSideFX((uint)SlotKey) is null)
         {
-            ScriptManager.AddSideFX(new TtyTextEffect(Engine, (uint)SlotKey, _fileName, _delay));
+            ScriptManager.AddSideFX(new TtyTextEffect(Engine, (uint)SlotKey, _fileName, _rect, _delay));
         }
 
         return true;

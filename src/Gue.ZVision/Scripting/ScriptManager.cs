@@ -118,7 +118,7 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
             }
         }
 
-        UpdateControls(deltaTimeMillis);
+        await UpdateControlsAsync(deltaTimeMillis);
         if (ChangingLocation)
         {
             await ChangeLocationRealAsync(isLoading: false);
@@ -398,7 +398,7 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
     }
 
     /// <summary>updateControls: one queued input event to the controls, then every control's cycle.</summary>
-    private void UpdateControls(uint deltaTimeMillis)
+    private async ValueTask UpdateControlsAsync(uint deltaTimeMillis)
     {
         if (_activeControls is null)
         {
@@ -429,7 +429,7 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
 
         foreach (var control in _activeControls.ToList())
         {
-            if (control.Process(deltaTimeMillis))
+            if (await control.ProcessAsync(deltaTimeMillis))
             {
                 break;
             }
@@ -585,13 +585,13 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
     /// </summary>
     /// <remarks>
     /// ScummVM by default swaps the game's save and restore screens for its own dialogs; GUE keeps
-    /// the game's screens, as ScummVM's "original save/load" option does. The menu and save
-    /// manager calls wait for stage Z6.
+    /// the game's screens, as ScummVM's "original save/load" option does.
     /// </remarks>
     private async ValueTask ChangeLocationRealAsync(bool isLoading)
     {
         bool enteringMenu = _nextLocation.World == 'g' && _nextLocation.Room == 'j';
         bool leavingMenu = _currentLocation.World == 'g' && _currentLocation.Room == 'j';
+        bool isSaveScreen = enteringMenu && _nextLocation.Node == 's' && _nextLocation.View == 'e';
 
         // necessary for a proper redraw in some places, the infinite corridor in Grand Inquisitor's th20 above all
         engine.SetRenderDelay(2);
@@ -616,6 +616,19 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
             }
         }
 
+        // what is saved is the state on the way into the save screen
+        if (enteringMenu)
+        {
+            if (isSaveScreen && !leavingMenu)
+            {
+                engine.SaveManager.PrepareSaveBuffer();
+            }
+        }
+        else if (leavingMenu)
+        {
+            engine.SaveManager.FlushSaveBuffer();
+        }
+
         SetStateValue(StateKey.World, _nextLocation.World);
         SetStateValue(StateKey.Room, _nextLocation.Room);
         SetStateValue(StateKey.Node, _nextLocation.Node);
@@ -625,7 +638,7 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
         _referenceTable.Clear();
         AddPuzzlesToReferenceTable(_universe);
 
-        engine.MenuBarEnabled = 0xFFFF;
+        engine.Menu.SetEnable(0xFFFF);
 
         var level = TransitionLevel.None;
         if (_nextLocation.World != _currentLocation.World)

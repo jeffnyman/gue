@@ -2,6 +2,7 @@ using Gue.Audio;
 using Gue.Core.Hosting;
 using Gue.ZVision.Graphics;
 using Gue.ZVision.Sound;
+using Gue.ZVision.Text;
 
 namespace Gue.ZVision.Scripting.Effects;
 
@@ -73,6 +74,7 @@ public abstract class MusicEffectBase(ZVisionEngine engine, uint key) : Scriptin
 public class MusicEffect : MusicEffectBase
 {
     private readonly AudioChannel? _channel;
+    private readonly ushort _sub;
     private bool _fade;
     private byte _fadeStartVol;
     private byte _fadeEndVol;
@@ -100,7 +102,13 @@ public class MusicEffect : MusicEffectBase
                 ScriptManager.SetStateValue(Key, 1);
             }
 
-            // the .sub file beside a sound gives its subtitles, which come with the text (Z6)
+            // the .sub file beside a sound gives its subtitles, which follow the sound themselves
+            string subName = SubtitleManager.SubtitleFileName(fileName);
+            if (engine.Files.Exists(subName))
+            {
+                _sub = engine.SubtitleManager.Create(subName, _channel);
+            }
+
             UpdateMixer();
         }
     }
@@ -187,6 +195,11 @@ public class MusicEffect : MusicEffectBase
         if (Key != StateKey.NotSet)
         {
             ScriptManager.SetStateValue(Key, 2);
+        }
+
+        if (_sub != 0)
+        {
+            Engine.SubtitleManager.Destroy(_sub);
         }
 
         base.Dispose();

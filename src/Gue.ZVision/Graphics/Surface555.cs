@@ -72,6 +72,11 @@ public sealed class Surface555
     public void FillRect(ZRect rect, ushort color)
     {
         rect = rect.Clip(Width, Height);
+        if (rect.IsEmpty)
+        {
+            return;
+        }
+
         for (int y = rect.Top; y < rect.Bottom; y++)
         {
             Row(y)[rect.Left..rect.Right].Fill(color);
