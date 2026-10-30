@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Audio mixer and sample playback for the GUE interpreters.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gue.Audio.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gue.Core\Gue.Core.csproj" />
+  </ItemGroup>
+</Project>

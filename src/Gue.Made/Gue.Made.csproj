@@ -8,5 +8,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Gue.Core\Gue.Core.csproj" />
+    <ProjectReference Include="..\Gue.Audio\Gue.Audio.csproj" />
   </ItemGroup>
 </Project>

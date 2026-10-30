@@ -64,7 +64,7 @@ public sealed class ResourceReader : IDisposable
 
     public AnimationResource? GetAnimation(int index) => Get<AnimationResource>(ResourceType.Anim, index);
 
-    public GenericResource? GetSound(int index) => Get<GenericResource>(ResourceType.Snds, index);
+    public Sound.SoundResource? GetSound(int index) => Get<Sound.SoundResource>(ResourceType.Snds, index);
 
     public MenuResource? GetMenu(int index) => Get<MenuResource>(ResourceType.Menu, index);
 

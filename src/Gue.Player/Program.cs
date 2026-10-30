@@ -29,6 +29,9 @@ internal static class Program
 
         public int ShotEvery { get; set; } = 60;
 
+        /// <summary>Headless: write everything the game played to this WAV file.</summary>
+        public string? Wav { get; set; }
+
         /// <summary>Log every kernel call with its arguments.</summary>
         public bool Trace { get; set; }
 
@@ -106,6 +109,11 @@ internal static class Program
             Directory.CreateDirectory(options.ShotFolder);
         }
 
+        // headless, the recorder reads the mix in step with the ticks, as a sound card would
+        var recording = new List<short>();
+        double framesOwed = 0;
+        var chunk = new short[8192];
+
         int tick = 0;
         for (; tick < ticks; tick++)
         {
@@ -131,6 +139,18 @@ internal static class Program
                 break;
             }
 
+            if (options.Wav is not null && host.Audio.Source is { } source)
+            {
+                framesOwed += host.TickInterval.TotalSeconds * host.Audio.SampleRate;
+                while (framesOwed >= 1)
+                {
+                    int frames = (int)Math.Min(framesOwed, chunk.Length / 2);
+                    source.Read(chunk.AsSpan(0, frames * 2));
+                    recording.AddRange(chunk.AsSpan(0, frames * 2));
+                    framesOwed -= frames;
+                }
+            }
+
             if (options.ShotFolder is not null && tick % options.ShotEvery == 0 && host.Graphics.LastFrame is not null)
             {
                 File.WriteAllBytes(Path.Combine(options.ShotFolder, $"{tick:D6}.png"), host.Graphics.EncodePng());
@@ -138,6 +158,11 @@ internal static class Program
         }
 
         log.Info("player", $"Stopped after {tick} ticks, {(engine as MadeEngine)?.Script.OpcodeCount} opcodes.");
+        if (options.Wav is not null)
+        {
+            File.WriteAllBytes(options.Wav, Gue.Audio.WavWriter.Encode(recording.ToArray(), host.Audio.SampleRate, 2));
+        }
+
         if (options.Screenshot is not null && host.Graphics.LastFrame is not null)
         {
             File.WriteAllBytes(options.Screenshot, host.Graphics.EncodePng());
@@ -208,6 +233,9 @@ internal static class Program
                     }
 
                     break;
+                case "--wav" when Next() is { } wav:
+                    options.Wav = wav;
+                    break;
                 case "--trace":
                     options.Trace = true;
                     break;
@@ -239,6 +267,7 @@ internal static class Program
               --screenshot FILE       headless: write the last frame to FILE
               --shots FOLDER          headless: write a frame every --shot-every ticks (default 60)
               --click T:X,Y;...       headless: click the left button at tick T
+              --wav FILE              headless: record the game's audio to FILE
               --trace                 log every kernel call
               -v, --verbose           debug logging
             """);

@@ -1,6 +1,8 @@
+using Gue.Audio;
 using Gue.Core.Graphics;
 using Gue.Core.Hosting;
 using Gue.Made.Graphics;
+using Gue.Made.Sound;
 
 namespace Gue.Made.Script;
 
@@ -10,8 +12,8 @@ namespace Gue.Made.Script;
 /// Functions that wait are async; the rest finish at once.
 /// </summary>
 /// <remarks>
-/// Sound, music, CD audio and movies are not ported yet (ROADMAP M4 and M5): their functions
-/// log and report what a silent machine would, so scripts carry on.
+/// XMIDI music and movies are not ported yet (ROADMAP M4 and M5): their functions log and
+/// report what a silent machine would, so scripts carry on.
 /// </remarks>
 public sealed class ScriptFunctions
 {
@@ -20,11 +22,34 @@ public sealed class ScriptFunctions
     private readonly MadeEngine _vm;
     private readonly List<(string Name, ExternalFunc Func)> _functions = [];
 
+    // the one channel sounds and voices share
+    private readonly AudioChannel _audioStream;
+    private bool _soundStarted;
+    private SoundResource? _soundResource;
+
+    // the sound's length less 100 ms, in milliseconds, for sfSoundPlaying
+    private int _soundCheckLength;
+    private int _gameAudioVolume = AudioChannel.MaxVolume;
+
+    // the CD drive: the tracks as files beside the game data
+    private readonly AudioChannel _cdChannel;
+
+    // what sfGetSoundEnergy walks while a sound plays
+    private List<SoundEnergyItem>? _soundEnergyArray;
+    private int _soundEnergyIndex;
+
     public ScriptFunctions(MadeEngine vm)
     {
         _vm = vm;
+        _audioStream = new AudioChannel(vm.Mixer.SampleRate);
+        vm.Mixer.Add(_audioStream);
+        _cdChannel = new AudioChannel(vm.Mixer.SampleRate);
+        vm.Mixer.Add(_cdChannel);
         SetupExternalsTable();
     }
+
+    /// <summary>The script asked for sounds to stop when the screen is cleared (voices do).</summary>
+    public bool AutoStopSound { get; private set; }
 
     /// <summary>Called with every kernel call before it runs, for tracing.</summary>
     public Action<string, ScriptArgs>? Trace { get; set; }
@@ -105,19 +130,19 @@ public sealed class ScriptFunctions
         Sync("sfSetClipArea", a => Done(() => Screen.SetClipArea((ushort)a[3], (ushort)a[2], (ushort)a[1], (ushort)a[0])));
         Sync("sfSetSpriteClip", a => Done(() => Screen.SetClip(a[0])));
 
-        Sync("sfSoundPlaying", _ => 0);
-        Sync("sfStopSound", _ => 0);
+        Sync("sfSoundPlaying", SfSoundPlaying);
+        Sync("sfStopSound", _ => Done(StopSound));
         Sync("sfPlayVoice", SfPlayVoice);
 
         Sync("sfPlayCd", SfPlayCd);
-        Sync("sfStopCd", _ => 0);
-        Sync("sfGetCdStatus", _ => 0);
-        Sync("sfGetCdTime", _ => 32000); // what a CD that is not playing reports
+        Sync("sfStopCd", SfStopCd);
+        Sync("sfGetCdStatus", _ => _cdChannel.IsPlaying ? (short)1 : (short)0);
+        Sync("sfGetCdTime", SfGetCdTime);
         Sync("sfPlayCdSegment", _ => Unused("sfPlayCdSegment"));
 
         Sync("sfPrintf", a => Done(() => _vm.Host.Log.Debug("made.printf", _vm.Database.GetObjectString(a[a.Count - 1]) ?? string.Empty)));
         Sync("sfClearMono", _ => Unused("sfClearMono"));
-        Sync("sfGetSoundEnergy", _ => 0); // mouth movement while a voice plays
+        Sync("sfGetSoundEnergy", _ => SfGetSoundEnergy());
         Sync("sfClearText", _ => (short)(Unused("sfClearText") + 1));
         Sync("sfAnimText", _ => Unused("sfAnimText"));
         Sync("sfGetTextWidth", a => a[1] > 0 ? Screen.GetTextWidth(a[0], _vm.Database.GetObjectString(a[1]) ?? string.Empty) : (short)0);
@@ -155,7 +180,7 @@ public sealed class ScriptFunctions
         Sync("sfGetGameDescription", SfGetGameDescription);
         Sync("sfShakeScreen", _ => 0); // not implemented in ScummVM either
         Sync("sfPlaceMenu", _ => Unused("sfPlaceMenu"));
-        Sync("sfSetSoundVolume", _ => 0);
+        Sync("sfSetSoundVolume", SfSetSoundVolume);
         Sync("sfGetSynthType", _ => 0); // ScummVM's kSynthTypeDefault, with no music player
         Sync("sfIsSlowSystem", _ => (short)(_vm.IntroMusicDigital ? 0 : 1)); // picks the intro with or without sound
     }
@@ -180,12 +205,44 @@ public sealed class ScriptFunctions
 
     private short SfClearScreen(ScriptArgs argv)
     {
-        if (!Screen.IsScreenLocked)
+        if (Screen.IsScreenLocked)
         {
-            Screen.ClearScreen();
+            return 0;
         }
 
+        if (AutoStopSound)
+        {
+            StopSound();
+        }
+
+        Screen.ClearScreen();
         return 0;
+    }
+
+    private void PlaySound(SoundResource soundRes)
+    {
+        _audioStream.Play(PcmStream.FromUnsigned8(soundRes.Samples, _vm.SoundRate), _gameAudioVolume);
+        _soundEnergyArray = soundRes.Energy;
+        _soundEnergyIndex = 0;
+        _soundStarted = true;
+        _soundResource = soundRes;
+
+        // 100 ms short of the real length: Return to Zork loops sounds by asking whether one has
+        // finished and playing it again, which leaves a gap unless the check comes a little early
+        int soundLength = soundRes.Samples.Length * 1000 / _vm.SoundRate;
+        _soundCheckLength = soundLength > 100 ? soundLength - 100 : 0;
+    }
+
+    private void StopSound()
+    {
+        _audioStream.Stop();
+        if (_soundStarted)
+        {
+            _soundResource = null;
+            _soundStarted = false;
+        }
+
+        AutoStopSound = false;
     }
 
     private async ValueTask<short> SfShowPage(ScriptArgs argv)
@@ -205,10 +262,69 @@ public sealed class ScriptFunctions
         return eventNum;
     }
 
+    /// <summary>sfPlaySound(sound) or sfPlaySound(autoStop, sound).</summary>
     private short SfPlaySound(ScriptArgs argv)
     {
-        short soundNum = argv.Count > 1 ? argv[1] : argv[0];
-        return Stub("sfPlaySound", $"sound {soundNum}");
+        short soundNum = argv[0];
+        StopSound();
+        if (argv.Count > 1)
+        {
+            soundNum = argv[1];
+            AutoStopSound = argv[0] == 1;
+        }
+
+        if (soundNum > 0 && _vm.Resources.GetSound(soundNum) is { } sound)
+        {
+            PlaySound(sound);
+        }
+
+        return 0;
+    }
+
+    /// <summary>Whether the sound is still playing, by the check length; see <see cref="PlaySound"/>.</summary>
+    private short SfSoundPlaying(ScriptArgs argv)
+    {
+        if (!_audioStream.IsPlaying)
+        {
+            return 0;
+        }
+
+        return _audioStream.Elapsed.TotalMilliseconds > _soundCheckLength ? (short)0 : (short)1;
+    }
+
+    /// <summary>The energy of the chunk now playing, for the mouths; 0 when the sound is over.</summary>
+    private short SfGetSoundEnergy()
+    {
+        int result = 0;
+        if (_audioStream.IsPlaying && _soundEnergyArray is { } energy)
+        {
+            long played = _audioStream.FramesPlayed;
+            while (_soundEnergyIndex < energy.Count)
+            {
+                var item = energy[_soundEnergyIndex];
+                if (played < item.Position)
+                {
+                    result = item.Energy;
+                    break;
+                }
+
+                _soundEnergyIndex++;
+            }
+
+            if (_soundEnergyIndex >= energy.Count)
+            {
+                result = 0;
+            }
+        }
+
+        return (short)result;
+    }
+
+    private short SfSetSoundVolume(ScriptArgs argv)
+    {
+        _gameAudioVolume = Math.Clamp(argv[0] * 25, 0, AudioChannel.MaxVolume);
+        _audioStream.Volume = _gameAudioVolume;
+        return 0;
     }
 
     private short SfPlayMusic(ScriptArgs argv)
@@ -217,13 +333,70 @@ public sealed class ScriptFunctions
         return Stub("sfPlayMusic", $"music {argv[0]}");
     }
 
-    private short SfPlayVoice(ScriptArgs argv) => Stub("sfPlayVoice", $"sound {argv[0]}");
+    /// <summary>A voice: stops with the next screen clear, and leaves the energy table as it was.</summary>
+    private short SfPlayVoice(ScriptArgs argv)
+    {
+        short soundNum = argv[0];
+        StopSound();
+        if (soundNum > 0 && _vm.Resources.GetSound(soundNum) is { } sound)
+        {
+            _soundResource = sound;
+            _audioStream.Play(PcmStream.FromUnsigned8(sound.Samples, _vm.SoundRate), _gameAudioVolume);
+            AutoStopSound = true;
+            _soundStarted = true;
+        }
 
+        return 0;
+    }
+
+    /// <summary>Plays a CD track from its file, the way ScummVM's CD manager finds them: track07.flac and the like.</summary>
     private short SfPlayCd(ScriptArgs argv)
     {
+        int track = argv[0] - 1;
+        _cdChannel.Stop();
+
+        string[] names = [$"track{track}", $"track{track:D2}", $"track_{track}", $"track_{track:D2}"];
+        if (names.Select(n => n + ".flac").FirstOrDefault(_vm.Game.Exists) is { } file)
+        {
+            try
+            {
+                _cdChannel.Play(new FlacStream(_vm.Game.Open(file)));
+            }
+            catch (InvalidDataException e)
+            {
+                _vm.Host.Log.Warning("made.cd", $"{file}: {e.Message}");
+            }
+        }
+        else
+        {
+            _vm.Host.Log.Warning("made.cd", $"No file for CD track {track} (looked for {names[1]}.flac).");
+        }
+
         _vm.CdTimeStart = _vm.Millis;
-        Stub("sfPlayCd", $"track {argv[0]}");
-        return 0; // not playing
+        return _cdChannel.IsPlaying ? (short)1 : (short)0;
+    }
+
+    private short SfStopCd(ScriptArgs argv)
+    {
+        if (!_cdChannel.IsPlaying)
+        {
+            return 0;
+        }
+
+        _cdChannel.Stop();
+        return 1;
+    }
+
+    /// <summary>Time since the track started, in MADE's units (the original read the drive's minute:second:frame position).</summary>
+    private short SfGetCdTime(ScriptArgs argv)
+    {
+        if (!_cdChannel.IsPlaying)
+        {
+            return 32000;
+        }
+
+        int deltaTime = _vm.Millis - _vm.CdTimeStart;
+        return (short)(deltaTime / 1000 * 30 + deltaTime % 1000 / 75 * 30 / 75);
     }
 
     /// <summary>Returns -1 for a movie played to the end, 0 for one cancelled; a movie not played counts as finished.</summary>

@@ -27,12 +27,13 @@ belong to GUE, and a fix in one project does not reach the other on its own.
   which let the interpreter's blocking waits run as awaits inside a tick-driven engine. Left out:
   Apple II disk images, the SCI save patterns and Sha1, none of which GUE uses.
 - `Gue.Host.Sdl` (from `Daventry.Host.Sdl`): window, input and audio for the `gue` player.
-- `Gue.Audio`: not yet created. M4 brings it in, copied from Daventry as needed: the mixer, the
-  DOSBox OPL core (in Daventry it lives in `Daventry.Sci/Sound`) for AdLib, and the MT-32
-  emulator (Munt port) and MeltySynth General MIDI if MT-32 and GM music are wanted.
-- **FLAC and Ogg Vorbis:** Return to Zork's CD audio is in `TrackNN.flac` files (and `rtz_NN.ogg`
-  in the DOS folder). Daventry has no decoder for either. A FLAC decoder is a few hundred lines to
-  write; for Vorbis, NVorbis is the usual managed choice.
+- `Gue.Audio`: `Mixer`, `ClockedSource` and `WavWriter` from Daventry; GUE's own `SampleStream`,
+  `PcmStream`, `AudioChannel` (a ScummVM sound handle: rate conversion, volume, elapsed time) and
+  `FlacStream`, a FLAC decoder written from the specification. Still to copy for the music: the
+  DOSBox OPL core (in Daventry it lives in `Daventry.Sci/Sound`), and the MT-32 emulator (Munt
+  port) and MeltySynth General MIDI if MT-32 and GM music are wanted.
+- **Ogg Vorbis:** not needed. The `rtz_NN.ogg` files in the DOS folder are for DOSBox; the
+  ScummVM folder has the tracks as FLAC.
 
 ## Status
 
@@ -41,7 +42,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | Solution | `Gue.Core`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.Player` (`gue`), `Gue.Made.Tests`; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
-| MADE engine | Database, interpreter, kernel functions, screen and visual effects. The opening runs to the credits and into play; clicks reach the scripts. Headless only so far. | Sound, music and CD audio (M4), movies (M5), play in the window and a walkthrough (M6). |
+| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio. Plays in the window. | XMIDI music (M4), movies (M5), a walkthrough (M6). |
 | ZVISION | Not started. | Everything below. |
 
 ## Game data
@@ -122,17 +123,25 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
   it; `cmd_save`/`cmd_restore` (version 2 file name strings) return failure.
 - `gue` gained headless options: `--headless`, `--screenshot`, `--shots`, `--click`, `--trace`.
 
-### M4. Sound and music
+### M4. Sound and music: sound and CD audio done, music open
 
-- Source: `sound.cpp/h` (282 + 74), `music.cpp/h` (231 + 112), the CD functions in
-  `scriptfuncs.cpp`.
-- Digital samples (with `decompressSound`), XMIDI through the MADE AdLib driver (needs OPL, see
-  Shared foundations), MT-32 and General MIDI copied into `Gue.Audio`.
-- Replaces the stubs in `ScriptFunctions`: `sfPlaySound`, `sfPlayVoice`, `sfSoundPlaying`,
-  `sfGetSoundEnergy` (mouths), the music functions and the CD functions.
-- CD audio from the FLAC tracks, and the intro's digital music option
-  (`GAMEOPTION_INTRO_MUSIC_DIGITAL`).
-- Check: WAV captures of the intro against ScummVM's.
+- Done: `Sound/SoundDecoder` (`decompressSound`: silence, repeat, raw and 2, 4 and 16-step delta
+  chunks, half and quarter length chunks, the energy table that moves the mouths) and the sound
+  resource; `sfPlaySound`, `sfPlayVoice`, `sfSoundPlaying` (with ScummVM's 100 ms early end for
+  looped sounds), `sfStopSound`, `sfGetSoundEnergy`, `sfSetSoundVolume`, and the auto-stop on
+  screen clear. CD audio: `sfPlayCd` plays `trackNN.flac` (the names ScummVM's CD manager tries),
+  `sfStopCd`, `sfGetCdStatus`, `sfGetCdTime`.
+- Checked: `tools/MadeDump` writes all 1,249 sounds as WAV with plausible levels and the zero
+  crossing rates of real audio rather than noise; all 25 CD tracks decode to exactly the audio
+  their encoder hashed (the STREAMINFO MD5); a headless recording (`gue --wav`) of the first two
+  minutes has the logo's sound and the valley's at the right times; tests cover the decoder's
+  chunk types, the channel's rate conversion and timing, a CD track played by a script, and the
+  logo's sound in the real game.
+- Open: XMIDI music (`music.cpp`), which needs ScummVM's XMIDI parser (`audio/midiparser_xmidi.cpp`,
+  `audio/midiparser.cpp`, about 1,300 lines), its AdLib multisource driver (`audio/adlib_ms.cpp/h`,
+  about 3,400) and an OPL emulator. MT-32 through the Miles driver (`audio/miles_midi.cpp`,
+  `audio/mt32gm.cpp`) and the Munt emulator would come after. Until then `sfIsMusicPlaying`
+  answers no, and the scripts ask for the same music again every few frames, harmlessly.
 
 ### M5. PMV video
 

@@ -242,7 +242,7 @@ public sealed class FontResource : Resource
     }
 }
 
-/// <summary>Bytes kept as they are: XMIDI and MIDI music, and sounds until the sound decoder is ported.</summary>
+/// <summary>Bytes kept as they are: XMIDI and MIDI music.</summary>
 public sealed class GenericResource : Resource
 {
     public byte[] Data { get; private set; } = [];

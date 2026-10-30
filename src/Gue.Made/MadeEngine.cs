@@ -1,3 +1,4 @@
+using Gue.Audio;
 using Gue.Core.Hosting;
 using Gue.Core.Input;
 using Gue.Core.Storage;
@@ -23,6 +24,7 @@ public sealed class MadeEngine : Engine
     private Random _random;
     private TimeSpan _engineTime;
     private Task? _gameTask;
+    private ClockedSource? _audioClock;
     private bool _quit;
 
     public MadeEngine(IHost host, IGameContainer game, MadeDetectedGame detected)
@@ -47,6 +49,9 @@ public sealed class MadeEngine : Engine
     public Screen Screen { get; private set; } = null!;
 
     public ScriptInterpreter Script { get; private set; } = null!;
+
+    /// <summary>Everything the game plays is mixed here, at the host's rate.</summary>
+    public Mixer Mixer { get; private set; } = null!;
 
     /// <summary>Called with every kernel call before it runs; may be set before <see cref="Initialize"/>.</summary>
     public Action<string, ScriptArgs>? KernelTrace { get; init; }
@@ -92,6 +97,7 @@ public sealed class MadeEngine : Engine
         }
 
         Resources = new ResourceReader(Game.Open(ResourceFile));
+        Mixer = new Mixer(Host.Audio.SampleRate);
         Database = new GameDatabase(LoadDatabase());
         Screen = new Screen(this);
         Script = new ScriptInterpreter(this, new ScriptFunctions(this) { Trace = KernelTrace });
@@ -100,6 +106,7 @@ public sealed class MadeEngine : Engine
         Host.Graphics.SetMode(Screen.Width, Screen.Height);
         Host.Graphics.SetTitle($"GUE - {Detected.Title}");
         ResetAllTimers();
+        StartAudio();
     }
 
     /// <summary>
@@ -121,6 +128,20 @@ public sealed class MadeEngine : Engine
         using (NoSynchronizationContext.Enter())
         {
             _gameTask = RunGameAsync();
+        }
+    }
+
+    private void StartAudio()
+    {
+        // the clock keeps sounds ending on time when the host reads no audio (headless runs, tests)
+        _audioClock = new ClockedSource(Mixer, Host.Audio.SampleRate);
+        try
+        {
+            Host.Audio.Start(_audioClock);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Host.Log.Warning("made.sound", $"Audio output unavailable, running silent: {ex.Message}");
         }
     }
 
@@ -166,6 +187,7 @@ public sealed class MadeEngine : Engine
         }
 
         Start();
+        _audioClock?.Update(_engineTime);
         Scheduler.Advance(_engineTime);
 
         if (_gameTask is { IsFaulted: true })
@@ -326,6 +348,11 @@ public sealed class MadeEngine : Engine
 
     public override void Dispose()
     {
+        if (_audioClock is not null)
+        {
+            Host.Audio.Stop();
+        }
+
         Resources?.Dispose();
         base.Dispose();
     }

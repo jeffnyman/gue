@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Gue.Audio/Gue.Audio.csproj" />
     <Project Path="src/Gue.Core/Gue.Core.csproj" />
     <Project Path="src/Gue.Host.Sdl/Gue.Host.Sdl.csproj" />
     <Project Path="src/Gue.Made/Gue.Made.csproj" />
@@ -9,6 +10,7 @@
     <Project Path="tools/MadeDump/MadeDump.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Gue.Audio.Tests/Gue.Audio.Tests.csproj" />
     <Project Path="tests/Gue.Made.Tests/Gue.Made.Tests.csproj" />
   </Folder>
 </Solution>

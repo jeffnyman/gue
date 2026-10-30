@@ -1,3 +1,4 @@
+using Gue.Audio;
 using Gue.Core.Graphics;
 using Gue.Core.Hosting;
 using Gue.Made;
@@ -83,6 +84,19 @@ Dump("menus", ResourceType.Menu, (index, dir) =>
     var menu = reader.GetMenu(index)!;
     var lines = Enumerable.Range(0, menu.Count).Select(i => $"{i:D2}: {menu.GetString(i)}");
     File.WriteAllLines(Path.Combine(dir, $"{index:D4}.txt"), lines);
+});
+
+// the rate Return to Zork sets with sfSetSoundRate
+Dump("sounds", ResourceType.Snds, (index, dir) =>
+{
+    var sound = reader.GetSound(index)!;
+    var samples = new short[sound.Samples.Length];
+    for (int i = 0; i < samples.Length; i++)
+    {
+        samples[i] = (short)((sound.Samples[i] - 128) << 8);
+    }
+
+    File.WriteAllBytes(Path.Combine(dir, $"{index:D4}.wav"), WavWriter.Encode(samples, 11127, 1));
 });
 
 Console.WriteLine(failures == 0 ? "All resources decoded." : $"{failures} resources failed.");
