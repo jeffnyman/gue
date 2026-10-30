@@ -11,10 +11,7 @@ namespace Gue.Made.Script;
 /// <c>ScriptFunctions</c> (<c>made/scriptfuncs.cpp</c>), with the table Return to Zork uses.
 /// Functions that wait are async; the rest finish at once.
 /// </summary>
-/// <remarks>
-/// XMIDI music is not ported yet (ROADMAP M4): its functions log and report what a machine
-/// without a music card would, so scripts carry on.
-/// </remarks>
+/// <remarks>Music plays through AdLib only; ScummVM's MT-32 route (the Miles MIDI driver) is not ported.</remarks>
 public sealed class ScriptFunctions
 {
     private delegate ValueTask<short> ExternalFunc(ScriptArgs argv);
@@ -34,6 +31,8 @@ public sealed class ScriptFunctions
     // the CD drive: the tracks as files beside the game data
     private readonly AudioChannel _cdChannel;
 
+    private readonly MusicPlayer _music;
+
     // what sfGetSoundEnergy walks while a sound plays
     private List<SoundEnergyItem>? _soundEnergyArray;
     private int _soundEnergyIndex;
@@ -45,6 +44,7 @@ public sealed class ScriptFunctions
         vm.Mixer.Add(_audioStream);
         _cdChannel = new AudioChannel(vm.Mixer.SampleRate);
         vm.Mixer.Add(_cdChannel);
+        _music = new MusicPlayer(vm);
         SetupExternalsTable();
     }
 
@@ -91,8 +91,8 @@ public sealed class ScriptFunctions
         Sync("sfSetVisualEffect", a => Done(() => Screen.SetVisualEffectNum(a[0])));
         Sync("sfPlaySound", SfPlaySound);
         Sync("sfPlayMusic", SfPlayMusic);
-        Sync("sfStopMusic", _ => 0);
-        Sync("sfIsMusicPlaying", _ => 0);
+        Sync("sfStopMusic", _ => Done(() => { if (_music.IsPlaying) { _music.Stop(); } }));
+        Sync("sfIsMusicPlaying", _ => _music.IsPlaying ? (short)1 : (short)0);
         Sync("sfSetTextPos", _ => 0); // a VGA cursor call in the original, for debugging
         Async("sfFlashScreen", async a => { await Screen.FlashAsync(a[0]); return 0; });
         Sync("sfPlayNote", _ => 0); // The Manhole's piano
@@ -148,7 +148,7 @@ public sealed class ScriptFunctions
         Sync("sfGetTextWidth", a => a[1] > 0 ? Screen.GetTextWidth(a[0], _vm.Database.GetObjectString(a[1]) ?? string.Empty) : (short)0);
         Async("sfPlayMovie", SfPlayMovie);
         Sync("sfLoadSound", a => _vm.Resources.GetSound(a[0]) is null ? (short)0 : (short)1);
-        Sync("sfLoadMusic", _ => 0); // no music player yet
+        Sync("sfLoadMusic", a => _music.Load(a[0]) ? (short)1 : (short)0);
         Sync("sfLoadPicture", a => _vm.Resources.GetPicture(a[0]) is null ? (short)0 : (short)1);
         Sync("sfSetMusicVolume", _ => Unused("sfSetMusicVolume"));
         Sync("sfRestartEvents", _ => 0); // resets the original's event recording, which neither port has
@@ -181,7 +181,7 @@ public sealed class ScriptFunctions
         Sync("sfShakeScreen", _ => 0); // not implemented in ScummVM either
         Sync("sfPlaceMenu", _ => Unused("sfPlaceMenu"));
         Sync("sfSetSoundVolume", SfSetSoundVolume);
-        Sync("sfGetSynthType", _ => 0); // ScummVM's kSynthTypeDefault, with no music player
+        Sync("sfGetSynthType", _ => (short)_music.SynthType);
         Sync("sfIsSlowSystem", _ => (short)(_vm.IntroMusicDigital ? 0 : 1)); // picks the intro with or without sound
     }
 
@@ -194,12 +194,6 @@ public sealed class ScriptFunctions
     private short Unused(string name)
     {
         _vm.Host.Log.Warning("made.script", $"Unimplemented opcode {name}: no MADE game ScummVM supports uses it.");
-        return 0;
-    }
-
-    private short Stub(string name, string what)
-    {
-        _vm.Host.Log.Debug("made.stub", $"{name}: {what}");
         return 0;
     }
 
@@ -330,7 +324,8 @@ public sealed class ScriptFunctions
     private short SfPlayMusic(ScriptArgs argv)
     {
         _vm.MusicBeatStart = _vm.Millis;
-        return Stub("sfPlayMusic", $"music {argv[0]}");
+        _music.Play(argv[0]);
+        return 0;
     }
 
     /// <summary>A voice: stops with the next screen clear, and leaves the energy table as it was.</summary>

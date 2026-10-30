@@ -29,9 +29,11 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 - `Gue.Host.Sdl` (from `Daventry.Host.Sdl`): window, input and audio for the `gue` player.
 - `Gue.Audio`: `Mixer`, `ClockedSource` and `WavWriter` from Daventry; GUE's own `SampleStream`,
   `PcmStream`, `AudioChannel` (a ScummVM sound handle: rate conversion, volume, elapsed time) and
-  `FlacStream`, a FLAC decoder written from the specification. Still to copy for the music: the
-  DOSBox OPL core (in Daventry it lives in `Daventry.Sci/Sound`), and the MT-32 emulator (Munt
-  port) and MeltySynth General MIDI if MT-32 and GM music are wanted.
+  `FlacStream`, a FLAC decoder written from the specification; `QueuingStream` for movie sound.
+  `Opl/`: Daventry's DOSBox OPL core (from `Daventry.Sci/Sound`), its wrapper redone after
+  ScummVM's `softsynth/opl/dosbox.cpp` to add OPL3. `Midi/`: ScummVM's MIDI parser, XMIDI parser
+  and Miles AdLib driver, and `XmidiAdLibPlayer`. Not copied: the MT-32 emulator and MeltySynth,
+  which only an MT-32 or General MIDI route would need.
 - **Ogg Vorbis:** not needed. The `rtz_NN.ogg` files in the DOS folder are for DOSBox; the
   ScummVM folder has the tracks as FLAC.
 
@@ -42,7 +44,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | Solution | `Gue.Core`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.Player` (`gue`), `Gue.Made.Tests`; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
-| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies. Plays in the window. | XMIDI music (M4), a walkthrough (M6). |
+| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib music. Plays in the window. | A walkthrough and ScummVM save exchange (M6); MT-32 music. |
 | ZVISION | Not started. | Everything below. |
 
 ## Game data
@@ -123,7 +125,7 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
   it; `cmd_save`/`cmd_restore` (version 2 file name strings) return failure.
 - `gue` gained headless options: `--headless`, `--screenshot`, `--shots`, `--click`, `--trace`.
 
-### M4. Sound and music: sound and CD audio done, music open
+### M4. Sound and music: done (AdLib)
 
 - Done: `Sound/SoundDecoder` (`decompressSound`: silence, repeat, raw and 2, 4 and 16-step delta
   chunks, half and quarter length chunks, the energy table that moves the mouths) and the sound
@@ -137,11 +139,27 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
   minutes has the logo's sound and the valley's at the right times; tests cover the decoder's
   chunk types, the channel's rate conversion and timing, a CD track played by a script, and the
   logo's sound in the real game.
-- Open: XMIDI music (`music.cpp`), which needs ScummVM's XMIDI parser (`audio/midiparser_xmidi.cpp`,
-  `audio/midiparser.cpp`, about 1,300 lines), its AdLib multisource driver (`audio/adlib_ms.cpp/h`,
-  about 3,400) and an OPL emulator. MT-32 through the Miles driver (`audio/miles_midi.cpp`,
-  `audio/mt32gm.cpp`) and the Munt emulator would come after. Until then `sfIsMusicPlaying`
-  answers no, and the scripts ask for the same music again every few frames, harmlessly.
+- Music: `Sound/MusicPlayer` (ScummVM's `DOSMusicPlayer` with an AdLib) plays the XMIDI
+  resources through the Miles AdLib driver with the game's own instrument bank, SAMPLE.AD
+  unpacked from `rtzcd.red` (or the file beside the game), on an emulated OPL3, as ScummVM's
+  default emulator gives. `sfPlayMusic`, `sfStopMusic`, `sfIsMusicPlaying`, `sfLoadMusic`, and
+  `sfGetSynthType` answering AdLib. Ported in `Gue.Audio`: `audio/midiparser.cpp`,
+  `audio/midiparser_xmidi.cpp` and `audio/miles_adlib.cpp` (with the parts of the multisource
+  driver it uses: source 0, user volume scaling, the timer). The parser's timer runs off the
+  rendered samples, every 4 ms of audio, so the tempo does not depend on the host's buffers.
+- Music volume: ScummVM scales music at the OPL registers by its music volume (192) and sound
+  effects in its mixer by the same; GUE's host applies its 192 to the whole mix, so the driver
+  is left unscaled and the balance is the same.
+- Checked: SAMPLE.AD gives 256 instruments (128 melodic, 128 percussion); music 135 parses as
+  one track at 60 ticks a beat; rendered music is neither silent nor clipped, the same with 64
+  and 8,192-frame buffers; a note's pitch checked against 440 Hz; in the game, the music the
+  scripts start is played once and reported as playing, where before it was asked for again and
+  again. Tests cover the XMIDI delta and duration coding, FOR/NEXT loops, notes off and sustain
+  off on unload, pause and resume, and the timer rate.
+- Differences from ScummVM: OPL output saturates instead of wrapping; malformed XMIDI fails to
+  load (and an event past the end stops the music) where ScummVM would read past the buffer.
+- Not ported: MT-32 music (`audio/miles_midi.cpp`, `audio/mt32gm.cpp` and the Munt emulator);
+  OPL3 four-operator voices, which ScummVM does not have either.
 
 ### M5. PMV video: done
 
