@@ -96,6 +96,18 @@ public sealed class QueuingStream(int rate, int channels = 1) : SampleStream
         }
     }
 
+    /// <summary>Nothing queued is left to play: ScummVM's endOfData.</summary>
+    public bool IsEmpty
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _buffers.Count == 0;
+            }
+        }
+    }
+
     public void Finish()
     {
         lock (_lock)

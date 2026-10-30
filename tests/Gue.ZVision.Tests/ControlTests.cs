@@ -280,11 +280,30 @@ public class ControlTests
         Assert.True(knocker.FrameCount >= 11);
         Assert.NotNull(knocker.DecodeNextFrame());
 
-        // an AVI's frames are counted and timed, without pictures until stage Z5
+        // the safe's AVI: TrueMotion frames of the size the first frame gives
         var safe = game.Engine.LoadAnimation("ac4ga11c.avi");
         Assert.IsType<AviDecoder>(safe);
         Assert.True(safe.FrameCount >= 40);
-        Assert.Null(safe.DecodeNextFrame());
+        var first = safe.DecodeNextFrame();
+        Assert.NotNull(first);
+        Assert.Equal((safe.Width, safe.Height), (first.Width, first.Height));
         Assert.Equal(0, safe.CurFrame);
+
+        // a frame reached by seeking, from the key frame before it, is the frame played to (a
+        // frame that changes nothing gives no picture, so the last one given is compared)
+        var played = first.Clone();
+        for (int frame = 1; frame <= 25; frame++)
+        {
+            played = safe.DecodeNextFrame()?.Clone() ?? played;
+        }
+
+        var seeker = game.Engine.LoadAnimation("ac4ga11c.avi");
+        Assert.True(seeker.SeekToFrame(25));
+        var sought = seeker.DecodeNextFrame();
+        Assert.Equal(25, seeker.CurFrame);
+        Assert.NotNull(sought);
+        Assert.Equal(played.Data, sought.Clone().Data);
+        safe.Close();
+        seeker.Close();
     }
 }

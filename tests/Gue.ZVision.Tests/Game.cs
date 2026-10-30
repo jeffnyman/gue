@@ -37,9 +37,26 @@ internal sealed class Game
     public void GoTo(string location)
     {
         Play(30);
+        SkipVideos();
         Scripts.ChangeLocation(new Location(location[0], location[1], location[2], location[3]));
         Play(10);
+        SkipVideos();
         Assert.Equal(location, Scripts.CurrentLocation.ToString());
+    }
+
+    /// <summary>Space until no video is playing, as a player skipping them would.</summary>
+    public void SkipVideos() => SkipVideos(Host, Engine, Play);
+
+    public static void SkipVideos(HeadlessHost host, ZVisionEngine engine, Action<int> play)
+    {
+        for (int i = 0; i < 20 && engine.VideoIsPlaying; i++)
+        {
+            host.Input.Push(InputEvent.KeyDown(Key.Space));
+            host.Input.Push(InputEvent.KeyUp(Key.Space));
+            play(10);
+        }
+
+        Assert.False(engine.VideoIsPlaying);
     }
 
     /// <summary>A point of a flat background image as a point on the screen.</summary>

@@ -108,8 +108,10 @@ public class RenderTests
 
         public void GoTo(string location)
         {
+            Tests.Game.SkipVideos(Host, Engine, Play);
             Engine.ScriptManager.ChangeLocation(new Location(location[0], location[1], location[2], location[3]));
             Play(10);
+            Tests.Game.SkipVideos(Host, Engine, Play);
         }
     }
 
@@ -123,6 +125,8 @@ public class RenderTests
 
         var game = new Game(path, "znemesis");
         game.Play(60);
+        Tests.Game.SkipVideos(game.Host, game.Engine, game.Play);
+        game.Play(10);
         var renderManager = game.Engine.RenderManager;
         Assert.Equal(RenderState.Flat, renderManager.RenderTable.State);
 

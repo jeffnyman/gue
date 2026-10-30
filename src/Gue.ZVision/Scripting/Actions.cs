@@ -1193,12 +1193,16 @@ public sealed class ActionStop : ResultAction
 /// <summary>ActionStreamVideo: a full-screen video the scripts wait for. Videos come with stage Z5; until then one is passed over.</summary>
 public sealed class ActionStreamVideo : ResultAction
 {
+    private readonly ZRect _destRect;
+
     public ActionStreamVideo(ZVisionEngine engine, int slotKey, string line)
         : base(engine, slotKey, "streamvideo", line)
     {
+        // the last two, flags and a skip-line setting, are not used
         if (CFormat.Scan(line, "%24s %u %u %u %u %u %u") is { Count: 7 } scan)
         {
             FileName = scan.String(0);
+            _destRect = new ZRect(scan.Int(1), scan.Int(2), scan.Int(3) + 1, scan.Int(4) + 1);
         }
         else
         {
@@ -1208,16 +1212,40 @@ public sealed class ActionStreamVideo : ResultAction
 
     public string FileName { get; } = string.Empty;
 
-    public override bool Execute()
+    /// <summary>Playing waits on frames; scripts run it through <see cref="ExecuteAsync"/>.</summary>
+    public override bool Execute() => throw new InvalidOperationException("streamvideo waits on frames: use ExecuteAsync.");
+
+    public override async ValueTask<bool> ExecuteAsync()
     {
-        // a video that is not there is skipped, as in ScummVM
+        // a video that is not there is skipped; the DVD's high-resolution MPEG-2 videos are not played
         if (!Engine.Files.Exists(FileName))
         {
             return true;
         }
 
-        Engine.Log.Debug("zvision.script", $"streamvideo {FileName}: video not ported yet, passed over");
-        Engine.VideosPassedOver.Add(FileName);
+        // the .sub file beside a video gives its subtitles, which come with the text (Z6)
+        var decoder = Engine.LoadAnimation(FileName);
+        Engine.VideosPlayed.Add(FileName);
+        Engine.MouseVisible = false;
+
+        // WORKAROUND for a script bug: riding with Charon one way, the scripts stop the Hades
+        // music, the other way not, so ScummVM pauses all the sound for the ride
+        bool pauseBackgroundMusic = Engine.GameId == ZVisionGameId.GrandInquisitor && FileName is "hp3ea021.avi" or "hp4ea051.avi";
+        if (pauseBackgroundMusic)
+        {
+            Engine.Mixer.PauseAll(true);
+        }
+
+        await Engine.PlayVideoAsync(decoder, _destRect, skippable: true, ZRect.Empty);
+
+        if (pauseBackgroundMusic)
+        {
+            Engine.Mixer.PauseAll(false);
+        }
+
+        Engine.MouseVisible = true;
+
+        // two frames' delay keeps the previous scene from showing between videos and before a location change
         Engine.SetRenderDelay(2);
         return true;
     }

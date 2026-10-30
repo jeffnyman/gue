@@ -18,8 +18,8 @@ namespace Gue.ZVision;
 /// <c>core/events.cpp</c>). The game loop runs as an async task the engine resumes from
 /// <see cref="Tick"/>, so that what blocks in ScummVM (turning to a view, playing a video) can
 /// wait on frames here. So far: the game's files, its scripts, the screen with the panorama and
-/// tilt views, the cursors and turning with the mouse and arrow keys, the controls, the RLF
-/// animations, and the sound. Video, text and menus come with the later stages.
+/// tilt views, the cursors and turning with the mouse and arrow keys, the controls, the sound,
+/// and the RLF and AVI animations and videos. Text, menus and saves come with the last stage.
 /// </summary>
 public sealed class ZVisionEngine : Engine
 {
@@ -88,8 +88,11 @@ public sealed class ZVisionEngine : Engine
     /// <summary>The menu bar's enabled menus, as menu_bar_enable sets them.</summary>
     public ushort MenuBarEnabled { get; set; } = 0xFFFF;
 
-    /// <summary>The videos the scripts played, which are passed over until stage Z5.</summary>
-    public List<string> VideosPassedOver { get; } = [];
+    /// <summary>A video is playing (ScummVM's _videoIsPlaying): the game loop waits for it.</summary>
+    public bool VideoIsPlaying { get; private set; }
+
+    /// <summary>The videos the scripts played, in order.</summary>
+    public List<string> VideosPlayed { get; } = [];
 
     /// <summary>Called with each puzzle that fires; may be set before <see cref="Initialize"/>.</summary>
     public Action<Puzzle>? PuzzleTrace { get; init; }
@@ -228,6 +231,78 @@ public sealed class ZVisionEngine : Engine
         return delay > TimeSpan.Zero ? TickResult.After(delay) : TickResult.Immediately;
     }
 
+    /// <summary>
+    /// playVideo (<c>video/video.cpp</c>): a video shown in the working window until it ends, is
+    /// skipped (Space, when it may be) or the game quits, its frames scaled when the rectangle
+    /// given is not their size. The game's clock stands still meanwhile, and the screen is shown
+    /// every pass so the video does not skip; the wait between passes is half the time to the
+    /// next frame. The video is closed at the end.
+    /// </summary>
+    public async ValueTask PlayVideoAsync(VideoDecoder vid, ZRect dstRect, bool skippable, ZRect srcRect)
+    {
+        var frameArea = ZRect.FromSize(vid.Width, vid.Height);
+        var workingArea = RenderManager.WorkingArea;
+        var localWorkingArea = workingArea.MoveTo(0, 0);
+        dstRect = (dstRect.IsEmpty ? frameArea : dstRect).Clip(localWorkingArea);
+        srcRect = srcRect.IsEmpty ? frameArea : srcRect.Clip(frameArea);
+
+        // getVidSurface: the part of the screen the video is drawn on
+        var outRect = dstRect.Translate(workingArea.Left, workingArea.Top).Clip(ZRect.FromSize(ScreenWidth, ScreenHeight));
+        dstRect = dstRect.MoveTo(0, 0).Clip(outRect.Width, outRect.Height);
+        bool scaled = srcRect.Width != dstRect.Width || srcRect.Height != dstRect.Height;
+
+        StopClock();
+        vid.Start();
+        VideoIsPlaying = true;
+        while (!_quit && !vid.EndOfVideo && vid.IsPlaying)
+        {
+            // the cutscene keymap: Space skips, Ctrl+Q quits; nothing else reaches the game
+            while (_events.TryDequeue(out var e))
+            {
+                if (e.Type == InputEventType.KeyDown && e.Key == Key.Space && skippable)
+                {
+                    vid.Stop();
+                }
+                else if (e.Type == InputEventType.KeyDown && e.Key == Key.Q && (e.Modifiers & KeyModifiers.Ctrl) != 0)
+                {
+                    Quit();
+                    vid.Stop();
+                }
+            }
+
+            if (vid.NeedsUpdate && vid.DecodeNextFrame() is { } frame && !outRect.IsEmpty)
+            {
+                // ScummVM redraws the text area here, for subtitles under videos that do not fill the window (Z6)
+                var outSurface = RenderManager.Screen.SubArea(outRect);
+                if (scaled)
+                {
+                    RenderManager.ScaleBlit(frame, srcRect, outSurface, dstRect);
+                }
+                else
+                {
+                    RenderManager.BlitSurfaceToSurface(frame, srcRect, outSurface, dstRect.Left, dstRect.Top);
+                }
+            }
+
+            // the screen is shown every pass, so the mouse is drawn and the video does not skip
+            RenderManager.RenderSceneToScreen(overlayOnly: true);
+            PresentScreen();
+            uint wait = vid.TimeToNextFrame / 2;
+            if (wait > 0)
+            {
+                await Scheduler.Delay(TimeSpan.FromMilliseconds(wait));
+            }
+            else
+            {
+                await Scheduler.Yield();
+            }
+        }
+
+        vid.Close();
+        VideoIsPlaying = false;
+        StartClock();
+    }
+
     /// <summary>getRandomNumber: 0 to <paramref name="max"/>, both included.</summary>
     public int GetRandomNumber(int max) => (int)(uint)_random.NextInt64((uint)max + 1L);
 
@@ -239,32 +314,36 @@ public sealed class ZVisionEngine : Engine
     public VideoDecoder LoadAnimation(string fileName)
     {
         string name = fileName.ToLowerInvariant();
-        using var stream = Files.OpenFile(fileName, allowSrc: true);
-        byte[]? data = null;
-        if (stream is not null)
+        var stream = Files.OpenFile(fileName, allowSrc: true);
+        bool opened = stream is not null;
+        if (stream is not null && name.EndsWith(".rlf", StringComparison.Ordinal))
         {
-            data = new byte[stream.Length];
-            stream.ReadExactly(data);
-        }
-
-        if (name.EndsWith(".rlf", StringComparison.Ordinal))
-        {
-            var rlf = new RlfDecoder(() => Millis);
-            if (data is not null && rlf.Load(data))
+            using (stream)
             {
-                return rlf;
+                var data = new byte[stream.Length];
+                stream.ReadExactly(data);
+                var rlf = new RlfDecoder(() => Millis);
+                if (rlf.Load(data))
+                {
+                    return rlf;
+                }
             }
         }
-        else if (name.EndsWith(".avi", StringComparison.Ordinal))
+        else if (stream is not null && name.EndsWith(".avi", StringComparison.Ordinal))
         {
-            var avi = new AviDecoder(() => Millis);
-            if (data is not null && avi.Load(data))
+            // the decoder reads the file as it plays and closes it with itself
+            var avi = new AviDecoder(() => Millis, Mixer, Log);
+            if (avi.Load(stream))
             {
                 return avi;
             }
         }
+        else
+        {
+            stream?.Dispose();
+        }
 
-        Log.Warning("zvision.video", data is null ? $"Error opening {fileName}" : $"Error loading animation {fileName}");
+        Log.Warning("zvision.video", !opened ? $"Error opening {fileName}" : $"Error loading animation {fileName}");
         return new VideoDecoder(() => Millis);
     }
 

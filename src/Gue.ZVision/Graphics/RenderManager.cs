@@ -410,6 +410,19 @@ public sealed class RenderManager
         }
     }
 
+    /// <summary>ManagedSurface::blitFrom with a different size: nearest neighbour from one rectangle into another.</summary>
+    public static void ScaleBlit(Surface555 src, ZRect srcRect, Surface555 dst, ZRect dstRect)
+    {
+        for (int y = 0; y < dstRect.Height; y++)
+        {
+            int sy = srcRect.Top + y * srcRect.Height / dstRect.Height;
+            for (int x = 0; x < dstRect.Width; x++)
+            {
+                dst[dstRect.Left + x, dstRect.Top + y] = src[srcRect.Left + x * srcRect.Width / dstRect.Width, sy];
+            }
+        }
+    }
+
     /// <summary>blitSurfaceToMenu: onto the menu bar, colour 0 see-through by default.</summary>
     public void BlitSurfaceToMenu(Surface555 src, int x, int y, int colorKey = 0)
     {

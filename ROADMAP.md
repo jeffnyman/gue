@@ -29,7 +29,8 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 - `Gue.Host.Sdl` (from `Daventry.Host.Sdl`): window, input and audio for the `gue` player.
 - `Gue.Audio`: `Mixer`, `ClockedSource` and `WavWriter` from Daventry; GUE's own `SampleStream`,
   `PcmStream`, `AudioChannel` (a ScummVM sound handle: rate conversion, volume, elapsed time) and
-  `FlacStream`, a FLAC decoder written from the specification; `QueuingStream` for movie sound;
+  `FlacStream`, a FLAC decoder written from the specification; `QueuingStream` for movie sound
+  (with ScummVM's end-of-data check);
   channel balance and pausing (ScummVM's `setChannelBalance` and `pauseAll`).
   `Opl/`: Daventry's DOSBox OPL core (from `Daventry.Sci/Sound`), its wrapper redone after
   ScummVM's `softsynth/opl/dosbox.cpp` to add OPL3. `Midi/`: ScummVM's MIDI parser, XMIDI parser
@@ -48,7 +49,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
-| ZVISION | Z0 to Z4 done: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the RLF animations and the sound. | Video, text, menus and saves (Z5, Z6). |
+| ZVISION | Z0 to Z5 done: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, and the RLF and AVI animations and videos. | Text, menus and saves (Z6). |
 
 ## Game data
 
@@ -401,12 +402,41 @@ its data is already on disk.
   and pausing; and the AdLib driver's own tests (pitch, pitch bend, volume, the piano's
   release, percussion, voice sharing, the same output whatever the buffer size).
 
-### Z5. Video
+### Z5. Video: done
 
-- Source: `video/zork_avi_decoder.cpp`, and from the shared code `video/avi_decoder.cpp` and
-  `image/codecs/truemotion1.cpp` (the RLF decoder came with Z3).
-- AVI with Duck TrueMotion 1 video and zork-raw audio. The DVD's MPEG-2 movies are out of scope.
-  The engine keeps the low-res option, as ScummVM does without libmpeg2.
+- Source: `video/zork_avi_decoder.cpp`, `video/video.cpp` (`playVideo`), `ActionStreamVideo` in
+  `scripting/actions.cpp`, and from the shared code `video/avi_decoder.cpp`,
+  `image/codecs/truemotion1.cpp` and the sound half of `video/video_decoder.cpp`.
+- Ported: `Video/AviDecoder` (the header and stream lists, the old index, the movie list read a
+  chunk at a time as frames are wanted with the sound kept three frames ahead, `rec ` lists,
+  seeking from the key frame before, rewinding, the picture's size taken from the first frame
+  as `checkTruemotion1` does), its sound track (the games' ADPCM with its state carried from
+  chunk to chunk, or plain PCM), `Video/TrueMotion1Decoder` (a sub-agent's port: decoded in RGB
+  565 as ScummVM does, then to the engine's 555), and in `Video/VideoDecoder` the audio tracks:
+  each on its own mixer channel from when the video starts, the video keeping time by its
+  sound while it plays, an end frame cutting the sound off there, stops and seeks stopping and
+  restarting it. AVI animations (Z3's stand-in) now have their pictures and sound.
+- Videos: `streamvideo` plays the video in the working window, scaled when the script's
+  rectangle is not the frame size (Nemesis's intro is 256x160 shown at 512x320), with the
+  cursor hidden and the game's clock stopped; Space skips it, Ctrl+Q quits, and nothing else
+  reaches the game meanwhile. The game loop waits on the video as an await on the engine's
+  frames, as `rotate_to` does. Grand Inquisitor's Charon rides pause the other sounds, ScummVM's
+  workaround. `ZVisionEngine.VideoIsPlaying` and `VideosPlayed` are for tests.
+- The DVD's MPEG-2 movies are out of scope; the low-resolution AVIs are played, as ScummVM does
+  without libmpeg2.
+- Waiting for Z6: a video's subtitles, and the text area redrawn under a video for them.
+- Differences from ScummVM: where it stops with an error (a TrueMotion header it cannot read,
+  an AVI it cannot load) GUE gives no picture or an animation with no frames; a TrueMotion
+  frame that runs out of data stops decoding there; a frame of a new size gets a new surface;
+  the sound queue plays silence when it runs dry before the video is done, where ScummVM's
+  gives nothing (so the video's clock runs on rather than waiting).
+- Checked: every frame of every AVI in both games decodes (a test); pictures checked by eye
+  (the Activision logo, the safe's dial turning, the intro's sky, its first scenes); headless,
+  Nemesis's title video and the opening video play with continuous sound. Tests: TrueMotion
+  headers, key and inter frames and deltas on hand-built frames; the safe's AVI frame sizes;
+  a frame reached by seeking equal to the same frame played to; Nemesis's title video playing
+  out, picture and sound, in a plausible time; New Game in both games with their videos
+  skipped by Space.
 
 ### Z6. Text, menus and saves
 
