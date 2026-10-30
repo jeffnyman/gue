@@ -39,7 +39,8 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 |---|---|---|
 | Solution | `Gue.Core`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.Player` (`gue`), `Gue.Made.Tests`; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
-| MADE engine | Stub: opens the data files, logs, quits. | Everything below. |
+| MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
+| MADE engine | Opens the data files and the resource archive, then quits. | M2 onward. |
 | ZVISION | Not started. | Everything below. |
 
 ## Game data
@@ -68,15 +69,25 @@ data.
 - `MadeEngine.DataFiles`: the database and resource files `MadeEngine::run` opens per release.
 - `gue <folder> --list` prints what it finds.
 
-### M1. Resources
+### M1. Resources: done
 
 - Source: `resource.cpp/h` (595 + 269), `redreader.cpp/h` (447 + 107), `graphics.cpp/h` (347 + 54).
 - The PRJ index and resource slots, the resource types (`FLEX` pictures, `ANIM`, `SNDS`, `MENU`,
   `FONT`, `XMID`, `MIDI`), the cache.
 - `RedReader`: the LZH-style unpacker for `.red` files, for the compressed CD releases.
 - Picture and animation decompression (`decompressImage`).
-- Check: a `tools/MadeDump` that writes every picture and font to PNG; tests on known resource
-  counts and a few picture hashes.
+- Ported: `Resources/ResourceReader` (the V2 archive only; The Manhole's V1 block files are out
+  of scope), the picture, animation, menu, font and generic resources, `Resources/RedReader` with
+  the decoding half of the LZH decompressor, and `Graphics/ImageDecoder` (pictures, delta frames,
+  and the PMV frame decoder with its RLE streams, for M5).
+- Sounds stay raw bytes (`GenericResource`) until M4 ports `decompressSound`.
+- Checked: `tools/MadeDump` writes every picture, animation frame, font and string table: 1,783
+  pictures, 246 animations, 29 fonts and 49 menus, with no decode errors; backgrounds and fonts
+  checked by eye. Unpacking `rtzcd.dat` from the CD's `RTZCD.RED` gives the MD5 ScummVM's table
+  has for V1.0. Synthetic tests cover the block commands, delta frames and RLE.
+- Differences from ScummVM: reads past the end of a pixel or mask stream give zero rather than
+  whatever memory followed; the cache forgets everything when it passes its budget, as the
+  garbage collector keeps anything still in use.
 
 ### M2. Database and script interpreter
 

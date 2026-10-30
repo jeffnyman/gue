@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Description>Writes the pictures, animations, fonts and strings of a MADE resource archive to files, to check the resource decoders by eye.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gue.Made\Gue.Made.csproj" />
+  </ItemGroup>
+</Project>

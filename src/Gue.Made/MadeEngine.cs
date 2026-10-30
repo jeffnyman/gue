@@ -1,13 +1,13 @@
 using Gue.Core.Hosting;
 using Gue.Core.Storage;
 using Gue.Made.Detection;
+using Gue.Made.Resources;
 
 namespace Gue.Made;
 
 /// <summary>
-/// The MADE interpreter, port of ScummVM's <c>engines/made/made.cpp</c>. So far it only finds the
-/// database and resource files the release needs; the resource reader, script interpreter and
-/// screen follow (see ROADMAP.md, stages M1 to M3).
+/// The MADE interpreter, port of ScummVM's <c>engines/made/made.cpp</c>. So far it opens the
+/// resource archive; the script interpreter and screen follow (see ROADMAP.md, stages M2 and M3).
 /// </summary>
 public sealed class MadeEngine : Engine
 {
@@ -25,6 +25,8 @@ public sealed class MadeEngine : Engine
     /// <summary>The resource archive: pictures, animations, sounds, fonts, menus and music.</summary>
     public string ResourceFile { get; private set; } = string.Empty;
 
+    public ResourceReader Resources { get; private set; } = null!;
+
     public override void Initialize()
     {
         (DatabaseFile, ResourceFile) = DataFiles(Description.Features);
@@ -36,6 +38,7 @@ public sealed class MadeEngine : Engine
             }
         }
 
+        Resources = new ResourceReader(Game.Open(ResourceFile));
         Host.Log.Info("made", $"{Detected}: database {DatabaseFile}, resources {ResourceFile}.");
     }
 
@@ -45,8 +48,14 @@ public sealed class MadeEngine : Engine
         return TickResult.Quit;
     }
 
+    public override void Dispose()
+    {
+        Resources?.Dispose();
+        base.Dispose();
+    }
+
     /// <summary>The files <c>MadeEngine::run</c> opens for Return to Zork. A compressed CD reads its database out of rtzcd.red.</summary>
-    internal static (string Database, string Resources) DataFiles(MadeFeatures features) => features switch
+    public static (string Database, string Resources) DataFiles(MadeFeatures features) => features switch
     {
         _ when features.HasFlag(MadeFeatures.Demo) => ("demo.dat", "demo.prj"),
         _ when features.HasFlag(MadeFeatures.Cd) => ("rtzcd.dat", "rtzcd.prj"),
