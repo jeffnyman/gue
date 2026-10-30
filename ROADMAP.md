@@ -29,10 +29,12 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 - `Gue.Host.Sdl` (from `Daventry.Host.Sdl`): window, input and audio for the `gue` player.
 - `Gue.Audio`: `Mixer`, `ClockedSource` and `WavWriter` from Daventry; GUE's own `SampleStream`,
   `PcmStream`, `AudioChannel` (a ScummVM sound handle: rate conversion, volume, elapsed time) and
-  `FlacStream`, a FLAC decoder written from the specification; `QueuingStream` for movie sound.
+  `FlacStream`, a FLAC decoder written from the specification; `QueuingStream` for movie sound;
+  channel balance and pausing (ScummVM's `setChannelBalance` and `pauseAll`).
   `Opl/`: Daventry's DOSBox OPL core (from `Daventry.Sci/Sound`), its wrapper redone after
   ScummVM's `softsynth/opl/dosbox.cpp` to add OPL3. `Midi/`: ScummVM's MIDI parser, XMIDI parser
-  and Miles AdLib driver, and `XmidiAdLibPlayer`. `Mt32/`: Daventry's port of Munt, the MT-32
+  and Miles AdLib driver, and `XmidiAdLibPlayer`; ScummVM's General MIDI AdLib driver
+  (`audio/adlib.cpp`, OPL2 only) as `AdLibMidiPlayer`, for Nemesis's MIDI notes. `Mt32/`: Daventry's port of Munt, the MT-32
   emulator (with `Gue.Core`'s `Sha1`, which identifies the ROMs). Not copied: MeltySynth, which
   only a General MIDI route would need.
 - **Ogg Vorbis:** not needed. The `rtz_NN.ogg` files in the DOS folder are for DOSBox; the
@@ -46,7 +48,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
-| ZVISION | Z0 to Z3 done: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls and the RLF animations. | Sound onward (Z4 to Z6). |
+| ZVISION | Z0 to Z4 done: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the RLF animations and the sound. | Video, text, menus and saves (Z5, Z6). |
 
 ## Game data
 
@@ -359,9 +361,45 @@ its data is already on disk.
   and putting it back, RLF whole and change frames and seeking, frame timing and end frames, and
   the knocker's RLF and the safe's AVI loading.
 
-### Z4. Sound
+### Z4. Sound: done
 
-- Source: `sound/zork_raw.cpp` (the games' ADPCM), `sound/midi.cpp`, `sound/volume_manager.cpp`.
+- Source: `sound/zork_raw.cpp`, `sound/midi.cpp`, `sound/volume_manager.cpp`,
+  `scripting/effects/music_effect.cpp` and `syncsound_effect.cpp`, and from the shared code
+  `audio/adlib.cpp` and the channel volume and balance of `audio/mixer.cpp`.
+- Ported: `Sound/ZorkRaw` (the games' ADPCM, with its state kept across calls for the AVI audio
+  of Z5, and the two games' tables of the formats a letter in a file's name stands for),
+  `Sound/VolumeManager` (Nemesis's power law and Grand Inquisitor's logarithmic curve, and the
+  drop for a sound behind the player), `Sound/MidiManager`, and the music, sync sound, MIDI note
+  and pan track effects, replacing Z1's stand-ins. A sound's key is 1 while it plays and 2 once
+  it is removed; fades step each cycle; with QSound on (the default) a pan track sets the
+  sound's balance and volume from where it is in the panorama against the view. The HELLOSAILOR
+  cheat plays its sound. The engine has its own mixer, kept running by the clock when the host
+  reads no audio, as MADE's is.
+- MIDI: ScummVM opens its default MIDI device for the notes of Nemesis's flute and piano puzzles
+  (tj4e, ve6f, vr), which with no MIDI device set up is its AdLib driver with the General MIDI
+  instruments built in. A sub-agent ported it to `Gue.Audio` (OPL2 only, on the DOSBox OPL
+  where ScummVM's default is MAME's). Its A4 is 433.9 Hz, as ScummVM's frequency table gives,
+  and the piano releases its notes after about 2.5 s by itself, as its instrument says.
+- A sound file is decoded whole when it starts; a looped one plays it again from the start,
+  which is what ScummVM's rewind does.
+- Waiting for Z6: a sound's subtitles (the `.sub` file beside it).
+- Differences from ScummVM: a sound file that is missing gives a warning and nothing to play,
+  where ScummVM would crash (Grand Inquisitor's gjnj names `me00h62p.raw`, which is not on the
+  DVD); MIDI data bytes are masked to 7 bits where ScummVM asserts; a balance for a MIDI note
+  that found no free channel is not sent, where ScummVM would assert.
+- Known quirk, kept: about 40 of Grand Inquisitor's 1,184 sound files are named with the wrong
+  format letter (stereo files marked mono and the other way round, one PCM file marked ADPCM),
+  so they decode to noise, in ScummVM as here. Decoding with the channel count flipped gives
+  clean audio for those checked; a workaround would be GUE's own.
+- Checked: every sound in both games' files decodes (one-off sweep: levels, clipping and zero
+  crossings); every sound the scripts name has a format and opens (a test, with gjnj's missing
+  one); headless, the Nemesis title screen's sound is recorded with `gue --wav`. Tests: ADPCM
+  steps, adaptation, stereo and clipping; the format letters and plain PCM; the volume curves
+  and the drop behind; mq10's grue sound starting from the scripts, its balance and volume
+  following the view and QSound, and its key set to 2 when killed; a missing sound ending at
+  once; a fade; flute notes playing on the AdLib and stopping when removed; channel balance
+  and pausing; and the AdLib driver's own tests (pitch, pitch bend, volume, the piano's
+  release, percussion, voice sharing, the same output whatever the buffer size).
 
 ### Z5. Video
 

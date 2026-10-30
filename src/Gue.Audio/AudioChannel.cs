@@ -15,6 +15,8 @@ public sealed class AudioChannel : IAudioSource
     private readonly int _outputRate;
     private SampleStream? _stream;
     private int _volume = MaxVolume;
+    private int _balance;
+    private volatile bool _paused;
     private long _framesPlayed;
 
     // the two source frames being interpolated between, and where between them the output is (16.16)
@@ -72,6 +74,20 @@ public sealed class AudioChannel : IAudioSource
         set => Volatile.Write(ref _volume, Math.Clamp(value, 0, MaxVolume));
     }
 
+    /// <summary>ScummVM's channel balance, from -127 (left only) to 127 (right only).</summary>
+    public int Balance
+    {
+        get => Volatile.Read(ref _balance);
+        set => Volatile.Write(ref _balance, Math.Clamp(value, -127, 127));
+    }
+
+    /// <summary>A paused channel plays silence and keeps its place, ScummVM's pauseHandle.</summary>
+    public bool Paused
+    {
+        get => _paused;
+        set => _paused = value;
+    }
+
     /// <summary>Starts a stream, replacing (and disposing, if it is disposable) whatever was playing.</summary>
     public void Play(SampleStream stream, int volume = MaxVolume)
     {
@@ -80,6 +96,7 @@ public sealed class AudioChannel : IAudioSource
             Release();
             _stream = stream;
             _volume = Math.Clamp(volume, 0, MaxVolume);
+            _balance = 0;
             _framesPlayed = 0;
             _fraction = 0;
             _readCount = _readPosition = 0;
@@ -107,11 +124,15 @@ public sealed class AudioChannel : IAudioSource
         {
             int frames = interleavedStereo.Length / 2;
             int i = 0;
-            if (_stream is { } stream)
+            if (_stream is { } stream && !_paused)
             {
                 int channels = stream.Channels;
                 long step = ((long)stream.Rate << 16) / _outputRate;
-                int volume = _volume;
+
+                // Channel::updateChannelVolumes: the balance takes from the other side
+                int volume = _volume, balance = _balance;
+                int volumeLeft = balance > 0 ? (127 - balance) * volume / 127 : volume;
+                int volumeRight = balance < 0 ? (127 + balance) * volume / 127 : volume;
 
                 if (!_primed)
                 {
@@ -123,8 +144,8 @@ public sealed class AudioChannel : IAudioSource
                     int f = (int)_fraction;
                     int left = _frame[0] + (((_frame[2] - _frame[0]) * f) >> 16);
                     int right = channels == 2 ? _frame[1] + (((_frame[3] - _frame[1]) * f) >> 16) : left;
-                    interleavedStereo[2 * i] = (short)(left * volume / MaxVolume);
-                    interleavedStereo[2 * i + 1] = (short)(right * volume / MaxVolume);
+                    interleavedStereo[2 * i] = (short)(left * volumeLeft / MaxVolume);
+                    interleavedStereo[2 * i + 1] = (short)(right * volumeRight / MaxVolume);
 
                     _fraction += step;
                     while (_fraction >= 0x10000)

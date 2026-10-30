@@ -55,6 +55,43 @@ public class AudioChannelTests
     }
 
     [Fact]
+    public void BalanceTakesFromTheOtherSide()
+    {
+        var channel = new AudioChannel(8000);
+        channel.Play(new PcmStream([1000, 1000, 1000, 1000], 8000));
+        var output = new short[2];
+
+        // ScummVM's updateChannelVolumes: to the right, the left side drops; to the left, the right
+        channel.Balance = 127;
+        channel.Read(output);
+        Assert.Equal((0, 1000), (output[0], output[1]));
+        channel.Balance = -64;
+        channel.Read(output);
+        Assert.Equal((1000, 1000 * (63 * 255 / 127) / 255), (output[0], output[1]));
+
+        // a new sound starts in the middle
+        channel.Play(new PcmStream([1000, 1000], 8000));
+        Assert.Equal(0, channel.Balance);
+    }
+
+    [Fact]
+    public void APausedChannelIsSilentAndKeepsItsPlace()
+    {
+        var mixer = new Mixer(8000);
+        var channel = new AudioChannel(8000);
+        mixer.Add(channel);
+        channel.Play(new PcmStream([100, 200, 300, 400], 8000));
+        var output = new short[2];
+
+        mixer.PauseAll(true);
+        mixer.Read(output);
+        Assert.Equal((0, 0L), (output[0], channel.FramesPlayed));
+        mixer.PauseAll(false);
+        mixer.Read(output);
+        Assert.Equal(100, output[0]);
+    }
+
+    [Fact]
     public void Unsigned8BitSamplesAreCentredOnZero()
     {
         var stream = PcmStream.FromUnsigned8([0x80, 0xFF, 0x00], 11127);

@@ -1,3 +1,5 @@
+using Gue.Audio;
+using Gue.Audio.Midi;
 using Gue.Core.Graphics;
 using Gue.Core.Hosting;
 using Gue.Core.Input;
@@ -6,6 +8,7 @@ using Gue.ZVision.Detection;
 using Gue.ZVision.Files;
 using Gue.ZVision.Graphics;
 using Gue.ZVision.Scripting;
+using Gue.ZVision.Sound;
 using Gue.ZVision.Video;
 
 namespace Gue.ZVision;
@@ -15,8 +18,8 @@ namespace Gue.ZVision;
 /// <c>core/events.cpp</c>). The game loop runs as an async task the engine resumes from
 /// <see cref="Tick"/>, so that what blocks in ScummVM (turning to a view, playing a video) can
 /// wait on frames here. So far: the game's files, its scripts, the screen with the panorama and
-/// tilt views, the cursors and turning with the mouse and arrow keys, the controls, and the RLF
-/// animations. Sound, video, text and menus come with the later stages.
+/// tilt views, the cursors and turning with the mouse and arrow keys, the controls, the RLF
+/// animations, and the sound. Video, text and menus come with the later stages.
 /// </summary>
 public sealed class ZVisionEngine : Engine
 {
@@ -37,6 +40,8 @@ public sealed class ZVisionEngine : Engine
     private readonly Queue<InputEvent> _events = new();
     private readonly byte[] _cheatBuffer = new byte[KeyBufferSize];
     private Surface32? _frame;
+    private ClockedSource? _audioClock;
+    private AudioChannel? _cheatSound;
     private Task? _gameTask;
     private TimeSpan _engineTime;
     private TimeSpan _clockLast;
@@ -69,6 +74,13 @@ public sealed class ZVisionEngine : Engine
     public RenderManager RenderManager { get; private set; } = null!;
 
     public CursorManager CursorManager { get; private set; } = null!;
+
+    /// <summary>The engine's mix, which the host reads; ScummVM's mixer.</summary>
+    public Mixer Mixer { get; private set; } = null!;
+
+    public VolumeManager VolumeManager { get; private set; } = null!;
+
+    public MidiManager MidiManager { get; private set; } = null!;
 
     /// <summary>What the game loop's waits run on; the engine advances it from <see cref="Tick"/>.</summary>
     public FrameScheduler Scheduler { get; } = new();
@@ -120,9 +132,41 @@ public sealed class ZVisionEngine : Engine
         // ZVision::initialize: the managers, the scripts, then the settings into the state table
         RenderManager = new RenderManager(this, GameId == ZVisionGameId.Nemesis ? ScreenLayout.Nemesis : ScreenLayout.GrandInquisitor);
         CursorManager = new CursorManager(Files, GameId);
+        Mixer = new Mixer(Host.Audio.SampleRate);
+        VolumeManager = new VolumeManager(GameId == ZVisionGameId.Nemesis ? VolumeScaling.PowerLaw : VolumeScaling.LogAmplitude);
+
+        // ScummVM's default device for the MIDI notes, with no MIDI device set up, is its AdLib driver
+        var adLib = new AdLibMidiPlayer(Host.Audio.SampleRate);
+        Mixer.Add(adLib);
+        MidiManager = new MidiManager(adLib.Send);
         ScriptManager = new ScriptManager(this) { PuzzleTrace = PuzzleTrace, LocationTrace = LocationTrace };
         ScriptManager.Initialize();
         LoadSettings();
+        StartAudio();
+    }
+
+    private void StartAudio()
+    {
+        // the clock keeps sounds ending on time when the host reads no audio (headless runs, tests)
+        _audioClock = new ClockedSource(Mixer, Host.Audio.SampleRate);
+        try
+        {
+            Host.Audio.Start(_audioClock);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Host.Log.Warning("zvision.sound", $"Audio output unavailable, running silent: {ex.Message}");
+        }
+    }
+
+    public override void Dispose()
+    {
+        if (_audioClock is not null)
+        {
+            Host.Audio.Stop();
+        }
+
+        base.Dispose();
     }
 
     /// <summary>Starts the game loop; the first <see cref="Tick"/> calls it, a test may call it sooner.</summary>
@@ -165,6 +209,7 @@ public sealed class ZVisionEngine : Engine
         }
 
         Start();
+        _audioClock?.Update(_engineTime);
         Scheduler.Advance(_engineTime);
         if (_gameTask is { IsFaulted: true })
         {
@@ -594,6 +639,20 @@ public sealed class ZVisionEngine : Engine
             if (CheckCode("309NEWDORMA"))
             {
                 ScriptManager.ChangeLocation(new Location('g', 'j', 'g', 'j'));
+            }
+
+            if (CheckCode("HELLOSAILOR"))
+            {
+                if (ZorkRaw.Open(this, location.Is("vb10") ? "v000hpta.raw" : "v000hnta.raw", loop: false) is { } stream)
+                {
+                    if (_cheatSound is null)
+                    {
+                        _cheatSound = new AudioChannel(Mixer.SampleRate);
+                        Mixer.Add(_cheatSound);
+                    }
+
+                    _cheatSound.Play(stream);
+                }
             }
         }
 

@@ -48,6 +48,18 @@ public sealed class Mixer : IAudioSource
         }
     }
 
+    /// <summary>Pauses or resumes every <see cref="AudioChannel"/> in the mix, ScummVM's pauseAll.</summary>
+    public void PauseAll(bool paused)
+    {
+        lock (_lock)
+        {
+            foreach (var channel in _sources.OfType<AudioChannel>())
+            {
+                channel.Paused = paused;
+            }
+        }
+    }
+
     public void Read(Span<short> interleavedStereo)
     {
         lock (_lock)
