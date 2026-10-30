@@ -16,7 +16,7 @@ namespace Gue.Audio.Midi;
 /// <see cref="Read"/> runs on the host's audio thread and everything else on the engine thread;
 /// one lock covers the parser, the driver and the chip.
 /// </remarks>
-public sealed class XmidiAdLibPlayer : IAudioSource
+public sealed class XmidiAdLibPlayer : IXmidiPlayer
 {
     private readonly Lock _lock = new();
     private readonly MilesAdLibDriver _driver;

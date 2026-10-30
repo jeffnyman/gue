@@ -1,3 +1,4 @@
+using Gue.Audio.Mt32;
 using Gue.Core.Hosting;
 using Gue.Core.Input;
 using Gue.Core.Storage;
@@ -18,7 +19,7 @@ public class WalkthroughTests
     {
         private readonly Dictionary<int, List<InputEvent>> _inputs = [];
 
-        public Run(ISaveStore saves)
+        public Run(ISaveStore saves, Mt32RomSet? mt32Roms = null)
         {
             var root = GameLibrary.Folder("return-to-zork")!;
             var (container, games) = new EngineRegistry().Add(new MadeEngineProvider()).DetectInDirectory(root)!.Value;
@@ -26,6 +27,7 @@ public class WalkthroughTests
             Engine = new MadeEngine(Host, container, (MadeDetectedGame)games[0])
             {
                 KernelTrace = (name, argv) => Calls.Add((name, Engine!.Millis, argv.Count > 0 ? argv[argv.Count - 1] : (short)0)),
+                Mt32Roms = mt32Roms,
             };
         }
 
@@ -104,6 +106,28 @@ public class WalkthroughTests
 
             // and the game is waiting on the player
             Assert.Contains(run.Calls, c => c.Name == "sfPollEvent" && c.Millis > InPlay * 1000 / 60 - 1000);
+        }
+    }
+
+    /// <summary>
+    /// With MT-32 ROMs the music goes to the MT-32, which the game is told about, and the first
+    /// music, after the intro movie, plays on it.
+    /// </summary>
+    [Fact]
+    public void TheMusicPlaysOnTheMt32()
+    {
+        if (!HaveGame || GameLibrary.Mt32Roms() is not { } roms)
+        {
+            return;
+        }
+
+        var run = new Run(new MemorySaveStore(), roms);
+        using (run.Engine)
+        {
+            run.Play(7800);
+            Assert.Equal(Sound.SynthType.MT32, run.Engine.Script.Functions.Music.SynthType);
+            Assert.Contains(run.Calls, c => c.Name == "sfPlayMusic" && c.FirstArg == 114);
+            Assert.True(run.Engine.Script.Functions.Music.IsPlaying);
         }
     }
 

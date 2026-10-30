@@ -1,3 +1,4 @@
+using Gue.Audio.Mt32;
 using Gue.Core.Graphics;
 using Gue.Core.Hosting;
 using Gue.Core.Input;
@@ -45,6 +46,11 @@ internal static class Program
         public List<(int Tick, int X, int Y)> Clicks { get; } = [];
 
         public bool Verbose { get; set; }
+
+        /// <summary>The folder holding the MT-32 or CM-32L ROMs, to play the music on the MT-32.</summary>
+        public string? Mt32Roms { get; set; }
+
+        public Mt32Model Mt32Model { get; set; } = Mt32Model.Auto;
     }
 
     private static int Main(string[] args)
@@ -74,12 +80,26 @@ internal static class Program
             return 0;
         }
 
+        // the ROMs are found by their contents, whatever the files are called
+        Mt32RomSet? mt32Roms = null;
+        if (options.Mt32Roms is not null)
+        {
+            mt32Roms = Directory.Exists(options.Mt32Roms) ? Mt32RomSet.FromDirectory(options.Mt32Roms, options.Mt32Model) : null;
+            if (mt32Roms is null)
+            {
+                Console.Error.WriteLine($"No complete pair of MT-32 or CM-32L control and PCM ROMs in {options.Mt32Roms}");
+                return 1;
+            }
+
+            log.Info("player", $"MT-32 ROMs: {mt32Roms.Description}, {mt32Roms.Pcm.Info.Description}");
+        }
+
         var detected = games[0];
         var saveDirectory = options.SaveFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "gue", "saves", detected.GameId);
 
         if (options.Headless is { } ticks)
         {
-            return RunHeadless(registry, container, detected, options, ticks, log, saveDirectory);
+            return RunHeadless(registry, container, detected, options, ticks, log, saveDirectory, mt32Roms);
         }
 
         using var host = new SdlHost(new SdlHostOptions
@@ -89,25 +109,26 @@ internal static class Program
             Log = log,
             Saves = new FileSaveStore(saveDirectory),
         });
-        using var engine = Create(host, container, detected, options, log);
+        using var engine = Create(host, container, detected, options, log, mt32Roms);
         host.Run(engine);
         return 0;
     }
 
-    private static Engine Create(IHost host, IGameContainer container, DetectedGame detected, Options options, ILog log)
+    private static Engine Create(IHost host, IGameContainer container, DetectedGame detected, Options options, ILog log, Mt32RomSet? mt32Roms)
     {
         MadeEngine? made = null;
         made = new MadeEngine(host, container, (Gue.Made.Detection.MadeDetectedGame)detected)
         {
             KernelTrace = KernelTrace(options, log, () => made!.Millis),
+            Mt32Roms = mt32Roms,
         };
         return made;
     }
 
-    private static int RunHeadless(EngineRegistry registry, IGameContainer container, DetectedGame detected, Options options, int ticks, ILog log, string saveDirectory)
+    private static int RunHeadless(EngineRegistry registry, IGameContainer container, DetectedGame detected, Options options, int ticks, ILog log, string saveDirectory, Mt32RomSet? mt32Roms)
     {
         var host = new HeadlessHost(log, new FileSaveStore(saveDirectory));
-        using var engine = Create(host, container, detected, options, log);
+        using var engine = Create(host, container, detected, options, log, mt32Roms);
         engine.Initialize();
 
         if (options.ShotFolder is not null)
@@ -283,6 +304,27 @@ internal static class Program
                 case "--trace":
                     options.Trace = true;
                     break;
+                case "--mt32-roms" when Next() is { } roms:
+                    options.Mt32Roms = roms;
+                    break;
+                case "--mt32-model" when Next() is { } model:
+                    switch (model.ToLowerInvariant())
+                    {
+                        case "cm32l" or "cm-32l" or "lapc":
+                            options.Mt32Model = Mt32Model.Cm32l;
+                            break;
+                        case "mt32" or "mt-32":
+                            options.Mt32Model = Mt32Model.Mt32;
+                            break;
+                        case "auto":
+                            options.Mt32Model = Mt32Model.Auto;
+                            break;
+                        default:
+                            Console.Error.WriteLine($"Unknown MT-32 model '{model}'. Use cm32l, mt32 or auto.");
+                            return null;
+                    }
+
+                    break;
                 case "-v" or "--verbose":
                     options.Verbose = true;
                     break;
@@ -314,6 +356,8 @@ internal static class Program
               --key T:KEY;...         headless: press KEY (F2, Escape, Return, or a character) at tick T
               --wav FILE              headless: record the game's audio to FILE
               --saves FOLDER          keep saves in FOLDER (default: the user's GUE save folder)
+              --mt32-roms FOLDER      play the music on the MT-32 emulator with the ROMs in FOLDER
+              --mt32-model NAME       cm32l or mt32 when FOLDER has both (default: CM-32L, as ScummVM)
               --trace                 log every kernel call
               -v, --verbose           debug logging
             """);

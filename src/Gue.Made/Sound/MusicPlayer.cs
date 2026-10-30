@@ -16,32 +16,41 @@ public enum SynthType
 }
 
 /// <summary>
-/// Return to Zork's music, port of ScummVM's <c>DOSMusicPlayer</c> (<c>made/music.cpp</c>) with an
-/// AdLib: XMIDI resources played through the Miles AdLib driver with the game's instrument bank.
-/// Without a bank the game gets no music device, as ScummVM's null driver.
+/// Return to Zork's music, port of ScummVM's <c>DOSMusicPlayer</c> (<c>made/music.cpp</c>): XMIDI
+/// resources played through the Miles drivers, on an MT-32 when the engine has its ROMs (ScummVM
+/// prefers the MT-32 for this game) and otherwise on the AdLib with the game's instrument bank.
+/// With neither the game gets no music device, as ScummVM's null driver.
 /// </summary>
 public sealed class MusicPlayer
 {
     private readonly MadeEngine _vm;
-    private readonly XmidiAdLibPlayer? _adlib;
+    private readonly IXmidiPlayer? _player;
 
     public MusicPlayer(MadeEngine vm)
     {
         _vm = vm;
-        if (LoadInstrumentBank() is { } bank)
+        if (vm.Mt32Roms is { } roms)
         {
-            _adlib = new XmidiAdLibPlayer(vm.Mixer.SampleRate, bank);
-            vm.Mixer.Add(_adlib);
+            _player = new XmidiMt32Player(vm.Mixer.SampleRate, roms, vm.Host.Log);
+            SynthType = SynthType.MT32;
+        }
+        else if (LoadInstrumentBank() is { } bank)
+        {
+            _player = new XmidiAdLibPlayer(vm.Mixer.SampleRate, bank);
+            SynthType = SynthType.AdLib;
         }
         else
         {
             vm.Host.Log.Warning("made.music", "No AdLib instrument bank (SAMPLE.AD in rtzcd.red, or SAMPLE.AD beside the game): playing without music.");
+            return;
         }
+
+        vm.Mixer.Add(_player);
     }
 
-    public SynthType SynthType => _adlib is null ? SynthType.Default : SynthType.AdLib;
+    public SynthType SynthType { get; }
 
-    public bool IsPlaying => _adlib?.IsPlaying ?? false;
+    public bool IsPlaying => _player?.IsPlaying ?? false;
 
     /// <summary>Whether the music exists, which is all the original's preload amounts to.</summary>
     public bool Load(short musicNum) => _vm.Resources.GetXmidi(musicNum) is not null;
@@ -50,11 +59,18 @@ public sealed class MusicPlayer
     {
         if (musicNum > 0 && _vm.Resources.GetXmidi(musicNum) is { } xmidi)
         {
-            _adlib?.Play(xmidi.Data);
+            _player?.Play(xmidi.Data);
         }
     }
 
-    public void Stop() => _adlib?.Stop();
+    public void Stop() => _player?.Stop();
+
+    /// <summary>DOSMusicPlayer::close: stops the music, and Return to Zork bids farewell on the MT-32's display.</summary>
+    public void Close()
+    {
+        _player?.Stop();
+        (_player as XmidiMt32Player)?.ShowLcdMessage(XmidiMt32Player.ReturnToZorkGoodbyeMessage);
+    }
 
     /// <summary>
     /// Installing the game writes SAMPLE.AD and SAMPLE.OPL, which are the same; the CD's

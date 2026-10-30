@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Gue.Audio.Midi;
 using Gue.Audio.Opl;
+using Gue.Core.Hosting;
 
 namespace Gue.Audio.Tests;
 
@@ -68,7 +69,7 @@ internal static class RtzMusic
     }
 
     /// <summary>Renders <paramref name="seconds"/> of audio in buffers of an awkward size, like a host would.</summary>
-    public static short[] Render(XmidiAdLibPlayer player, double seconds, int bufferFrames = 1013)
+    public static short[] Render(IAudioSource player, double seconds, int bufferFrames = 1013)
     {
         var output = new short[(int)(seconds * SampleRate) * 2];
         for (int pos = 0; pos < output.Length; pos += bufferFrames * 2)
@@ -132,7 +133,7 @@ public class XmidiDecodingTests
     }
 
     /// <summary>A minimal XDIR-less XMIDI: FORM XMID with one EVNT chunk.</summary>
-    private static byte[] BuildXmidi(params byte[] events)
+    internal static byte[] BuildXmidi(params byte[] events)
     {
         var evnt = new List<byte>("EVNT"u8.ToArray());
         evnt.AddRange(BigEndian(events.Length));

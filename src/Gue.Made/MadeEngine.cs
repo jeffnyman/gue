@@ -1,4 +1,5 @@
 using Gue.Audio;
+using Gue.Audio.Mt32;
 using Gue.Core.Hosting;
 using Gue.Core.Input;
 using Gue.Core.Storage;
@@ -61,6 +62,12 @@ public sealed class MadeEngine : Engine
 
     /// <summary>ScummVM's "intro_music_digital" option: the intro with digital sound (true) or with music (false).</summary>
     public bool IntroMusicDigital { get; init; } = true;
+
+    /// <summary>
+    /// The MT-32 or CM-32L ROMs to play the music on, ScummVM's MT-32 device; without them the
+    /// music plays on the AdLib.
+    /// </summary>
+    public Mt32RomSet? Mt32Roms { get; init; }
 
     public bool ShouldQuit => _quit;
 
@@ -160,6 +167,7 @@ public sealed class MadeEngine : Engine
     {
         short result = await Script.RunScriptAsync(Database.MainCodeObjectIndex);
         Host.Log.Debug("made", $"Main script returned {result}.");
+        Script.Functions.Music.Close();
         _quit = true;
     }
 

@@ -11,7 +11,6 @@ namespace Gue.Made.Script;
 /// <c>ScriptFunctions</c> (<c>made/scriptfuncs.cpp</c>), with the table Return to Zork uses.
 /// Functions that wait are async; the rest finish at once.
 /// </summary>
-/// <remarks>Music plays through AdLib only; ScummVM's MT-32 route (the Miles MIDI driver) is not ported.</remarks>
 public sealed class ScriptFunctions
 {
     private delegate ValueTask<short> ExternalFunc(ScriptArgs argv);
@@ -49,6 +48,9 @@ public sealed class ScriptFunctions
     }
 
     /// <summary>The script asked for sounds to stop when the screen is cleared (voices do).</summary>
+    /// <summary>The music device, which the engine closes when the game ends.</summary>
+    public MusicPlayer Music => _music;
+
     public bool AutoStopSound { get; private set; }
 
     /// <summary>Called with every kernel call before it runs, for tracing.</summary>

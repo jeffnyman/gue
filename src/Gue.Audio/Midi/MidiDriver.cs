@@ -12,18 +12,43 @@ internal abstract class MidiDriver
     public const byte MidiRhythmChannel = 9;
     public const int MidiChannelCount = 16;
 
+    public const byte MidiCommandNoteOff = 0x80;
+    public const byte MidiCommandNoteOn = 0x90;
+    public const byte MidiCommandPolyphonicAftertouch = 0xA0;
+    public const byte MidiCommandControlChange = 0xB0;
+    public const byte MidiCommandProgramChange = 0xC0;
+    public const byte MidiCommandChannelAftertouch = 0xD0;
+    public const byte MidiCommandPitchBend = 0xE0;
+    public const byte MidiCommandSystem = 0xF0;
+
+    public const byte MidiControllerBankSelectMsb = 0x00;
     public const byte MidiControllerModulation = 0x01;
+    public const byte MidiControllerDataEntryMsb = 0x06;
     public const byte MidiControllerVolume = 0x07;
     public const byte MidiControllerPanning = 0x0A;
     public const byte MidiControllerExpression = 0x0B;
+    public const byte MidiControllerBankSelectLsb = 0x20;
+    public const byte MidiControllerDataEntryLsb = 0x26;
     public const byte MidiControllerSustain = 0x40;
+    public const byte MidiControllerRpnLsb = 0x64;
+    public const byte MidiControllerRpnMsb = 0x65;
     public const byte MidiControllerResetAllControllers = 0x79;
     public const byte MidiControllerAllNotesOff = 0x7B;
+    public const byte MidiControllerOmniOn = 0x7C;
+    public const byte MidiControllerOmniOff = 0x7D;
+    public const byte MidiControllerMonoOn = 0x7E;
+    public const byte MidiControllerPolyOn = 0x7F;
+
+    public const ushort MidiRpnPitchBendSensitivity = 0x0000;
+    public const ushort MidiRpnNull = 0x7F7F;
 
     public const byte MidiMetaEndOfTrack = 0x2F;
     public const byte MidiMetaSetTempo = 0x51;
 
     public const ushort MidiPitchBendDefault = 0x2000;
+    public const byte MidiPanningDefault = 0x40;
+    public const byte MidiExpressionDefault = 0x7F;
+    public const byte Mt32PitchBendSensitivityDefault = 0x0C;
 
     /// <summary>MidiDriver_BASE::send(uint32): status in the low byte, then the two data bytes.</summary>
     public abstract void Send(uint b);

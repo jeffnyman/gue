@@ -23,17 +23,18 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 
 - `Gue.Core` (from `Daventry.Core`): `Engine`, `IHost`, `IEngineProvider`, `EngineRegistry`,
   game containers, `Surface8`/`Surface32`, `ITrueColorGraphicsDriver`, `HeadlessHost`,
-  `PngWriter`, `Md5`, save stores, input, and `FrameScheduler` with `NoSynchronizationContext`,
+  `PngWriter`, `Md5` and `Sha1`, save stores, input, and `FrameScheduler` with `NoSynchronizationContext`,
   which let the interpreter's blocking waits run as awaits inside a tick-driven engine. Left out:
-  Apple II disk images, the SCI save patterns and Sha1, none of which GUE uses.
+  Apple II disk images and the SCI save patterns, which GUE does not use.
 - `Gue.Host.Sdl` (from `Daventry.Host.Sdl`): window, input and audio for the `gue` player.
 - `Gue.Audio`: `Mixer`, `ClockedSource` and `WavWriter` from Daventry; GUE's own `SampleStream`,
   `PcmStream`, `AudioChannel` (a ScummVM sound handle: rate conversion, volume, elapsed time) and
   `FlacStream`, a FLAC decoder written from the specification; `QueuingStream` for movie sound.
   `Opl/`: Daventry's DOSBox OPL core (from `Daventry.Sci/Sound`), its wrapper redone after
   ScummVM's `softsynth/opl/dosbox.cpp` to add OPL3. `Midi/`: ScummVM's MIDI parser, XMIDI parser
-  and Miles AdLib driver, and `XmidiAdLibPlayer`. Not copied: the MT-32 emulator and MeltySynth,
-  which only an MT-32 or General MIDI route would need.
+  and Miles AdLib driver, and `XmidiAdLibPlayer`. `Mt32/`: Daventry's port of Munt, the MT-32
+  emulator (with `Gue.Core`'s `Sha1`, which identifies the ROMs). Not copied: MeltySynth, which
+  only a General MIDI route would need.
 - **Ogg Vorbis:** not needed. The `rtz_NN.ogg` files in the DOS folder are for DOSBox; the
   ScummVM folder has the tracks as FLAC.
 
@@ -44,7 +45,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | Solution | `Gue.Core`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.Player` (`gue`), `Gue.Made.Tests`; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
-| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand; MT-32 music. |
+| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
 | ZVISION | Not started. | Everything below. |
 
 ## Game data
@@ -125,7 +126,7 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
   it; `cmd_save`/`cmd_restore` (version 2 file name strings) return failure.
 - `gue` gained headless options: `--headless`, `--screenshot`, `--shots`, `--click`, `--trace`.
 
-### M4. Sound and music: done (AdLib)
+### M4. Sound and music: done
 
 - Done: `Sound/SoundDecoder` (`decompressSound`: silence, repeat, raw and 2, 4 and 16-step delta
   chunks, half and quarter length chunks, the energy table that moves the mouths) and the sound
@@ -158,8 +159,26 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
   off on unload, pause and resume, and the timer rate.
 - Differences from ScummVM: OPL output saturates instead of wrapping; malformed XMIDI fails to
   load (and an event past the end stops the music) where ScummVM would read past the buffer.
-- Not ported: MT-32 music (`audio/miles_midi.cpp`, `audio/mt32gm.cpp` and the Munt emulator);
-  OPL3 four-operator voices, which ScummVM does not have either.
+- Not ported: OPL3 four-operator voices, which ScummVM does not have either.
+- MT-32 music (added after M6): with `gue --mt32-roms FOLDER` (and `--mt32-model cm32l|mt32`
+  when the folder has both) the music plays on an emulated MT-32 or CM-32L, the device ScummVM
+  prefers for this game, and `sfGetSynthType` answers MT-32. The ROMs are recognised by their
+  SHA-1, whatever the files are called. Ported in `Gue.Audio/Midi`: `audio/miles_midi.cpp` on
+  `audio/mt32gm.cpp` on `audio/mididrv_ms.cpp`, for what Return to Zork reaches (one source,
+  Miles version 2, a native MT-32: the reset, part assignment, partial reserve and reverb set-up,
+  channel locking, the SysEx controllers, source and user volume), and the
+  `MidiDriver_Emulated` timer, 250 Hz off the rendered samples, in `XmidiMt32Player`. The XMIDI
+  parser now hands TIMB chunks to the driver, as ScummVM's does; with no SAMPLE.MT instrument
+  file (MADE passes none) no custom timbre is installed. When the game ends the LCD says "Return
+  To Zork Soon!", as ScummVM's `DOSMusicPlayer::close` has it.
+- MT-32 SysEx delays: ScummVM waits after each SysEx on the calling thread, but its emulator
+  applies a SysEx at once, so the waits are left out; the delays the SysEx queue and the parser
+  count in timer ticks are kept.
+- Checked (MT-32): the system area reads back the set-up the driver sent; the LCD shows the
+  banner and the goodbye; all 206 XMIDI resources play neither silent nor clipped and leave no
+  channel locked (a one-off sweep); music 114 renders the same with 64 and 8,192-frame buffers;
+  in the game, music 114 starts after the intro at 123 s and plays on the MT-32. Tests find the
+  ROMs through `GUE_MT32_ROMS` or a `_mt32-roms` folder above the test binaries.
 
 ### M5. PMV video: done
 

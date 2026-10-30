@@ -11,9 +11,10 @@ namespace Gue.Audio.Midi;
 /// instead of having a Note Off. Time is 120 ticks a second: PPQN 60 at a fixed 500000 µs tempo.
 /// </summary>
 /// <remarks>
-/// Left out: the TIMB chunk is located but not handed to a driver, because only the Miles MT-32
-/// driver (MidiDriver_Miles_Xmidi_Timbres) takes it, and determineDataSize, which MADE does not
-/// call. The callback trigger controller (0x77) calls <see cref="CallbackProc"/>; MADE passes none.
+/// A track's TIMB chunk goes to the driver when the track starts, if the driver takes timbre
+/// chunks (<see cref="IMilesXmidiTimbres"/>, the Miles MT-32 driver). Left out: determineDataSize,
+/// which MADE does not call. The callback trigger controller (0x77) calls
+/// <see cref="CallbackProc"/>; MADE passes none.
 /// </remarks>
 internal sealed class MidiParserXmidi : MidiParser
 {
@@ -31,6 +32,9 @@ internal sealed class MidiParserXmidi : MidiParser
     private readonly int[] _tracksTimbreList = new int[MaximumTracks];
     private readonly uint[] _tracksTimbreListSize = new uint[MaximumTracks];
 
+    // _newTimbreListDriver: the driver, if it takes timbre chunks
+    private IMilesXmidiTimbres? _newTimbreListDriver;
+
     /// <param name="callbackProc">XMidiCallbackProc for controller 0x77, or null (as MADE passes).</param>
     /// <param name="source">The driver source the events are sent with; MADE uses 0.</param>
     public MidiParserXmidi(Action<byte>? callbackProc = null, int source = -1)
@@ -41,6 +45,22 @@ internal sealed class MidiParserXmidi : MidiParser
     }
 
     public Action<byte>? CallbackProc { get; }
+
+    /// <summary>setMidiDriver: also notes whether the driver takes the TIMB chunks.</summary>
+    public override void SetMidiDriver(MidiDriver driver)
+    {
+        base.SetMidiDriver(driver);
+        _newTimbreListDriver = driver as IMilesXmidiTimbres;
+    }
+
+    /// <summary>onTrackStart: hands the track's custom timbres to the driver.</summary>
+    protected override void OnTrackStart(int track)
+    {
+        if (_newTimbreListDriver is not null && _tracksTimbreListSize[track] > 0)
+        {
+            _newTimbreListDriver.ProcessXmidiTimbreChunk(MusicData.AsSpan(_tracksTimbreList[track]), _tracksTimbreListSize[track]);
+        }
+    }
 
     private void ClearBranches()
     {
