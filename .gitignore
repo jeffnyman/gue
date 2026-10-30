@@ -1,0 +1,14 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+*.swp
+TestResults/
+artifacts/
+*.nupkg
+*.snupkg
+
+# Python tooling
+__pycache__/

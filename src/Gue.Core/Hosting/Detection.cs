@@ -1,0 +1,137 @@
+using Gue.Core.Storage;
+
+namespace Gue.Core.Hosting;
+
+/// <summary>A game an engine provider recognised inside a container.</summary>
+/// <param name="EngineId">Which engine runs it, for example "made" or "zvision".</param>
+/// <param name="GameId">Stable short identifier, for example "rtz".</param>
+/// <param name="Title">Display title.</param>
+/// <param name="Extra">Version or release notes, such as "2.0F 1987-05-05".</param>
+/// <param name="Language">ISO language code if known.</param>
+/// <param name="PlatformName">Original platform if known, such as "dos" or "amiga".</param>
+public record DetectedGame(
+    string EngineId,
+    string GameId,
+    string Title,
+    string? Extra = null,
+    string? Language = null,
+    string? PlatformName = null)
+{
+    /// <summary>The version notes and, for anything but DOS, the platform: what tells two detections of one folder apart.</summary>
+    public string Variant
+    {
+        get
+        {
+            bool otherPlatform = !string.IsNullOrEmpty(PlatformName) && !PlatformName.Equals("dos", StringComparison.OrdinalIgnoreCase);
+            return (Extra, otherPlatform) switch
+            {
+                (null or "", false) => string.Empty,
+                (null or "", true) => PlatformName!,
+                (_, false) => Extra,
+                (_, true) => $"{Extra}, {PlatformName}",
+            };
+        }
+    }
+
+    public sealed override string ToString()
+        => Variant.Length == 0 ? $"{Title} [{EngineId}:{GameId}]" : $"{Title} ({Variant}) [{EngineId}:{GameId}]";
+}
+
+/// <summary>Detects and instantiates one engine family.</summary>
+public interface IEngineProvider
+{
+    string Id { get; }
+
+    IReadOnlyList<DetectedGame> Detect(IGameContainer game);
+
+    Engine Create(IHost host, IGameContainer game, DetectedGame detected);
+}
+
+/// <summary>The set of engines a host knows about. This is what makes one player run both MADE and ZVISION.</summary>
+public sealed class EngineRegistry
+{
+    private readonly List<IEngineProvider> _providers = [];
+
+    public IReadOnlyList<IEngineProvider> Providers => _providers;
+
+    public EngineRegistry Add(IEngineProvider provider)
+    {
+        _providers.Add(provider);
+        return this;
+    }
+
+    public IReadOnlyList<DetectedGame> Detect(IGameContainer game)
+        => _providers.SelectMany(p => p.Detect(game)).ToList();
+
+    /// <summary>
+    /// Detects the game in a folder, or in a subfolder up to <paramref name="maxDepth"/> levels
+    /// down when the folder itself holds none: some releases keep their data one folder in
+    /// (Return to Zork's data as ScummVM wants it, under the DOS install). Returns the
+    /// container the games were found in, or null when there is none.
+    /// </summary>
+    public (DirectoryGameContainer Container, IReadOnlyList<DetectedGame> Games)? DetectInDirectory(string path, int maxDepth = 2)
+    {
+        var container = new DirectoryGameContainer(path);
+        var games = Detect(container);
+        if (games.Count > 0)
+        {
+            return (container, games);
+        }
+
+        if (maxDepth <= 0)
+        {
+            return null;
+        }
+
+        foreach (var subfolder in Directory.EnumerateDirectories(path).Order(StringComparer.OrdinalIgnoreCase))
+        {
+            if (DetectInDirectory(subfolder, maxDepth - 1) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Detects the game in a container that holds a folder tree (file names with forward-slash
+    /// paths, as a browser folder upload gives them): at the top, or in a folder up to
+    /// <paramref name="maxDepth"/> levels down when the top holds none, like
+    /// <see cref="DetectInDirectory"/>. Returns a view of the folder the games were found in.
+    /// </summary>
+    public (SubfolderGameContainer Container, IReadOnlyList<DetectedGame> Games)? DetectInContainer(IGameContainer tree, int maxDepth = 2)
+        => DetectInFolder(tree, string.Empty, maxDepth);
+
+    private (SubfolderGameContainer Container, IReadOnlyList<DetectedGame> Games)? DetectInFolder(IGameContainer tree, string folder, int maxDepth)
+    {
+        var container = new SubfolderGameContainer(tree, folder);
+        var games = Detect(container);
+        if (games.Count > 0)
+        {
+            return (container, games);
+        }
+
+        if (maxDepth <= 0)
+        {
+            return null;
+        }
+
+        foreach (var subfolder in SubfolderGameContainer.Subfolders(tree, folder))
+        {
+            if (DetectInFolder(tree, subfolder, maxDepth - 1) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    public Engine Create(IHost host, IGameContainer game, DetectedGame detected)
+    {
+        var provider = _providers.FirstOrDefault(p => p.Id == detected.EngineId)
+            ?? throw new InvalidOperationException($"No engine registered with id '{detected.EngineId}'.");
+        return provider.Create(host, game, detected);
+    }
+}

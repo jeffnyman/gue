@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gue.Core/Gue.Core.csproj" />
+    <Project Path="src/Gue.Host.Sdl/Gue.Host.Sdl.csproj" />
+    <Project Path="src/Gue.Made/Gue.Made.csproj" />
+    <Project Path="src/Gue.Player/Gue.Player.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gue.Made.Tests/Gue.Made.Tests.csproj" />
+  </Folder>
+</Solution>

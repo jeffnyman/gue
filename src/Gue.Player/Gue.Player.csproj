@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>gue</AssemblyName>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <PackageId>Gue.Player</PackageId>
+    <ToolCommandName>gue</ToolCommandName>
+    <!-- a tool installed under a newer runtime should still start -->
+    <RollForward>Major</RollForward>
+    <Description>Command line player for Return to Zork: dotnet tool install -g Gue.Player, then gue &lt;game folder&gt;.</Description>
+  </PropertyGroup>
+
+  <!-- SDL3 ships native libraries for every platform; a desktop tool does not need the Android
+       and iOS ones, which are most of the package -->
+  <Target Name="GueTrimMobileNatives" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '^runtimes[\/](android|ios)'))" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <ProjectReference Include="..\Gue.Made\Gue.Made.csproj" />
+    <ProjectReference Include="..\Gue.Host.Sdl\Gue.Host.Sdl.csproj" />
+  </ItemGroup>
+</Project>
