@@ -42,7 +42,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | Solution | `Gue.Core`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.Player` (`gue`), `Gue.Made.Tests`; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
-| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio. Plays in the window. | XMIDI music (M4), movies (M5), a walkthrough (M6). |
+| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies. Plays in the window. | XMIDI music (M4), a walkthrough (M6). |
 | ZVISION | Not started. | Everything below. |
 
 ## Game data
@@ -143,11 +143,22 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
   `audio/mt32gm.cpp`) and the Munt emulator would come after. Until then `sfIsMusicPlaying`
   answers no, and the scripts ask for the same music again every few frames, harmlessly.
 
-### M5. PMV video
+### M5. PMV video: done
 
-- Source: `pmvplayer.cpp/h` (458 + 86).
-- Frames reuse the picture decompressor from M1; audio chunks go to the mixer.
-- Check: frame hashes from a few movies; the full intro played headless.
+- Source: `pmvplayer.cpp/h`.
+- Ported: `Video/PmvDecoder` (the MOVE/MHED/MFRM container, per-frame sound through the M4
+  decoder with its state carried across frames, palette runs, images through the M1 movie block
+  decoder, deltas over the previous frame) and `Video/PmvPlayer` (frames centred on the display
+  at the movie's rate, sound queued frame by frame on its own channel, every other sound stopped
+  first as ScummVM's stopAll, Escape to cut it short). `sfPlayMovie` hides the cursor and
+  returns -1 for a movie played out, 0 for one cut short. `Gue.Audio` gained `QueuingStream` and
+  `Mixer.StopAll`.
+- Checked: all 84 movies decode to their last frame; the intro (FINTRO00.PMV, 1,047 frames at
+  10 fps, 104.7 s) plays headless from 18.9 s with continuous sound to about 122 s, its frames
+  checked by eye (the text adventure's "Behind House" and "West of House", the white house, the
+  flyover); a test presses Escape during the intro and sees the script carry on within a second.
+- Not ported: `sfMovieCall` (the Richard Scarry discs only) and the text to speech of the
+  intro's lines.
 
 ### M6. Saves and play-through
 

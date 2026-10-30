@@ -12,8 +12,8 @@ namespace Gue.Made.Script;
 /// Functions that wait are async; the rest finish at once.
 /// </summary>
 /// <remarks>
-/// XMIDI music and movies are not ported yet (ROADMAP M4 and M5): their functions log and
-/// report what a silent machine would, so scripts carry on.
+/// XMIDI music is not ported yet (ROADMAP M4): its functions log and report what a machine
+/// without a music card would, so scripts carry on.
 /// </remarks>
 public sealed class ScriptFunctions
 {
@@ -146,7 +146,7 @@ public sealed class ScriptFunctions
         Sync("sfClearText", _ => (short)(Unused("sfClearText") + 1));
         Sync("sfAnimText", _ => Unused("sfAnimText"));
         Sync("sfGetTextWidth", a => a[1] > 0 ? Screen.GetTextWidth(a[0], _vm.Database.GetObjectString(a[1]) ?? string.Empty) : (short)0);
-        Sync("sfPlayMovie", SfPlayMovie);
+        Async("sfPlayMovie", SfPlayMovie);
         Sync("sfLoadSound", a => _vm.Resources.GetSound(a[0]) is null ? (short)0 : (short)1);
         Sync("sfLoadMusic", _ => 0); // no music player yet
         Sync("sfLoadPicture", a => _vm.Resources.GetPicture(a[0]) is null ? (short)0 : (short)1);
@@ -399,11 +399,14 @@ public sealed class ScriptFunctions
         return (short)(deltaTime / 1000 * 30 + deltaTime % 1000 / 75 * 30 / 75);
     }
 
-    /// <summary>Returns -1 for a movie played to the end, 0 for one cancelled; a movie not played counts as finished.</summary>
-    private short SfPlayMovie(ScriptArgs argv)
+    /// <summary>Returns -1 for a movie played to the end, 0 for one cancelled; a movie that cannot be opened counts as finished.</summary>
+    private async ValueTask<short> SfPlayMovie(ScriptArgs argv)
     {
-        Stub("sfPlayMovie", _vm.Database.GetObjectString(argv[1]) ?? string.Empty);
-        return -1;
+        string movieName = _vm.Database.GetObjectString(argv[1]) ?? string.Empty;
+        Screen.ShowMouse(false);
+        bool completed = await new Video.PmvPlayer(_vm).PlayAsync(movieName);
+        Screen.ShowMouse(true);
+        return completed ? (short)-1 : (short)0;
     }
 
     private short SfDrawText(ScriptArgs argv)

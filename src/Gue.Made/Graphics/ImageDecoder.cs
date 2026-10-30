@@ -212,7 +212,7 @@ public static class ImageDecoder
     /// </summary>
     public static void DecompressMovieImage(ReadOnlySpan<byte> source, Surface8 surface, int width, int height,
         int cmdOffs, int pixelOffs, int maskOffs, int cmdSize, int pixelSize, int maskSize, int lineSize,
-        byte cmdFlags, byte pixelFlags, byte maskFlags)
+        int cmdFlags, int pixelFlags, int maskFlags)
     {
         if ((maskFlags & ~1) != 0 || (pixelFlags & ~1) != 0 || (cmdFlags & ~1) != 0)
         {
@@ -317,7 +317,7 @@ public static class ImageDecoder
         }
     }
 
-    private static byte[] Stream(ReadOnlySpan<byte> source, int offset, int size, byte flags)
+    private static byte[] Stream(ReadOnlySpan<byte> source, int offset, int size, int flags)
         => (flags & 1) != 0 ? RleDecompress(source.Slice(offset, size)) : source[offset..].ToArray();
 
     /// <summary>PackBits: a count below 0x80 copies count + 1 bytes, otherwise repeats the next byte 257 - count times.</summary>

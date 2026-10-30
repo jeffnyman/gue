@@ -71,3 +71,65 @@ public sealed class PcmStream : SampleStream
         return written;
     }
 }
+
+/// <summary>
+/// Buffers queued as they are decoded, ScummVM's <c>QueuingAudioStream</c>: a movie queues each
+/// frame's sound. Plays silence when it runs dry before <see cref="Finish"/>, so the channel stays
+/// open; after <see cref="Finish"/> it ends with its last buffer.
+/// </summary>
+public sealed class QueuingStream(int rate, int channels = 1) : SampleStream
+{
+    private readonly Lock _lock = new();
+    private readonly Queue<short[]> _buffers = new();
+    private int _position;
+    private bool _finished;
+
+    public override int Rate { get; } = rate;
+
+    public override int Channels { get; } = channels;
+
+    public void Queue(short[] samples)
+    {
+        lock (_lock)
+        {
+            _buffers.Enqueue(samples);
+        }
+    }
+
+    public void Finish()
+    {
+        lock (_lock)
+        {
+            _finished = true;
+        }
+    }
+
+    public override int Read(Span<short> buffer)
+    {
+        lock (_lock)
+        {
+            int written = 0;
+            while (written < buffer.Length && _buffers.TryPeek(out var current))
+            {
+                int count = Math.Min(buffer.Length - written, current.Length - _position);
+                current.AsSpan(_position, count).CopyTo(buffer[written..]);
+                written += count;
+                _position += count;
+                if (_position >= current.Length)
+                {
+                    _buffers.Dequeue();
+                    _position = 0;
+                }
+            }
+
+            if (written < buffer.Length && !_finished)
+            {
+                int frames = (buffer.Length - written) / Channels * Channels;
+                buffer.Slice(written, frames).Clear();
+                written += frames;
+            }
+
+            return written;
+        }
+    }
+}

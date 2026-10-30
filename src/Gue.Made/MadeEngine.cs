@@ -243,6 +243,21 @@ public sealed class MadeEngine : Engine
         }
     }
 
+    /// <summary>
+    /// Takes in every waiting event and says whether Escape was among them, as the movie player's
+    /// own event loop: what else came is dropped, as there.
+    /// </summary>
+    public bool TakeEscape()
+    {
+        bool escape = false;
+        while (_events.TryDequeue(out var e))
+        {
+            escape |= e.Type == InputEventType.KeyDown && e.Key == Key.Escape;
+        }
+
+        return escape;
+    }
+
     /// <summary>The keys ScummVM's keymapper gives: F1 to F4 for the menu, save, load and repeat, and the arrows to move the cursor.</summary>
     private void HandleKey(InputEvent e)
     {
