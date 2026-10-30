@@ -287,7 +287,7 @@ public sealed class ActionDisplayMessage : ResultAction
 
     public override bool Execute()
     {
-        // TitlerControl::setString comes with the controls (stage Z3)
+        // TitlerControl::setString comes with the text (stage Z6)
         if (ScriptManager.GetControl((uint)_control) is { Type: ControlType.Titler })
         {
             Engine.Log.Debug("zvision.script", $"display_message {_messageId} on titler {_control}: titler not ported yet");

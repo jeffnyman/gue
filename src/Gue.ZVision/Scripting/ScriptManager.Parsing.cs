@@ -406,7 +406,7 @@ public sealed partial class ScriptManager
                 // its block is left to the script parser, as ScummVM leaves it
                 return engine.GameId == ZVisionGameId.GrandInquisitor && key == 5653
                     ? null
-                    : Control.ReadUnported(engine, key, ControlType.PushToggle, stream);
+                    : new PushToggleControl(engine, key, stream);
             case "flat":
                 Control.ParseFlatControl(engine);
                 return null;
@@ -416,14 +416,14 @@ public sealed partial class ScriptManager
             case "tilt":
                 Control.ParseTiltControl(engine, stream);
                 return null;
-            case "slot": return Control.ReadUnported(engine, key, ControlType.Slot, stream);
+            case "slot": return new SlotControl(engine, key, stream);
             case "input": return Control.ReadUnported(engine, key, ControlType.Input, stream);
             case "save": return Control.ReadUnported(engine, key, ControlType.Save, stream);
-            case "lever": return Control.ReadUnported(engine, key, ControlType.Lever, stream);
-            case "safe": return Control.ReadUnported(engine, key, ControlType.Safe, stream);
-            case "hotmovie": return Control.ReadUnported(engine, key, ControlType.HotMovie, stream);
-            case "fist": return Control.ReadUnported(engine, key, ControlType.Fist, stream);
-            case "paint": return Control.ReadUnported(engine, key, ControlType.Paint, stream);
+            case "lever": return new LeverControl(engine, key, stream);
+            case "safe": return new SafeControl(engine, key, stream);
+            case "hotmovie": return new HotMovieControl(engine, key, stream);
+            case "fist": return new FistControl(engine, key, stream);
+            case "paint": return new PaintControl(engine, key, stream);
             case "titler": return Control.ReadUnported(engine, key, ControlType.Titler, stream);
             default:
                 return null;

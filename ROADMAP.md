@@ -46,7 +46,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
-| ZVISION | Z0 to Z2 done: detection and data access (both games from a folder or the DVD image), the scripts, and the screen: panoramas, tilts, turning, cursors, region effects. | Controls onward (Z3 to Z6). |
+| ZVISION | Z0 to Z3 done: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls and the RLF animations. | Sound onward (Z4 to Z6). |
 
 ## Game data
 
@@ -327,12 +327,37 @@ its data is already on disk.
 - `gue --key` with the GO cheat (for example `100:g;105:o;110:t;115:a;120:3;125:0`) reaches any
   location headless until the controls arrive.
 
-### Z3. Controls
+### Z3. Controls: done
 
-- Source: `scripting/controls/` (fist, hotmov, input, lever, paint, push toggle, safe, save,
-  slot, titler) and `scripting/effects/`.
-- Each is small, but only play shows they are right. They are ported one at a time, as the
-  walkthroughs reach them.
+- Source: `scripting/controls/` (push toggle, slot, paint, lever, safe, fist, hot movie), the
+  control dispatch in `script_manager.cpp`, `scripting/effects/animation_effect.cpp` and
+  `distort_effect.cpp`, `video/video.cpp` (`loadAnimation`), `video/rlf_decoder.cpp`, and from
+  the shared code the parts of `video/video_decoder.cpp` the animations use.
+- Ported: `Scripting/Controls/` (the seven kinds, with ScummVM's parsing quirks: a line without
+  brackets keeps the last line's parameter, a lever follows the mouse one frame a move, the
+  mirrored half of a lever's frames is never used), the mouse and key events going to the
+  controls (one queued press or key a cycle, the mouse from the last control, keys from the
+  first), `Video/VideoDecoder` (frames due by the engine's clock, seeking, an end frame,
+  starting and stopping), `Video/RlfDecoder` (moved up from Z5: the games' own animations),
+  the animation effect (frames scaled down to their rectangle, turned for a panorama) and the
+  distort effect (Nemesis's Sanitarium).
+- Stand-ins until Z5: an AVI animation's header is read (its frame count, rate and size), so its
+  frames come and go on time and the scripts and controls see its progress as in ScummVM, but
+  they have no pictures yet. The input, save and titler controls wait for the text (Z6); they
+  are only on the save and restore screens and in one Nemesis location.
+- Differences from ScummVM: where it stops with an error (an animation of an unknown kind or a
+  missing file) or reads past its arrays (a hot movie clicked before its first frame, a lever
+  frame out of range), GUE logs a warning, gives an animation with no frames, or ignores the
+  click.
+- Checked: every control in both games' scripts finds its description file and animation.
+  Headless, Nemesis goes from the title screen through New Game to ta30 and on to ta50 by
+  clicking. Tests: the title screens' New Game buttons clicked with the mouse (their cursor
+  shown), Nemesis's door knocker in te2e dragged up a frame a move and falling back along its
+  route, the safe's dial in ac4g turned by clicks until its animation reaches the number, a Grand
+  Inquisitor inventory box taking an item and giving it back with its picture drawn and removed,
+  an RLF animation drawn onto the background and ending, the distort effect swinging the view
+  and putting it back, RLF whole and change frames and seeking, frame timing and end frames, and
+  the knocker's RLF and the safe's AVI loading.
 
 ### Z4. Sound
 
@@ -340,15 +365,15 @@ its data is already on disk.
 
 ### Z5. Video
 
-- Source: `video/rlf_decoder.cpp` (the games' own animation format), `video/zork_avi_decoder.cpp`,
-  and from the shared code `video/avi_decoder.cpp` and `image/codecs/truemotion1.cpp`.
+- Source: `video/zork_avi_decoder.cpp`, and from the shared code `video/avi_decoder.cpp` and
+  `image/codecs/truemotion1.cpp` (the RLF decoder came with Z3).
 - AVI with Duck TrueMotion 1 video and zork-raw audio. The DVD's MPEG-2 movies are out of scope.
   The engine keeps the low-res option, as ScummVM does without libmpeg2.
 
 ### Z6. Text, menus and saves
 
 - Source: `text/` (string manager, subtitles, the text styling), `scripting/menu.cpp`,
-  `scripting/inventory.cpp`, `file/save_manager.cpp`.
+  `scripting/inventory.cpp`, `file/save_manager.cpp`, and the input, save and titler controls.
 - **Risk:** ScummVM draws text with FreeType from TrueType fonts (`text/truetype_font.cpp`). GUE
   needs a managed TrueType rasterizer, either a small one of its own for the glyph outlines the
   Liberation fonts use, or a package. This is the second-largest unknown after video.

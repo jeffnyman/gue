@@ -1,12 +1,14 @@
 using Gue.Core.Hosting;
+using Gue.Core.Input;
 using Gue.ZVision.Detection;
 using Gue.ZVision.Graphics;
+using Gue.ZVision.Scripting.Controls;
 
 namespace Gue.ZVision.Tests;
 
 /// <summary>
-/// The games' openings run through their scripts, a control's state set where the player would
-/// click it (the controls come with stage Z3). Skipped without the data.
+/// The games' openings run through their scripts, the title screens' buttons clicked with the
+/// mouse. Skipped without the data.
 /// </summary>
 public class OpeningTests
 {
@@ -17,12 +19,14 @@ public class OpeningTests
             var (container, game) = new EngineRegistry().Add(new ZVisionEngineProvider()).DetectAt(path)
                 .SelectMany(f => f.Games.Select(g => (f.Container, Game: (ZVisionDetectedGame)g)))
                 .Single(f => f.Game.GameId == gameId);
-            Engine = new ZVisionEngine(new HeadlessHost(), container, game)
+            Engine = new ZVisionEngine(Host, container, game)
             {
                 LocationTrace = location => Locations.Add(location.ToString()),
             };
             Engine.Initialize();
         }
+
+        public HeadlessHost Host { get; } = new();
 
         public ZVisionEngine Engine { get; }
 
@@ -36,8 +40,20 @@ public class OpeningTests
             }
         }
 
-        /// <summary>What a click on a push toggle does: its key set to 1.</summary>
-        public void Press(uint control) => Engine.ScriptManager.SetStateValue(control, 1);
+        /// <summary>The mouse moved to the middle of a push toggle's hotspot, which shows its cursor, and clicked there.</summary>
+        public void Click(uint control)
+        {
+            var toggle = Assert.IsType<PushToggleControl>(Engine.ScriptManager.GetControl(control));
+            var hotspot = toggle.Hotspots[0];
+            var area = Engine.RenderManager.WorkingArea;
+            int x = area.Left + (hotspot.Left + hotspot.Right) / 2;
+            int y = area.Top + (hotspot.Top + hotspot.Bottom) / 2;
+            Host.Input.Push(InputEvent.MouseMove(x, y));
+            Play(1);
+            Assert.NotEqual(CursorIndex.Idle, Engine.CursorManager.CurrentCursorId);
+            Host.Input.Push(InputEvent.MouseDown(MouseButton.Left, x, y));
+            Host.Input.Push(InputEvent.MouseUp(MouseButton.Left, x, y));
+        }
     }
 
     [Fact]
@@ -57,7 +73,7 @@ public class OpeningTests
         Assert.Equal(7, run.Engine.MenuBarEnabled);
 
         // New Game: the opening video, and the first panorama of the Temple of Agrippa
-        run.Press(23167);
+        run.Click(23167);
         run.Play(60);
         Assert.Equal(["gary", "gjg0", "ta30"], run.Locations);
         Assert.Equal(["u000a51c.avi", "t000a11c.avi"], run.Engine.VideosPassedOver);
@@ -82,7 +98,7 @@ public class OpeningTests
         Assert.Equal("gjmnf011.tga", run.Engine.RenderManager.BackgroundImage);
 
         // New Game: the button drawn pressed, a second's wait, the video, and Port Foozle
-        run.Press(5815);
+        run.Click(5815);
         run.Play(30);
         Assert.Equal([("gjmnv021.tga", 16, 118)], run.Engine.RenderManager.PartialImages);
         Assert.Equal(["gary"], run.Locations);

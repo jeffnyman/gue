@@ -6,6 +6,7 @@ using Gue.ZVision.Detection;
 using Gue.ZVision.Files;
 using Gue.ZVision.Graphics;
 using Gue.ZVision.Scripting;
+using Gue.ZVision.Video;
 
 namespace Gue.ZVision;
 
@@ -13,9 +14,9 @@ namespace Gue.ZVision;
 /// The Z-Vision engine, port of ScummVM's <c>ZVision</c> (<c>engines/zvision/zvision.cpp</c> and
 /// <c>core/events.cpp</c>). The game loop runs as an async task the engine resumes from
 /// <see cref="Tick"/>, so that what blocks in ScummVM (turning to a view, playing a video) can
-/// wait on frames here. So far: the game's files, its scripts, and the screen with the panorama
-/// and tilt views, the cursors and turning with the mouse and arrow keys. The controls, sound,
-/// video and menus come with the later stages.
+/// wait on frames here. So far: the game's files, its scripts, the screen with the panorama and
+/// tilt views, the cursors and turning with the mouse and arrow keys, the controls, and the RLF
+/// animations. Sound, video, text and menus come with the later stages.
 /// </summary>
 public sealed class ZVisionEngine : Engine
 {
@@ -88,6 +89,13 @@ public sealed class ZVisionEngine : Engine
     public (int X, int Y) MousePosition { get; private set; } = (ScreenWidth / 2, ScreenHeight / 2);
 
     public bool ShouldQuit => _quit;
+
+    /// <summary>g_system->getMillis: the engine's time, which the videos play by.</summary>
+    public uint Millis => (uint)Scheduler.Now.TotalMilliseconds;
+
+    public int MouseVelocity => _mouseVelocity;
+
+    public int KeyboardVelocity => _keyboardVelocity;
 
     /// <summary>Whether the scripts want the cursor shown (the cursor action).</summary>
     public bool MouseVisible
@@ -177,6 +185,43 @@ public sealed class ZVisionEngine : Engine
 
     /// <summary>getRandomNumber: 0 to <paramref name="max"/>, both included.</summary>
     public int GetRandomNumber(int max) => (int)(uint)_random.NextInt64((uint)max + 1L);
+
+    /// <summary>
+    /// loadAnimation: an RLF or AVI animation (<c>video/video.cpp</c>). Where ScummVM stops with an
+    /// error (an unknown kind, a missing or unreadable file), GUE logs a warning and gives an
+    /// animation with no frames, which ends as soon as it starts.
+    /// </summary>
+    public VideoDecoder LoadAnimation(string fileName)
+    {
+        string name = fileName.ToLowerInvariant();
+        using var stream = Files.OpenFile(fileName, allowSrc: true);
+        byte[]? data = null;
+        if (stream is not null)
+        {
+            data = new byte[stream.Length];
+            stream.ReadExactly(data);
+        }
+
+        if (name.EndsWith(".rlf", StringComparison.Ordinal))
+        {
+            var rlf = new RlfDecoder(() => Millis);
+            if (data is not null && rlf.Load(data))
+            {
+                return rlf;
+            }
+        }
+        else if (name.EndsWith(".avi", StringComparison.Ordinal))
+        {
+            var avi = new AviDecoder(() => Millis);
+            if (data is not null && avi.Load(data))
+            {
+                return avi;
+            }
+        }
+
+        Log.Warning("zvision.video", data is null ? $"Error opening {fileName}" : $"Error loading animation {fileName}");
+        return new VideoDecoder(() => Millis);
+    }
 
     /// <summary>setRenderDelay: the next frames are not shown, for scenes that need a moment to settle.</summary>
     public void SetRenderDelay(uint frames) => _frameRenderDelay = (int)frames;

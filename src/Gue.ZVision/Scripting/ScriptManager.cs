@@ -1,3 +1,4 @@
+using Gue.Core.Hosting;
 using Gue.Core.Input;
 using Gue.ZVision.Detection;
 using Gue.ZVision.Scripting.Controls;
@@ -124,11 +125,24 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
         }
     }
 
-    /// <summary>
-    /// onMouseMove: the controls under the mouse, from the last; true when one changed the cursor.
-    /// The controls come with stage Z3; until then none does.
-    /// </summary>
-    public bool OnMouseMove((int X, int Y) screenSpacePos, (int X, int Y) backgroundImageSpacePos) => false;
+    /// <summary>onMouseMove: the controls under the mouse, from the last; true when one changed the cursor.</summary>
+    public bool OnMouseMove((int X, int Y) screenSpacePos, (int X, int Y) backgroundImageSpacePos)
+    {
+        if (_activeControls is null)
+        {
+            return false;
+        }
+
+        for (int i = _activeControls.Count - 1; i >= 0; i--)
+        {
+            if (_activeControls[i].OnMouseMove(screenSpacePos, backgroundImageSpacePos))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public int GetStateValue(uint key) => _globalState.GetValueOrDefault(key);
 
@@ -383,7 +397,7 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
         }
     }
 
-    /// <summary>updateControls: one queued input event, then every control's cycle. Input reaches the controls with stage Z3.</summary>
+    /// <summary>updateControls: one queued input event to the controls, then every control's cycle.</summary>
     private void UpdateControls(uint deltaTimeMillis)
     {
         if (_activeControls is null)
@@ -393,6 +407,23 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
 
         if (_controlEvents.Count > 0)
         {
+            var e = _controlEvents[0];
+            switch (e.Type)
+            {
+                case InputEventType.MouseDown:
+                    OnMouseDown((e.X, e.Y), engine.RenderManager.ScreenSpaceToImageSpace(e.X, e.Y));
+                    break;
+                case InputEventType.MouseUp:
+                    OnMouseUp((e.X, e.Y), engine.RenderManager.ScreenSpaceToImageSpace(e.X, e.Y));
+                    break;
+                case InputEventType.KeyDown:
+                    OnKeyDown(e);
+                    break;
+                case InputEventType.KeyUp:
+                    OnKeyUp(e);
+                    break;
+            }
+
             _controlEvents.RemoveAt(0);
         }
 
@@ -404,6 +435,56 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
             }
         }
     }
+
+    /// <summary>onMouseDown: the controls from the last, until one takes the press.</summary>
+    private void OnMouseDown((int X, int Y) screenSpacePos, (int X, int Y) backgroundImageSpacePos)
+    {
+        engine.Log.Debug("zvision.mouse", $"Mouse screen coordinates: {screenSpacePos.X}, {screenSpacePos.Y}, background/script coordinates: {backgroundImageSpacePos.X}, {backgroundImageSpacePos.Y}");
+        foreach (var control in Reversed(_activeControls!))
+        {
+            if (control.OnMouseDown(screenSpacePos, backgroundImageSpacePos))
+            {
+                return;
+            }
+        }
+    }
+
+    private void OnMouseUp((int X, int Y) screenSpacePos, (int X, int Y) backgroundImageSpacePos)
+    {
+        foreach (var control in Reversed(_activeControls!))
+        {
+            if (control.OnMouseUp(screenSpacePos, backgroundImageSpacePos))
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>onKeyDown: the controls from the first, until one takes the key.</summary>
+    private void OnKeyDown(InputEvent keyState)
+    {
+        foreach (var control in _activeControls!.ToList())
+        {
+            if (control.OnKeyDown(keyState))
+            {
+                return;
+            }
+        }
+    }
+
+    private void OnKeyUp(InputEvent keyState)
+    {
+        foreach (var control in _activeControls!.ToList())
+        {
+            if (control.OnKeyUp(keyState))
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>The controls from the last, on a copy, since a control may change the scripts' state.</summary>
+    private static IEnumerable<Control> Reversed(List<Control> controls) => Enumerable.Reverse(controls.ToList());
 
     /// <summary>
     /// checkPuzzleCriteria: a puzzle that is not done (state 1) or disabled, and on a scope's first

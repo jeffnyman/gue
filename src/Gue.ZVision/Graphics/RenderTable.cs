@@ -78,6 +78,22 @@ public sealed class RenderTable
         }
     }
 
+    /// <summary>getAngle: the view's field of view in degrees, 1 when flat.</summary>
+    public float Angle => State switch
+    {
+        RenderState.Tilt => RadiansToDegrees(TiltFoV),
+        RenderState.Panorama => RadiansToDegrees(PanoramaFoV),
+        _ => 1.0f,
+    };
+
+    /// <summary>getLinscale.</summary>
+    public float Linscale => State switch
+    {
+        RenderState.Tilt => TiltScale,
+        RenderState.Panorama => PanoramaScale,
+        _ => 1.0f,
+    };
+
     public void SetPanoramaFoV(float fov) => PanoramaFoV = DegreesToRadians(fov);
 
     public void SetPanoramaScale(float scale) => PanoramaScale = scale;
@@ -230,7 +246,11 @@ public sealed class RenderTable
         }
     }
 
-    private static float DegreesToRadians(float degrees) => degrees * MathF.PI / 180.0f;
+    /// <summary>Math::deg2rad, ScummVM's degrees to radians in float.</summary>
+    internal static float DegreesToRadians(float degrees) => degrees * (float)0.0174532925199433;
+
+    /// <summary>Math::rad2deg.</summary>
+    internal static float RadiansToDegrees(float radians) => radians * (float)57.2957795130823;
 
     /// <summary>
     /// FilterPixel: the offsets to the four strip pixels around a window pixel, and either the

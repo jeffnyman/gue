@@ -212,6 +212,26 @@ public sealed class RenderManager
         return image;
     }
 
+    /// <summary>loadImage: as <see cref="ReadImageToSurface(string)"/>, with an empty surface for a missing file.</summary>
+    public Surface555 LoadImage(string fileName) => ReadImageToSurface(fileName) ?? new Surface555(0, 0);
+
+    public Surface555 LoadImage(string fileName, bool transposed) => ReadImageToSurface(fileName, transposed) ?? new Surface555(0, 0);
+
+    /// <summary>tranposeSurface: rows become columns, as a panorama's images are stored.</summary>
+    public static Surface555 TransposeSurface(Surface555 surface)
+    {
+        var transposed = new Surface555(surface.Height, surface.Width);
+        for (int y = 0; y < transposed.Height; y++)
+        {
+            for (int x = 0; x < transposed.Width; x++)
+            {
+                transposed[x, y] = surface[y, x];
+            }
+        }
+
+        return transposed;
+    }
+
     /// <summary>screenSpaceToImageSpace: a screen point as a point in the background image, through the warp and around the panorama.</summary>
     public (int X, int Y) ScreenSpaceToImageSpace(int x, int y)
     {

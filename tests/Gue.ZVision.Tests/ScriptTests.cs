@@ -183,7 +183,7 @@ public class ScriptTests(ITestOutputHelper output)
         // the first cycle moves to gary, with the extra passes a location change gets
         Run(engine, 1);
 
-        // an animation played once: 1 while it plays, 2 when done, then gone
+        // an animation whose file is missing: 1 while it plays, 2 when done, then gone
         new ActionPlayAnimation(engine, 800, "anim.rlf 0 0 10 10 0 5 1 0 0 0 15").Execute();
         Run(engine, 1);
         Assert.Equal(1, scripts.GetStateValue(800));
@@ -235,5 +235,8 @@ public class ScriptTests(ITestOutputHelper output)
 
         Assert.Empty(engine.ScriptManager.UnhandledActions);
         Assert.True(puzzles > 1000);
+
+        // the controls' description files and animations are all there
+        Assert.DoesNotContain(log.Lines, l => l.Contains("could be opened") || l.Contains("Error opening") || l.Contains("Error loading animation"));
     }
 }
