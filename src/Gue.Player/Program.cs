@@ -4,6 +4,7 @@ using Gue.Core.Input;
 using Gue.Core.Storage;
 using Gue.Host.Sdl;
 using Gue.Made;
+using Gue.Made.Script;
 
 namespace Gue.Player;
 
@@ -79,18 +80,26 @@ internal static class Program
             Log = log,
             Saves = new FileSaveStore(saveDirectory),
         });
-        using var engine = registry.Create(host, container, detected);
-        Prepare(engine, options, log);
+        using var engine = Create(host, container, detected, options, log);
         host.Run(engine);
         return 0;
+    }
+
+    private static Engine Create(IHost host, IGameContainer container, DetectedGame detected, Options options, ILog log)
+    {
+        MadeEngine? made = null;
+        made = new MadeEngine(host, container, (Gue.Made.Detection.MadeDetectedGame)detected)
+        {
+            KernelTrace = KernelTrace(options, log, () => made!.Millis),
+        };
+        return made;
     }
 
     private static int RunHeadless(EngineRegistry registry, IGameContainer container, DetectedGame detected, Options options, int ticks, ILog log, string saveDirectory)
     {
         var host = new HeadlessHost(log, new FileSaveStore(saveDirectory));
-        using var engine = registry.Create(host, container, detected);
+        using var engine = Create(host, container, detected, options, log);
         engine.Initialize();
-        Prepare(engine, options, log);
 
         if (options.ShotFolder is not null)
         {
@@ -137,28 +146,24 @@ internal static class Program
         return 0;
     }
 
-    private static void Prepare(Engine engine, Options options, ILog log)
+    /// <summary>The engine options the command line sets, before the host initialises the engine.</summary>
+    private static Action<string, ScriptArgs>? KernelTrace(Options options, ILog log, Func<int> millis)
     {
-        if (engine is not MadeEngine made)
+        if (!options.Trace)
         {
-            return;
+            return null;
         }
 
-        if (options.Trace)
+        return (name, argv) =>
         {
-            made.Script.Functions.Trace = (name, argv) =>
+            var values = new short[argv.Count];
+            for (int i = 0; i < argv.Count; i++)
             {
-                var values = new short[argv.Count];
-                for (int i = 0; i < argv.Count; i++)
-                {
-                    values[i] = argv[argv.Count - 1 - i];
-                }
+                values[i] = argv[argv.Count - 1 - i];
+            }
 
-                log.Debug("trace", $"{made.Millis,8} {name}({string.Join(", ", values)})");
-            };
-        }
-
-        made.Start();
+            log.Debug("trace", $"{millis(),8} {name}({string.Join(", ", values)})");
+        };
     }
 
     private static Options? Parse(string[] args)

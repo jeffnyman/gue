@@ -48,6 +48,9 @@ public sealed class MadeEngine : Engine
 
     public ScriptInterpreter Script { get; private set; } = null!;
 
+    /// <summary>Called with every kernel call before it runs; may be set before <see cref="Initialize"/>.</summary>
+    public Action<string, ScriptArgs>? KernelTrace { get; init; }
+
     /// <summary>What the interpreter's waits run on; the engine advances it from <see cref="Tick"/>.</summary>
     public FrameScheduler Scheduler { get; } = new();
 
@@ -91,7 +94,7 @@ public sealed class MadeEngine : Engine
         Resources = new ResourceReader(Game.Open(ResourceFile));
         Database = new GameDatabase(LoadDatabase());
         Screen = new Screen(this);
-        Script = new ScriptInterpreter(this, new ScriptFunctions(this));
+        Script = new ScriptInterpreter(this, new ScriptFunctions(this) { Trace = KernelTrace });
         Host.Log.Info("made", $"{Detected}: database {DatabaseFile} ({Database.Name}, {Database.ObjectCount} objects), resources {ResourceFile}.");
 
         Host.Graphics.SetMode(Screen.Width, Screen.Height);
@@ -100,15 +103,19 @@ public sealed class MadeEngine : Engine
     }
 
     /// <summary>
-    /// Starts the main script; it runs synchronously up to its first wait. Separate from
-    /// <see cref="Initialize"/> so a caller can set up tracing on <see cref="Script"/> first;
-    /// the first <see cref="Tick"/> calls it if nobody has.
+    /// Starts the main script; it runs synchronously up to its first wait. The first
+    /// <see cref="Tick"/> calls it; a test may call it sooner, after <see cref="Initialize"/>.
     /// </summary>
     public void Start()
     {
         if (_gameTask is not null)
         {
             return;
+        }
+
+        if (Script is null)
+        {
+            throw new InvalidOperationException("MadeEngine.Start: call Initialize first.");
         }
 
         using (NoSynchronizationContext.Enter())
