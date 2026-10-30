@@ -135,6 +135,16 @@ internal static class Program
 
     private static Engine Create(EngineRegistry registry, IHost host, IGameContainer container, DetectedGame detected, Options options, ILog log, Mt32RomSet? mt32Roms)
     {
+        if (detected is Gue.ZVision.Detection.ZVisionDetectedGame zvision)
+        {
+            // --trace logs every puzzle that fires; the locations reached are logged at debug level
+            return new ZVisionEngine(host, container, zvision)
+            {
+                PuzzleTrace = options.Trace ? puzzle => log.Debug("trace", $"puzzle {puzzle.Key}: {string.Join("; ", puzzle.ResultActions)}") : null,
+                LocationTrace = location => log.Debug("zvision", $"location {location}"),
+            };
+        }
+
         if (detected is not Gue.Made.Detection.MadeDetectedGame)
         {
             return registry.Create(host, container, detected);

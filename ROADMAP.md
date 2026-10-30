@@ -46,7 +46,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
-| ZVISION | Z0 done: detection, ZFS archives, LZSS, the ZIX index and search paths; both games read from a folder or straight from the DVD image. | Scripts onward (Z1 to Z6). |
+| ZVISION | Z0 and Z1 done: detection, ZFS archives, LZSS, the ZIX index and search paths (both games from a folder or the DVD image); the scripts run, from the title screens into the first locations. | Rendering onward (Z2 to Z6). |
 
 ## Game data
 
@@ -257,11 +257,36 @@ its data is already on disk.
   XOR, empty entries), the ISO reader on a hand-built image, and the search order, the disc-root
   fallback, the excluded files and the `.src` alternatives on a hand-built disc.
 
-### Z1. Scripts
+### Z1. Scripts: done
 
-- Source: `scripting/scr_file_handling.cpp`, `script_manager.cpp`, `actions.cpp`, `puzzle.h`.
-- The text script language: puzzles, criteria, results, the state table, location changes.
-- Check: parse every script in both games without an unknown token.
+- Source: `scripting/scr_file_handling.cpp`, `script_manager.cpp`, `actions.cpp`, `puzzle.h`,
+  `inventory.cpp`, `control.cpp` (the pana, tilt and flat blocks), `effects/timer_effect.cpp`, and
+  `ZVision::run`, `loadSettings` and the settings table from `zvision.cpp`.
+- Ported: `Scripting/ScriptManager` (the state table and flags, the reference table that queues
+  the puzzles reading a key, the four scopes with Grand Inquisitor's and Nemesis's ways of running
+  them, the extra cycles a location change gets, the move to a new location and the scripts it
+  reads, the inventory), the parser with ScummVM's script workarounds, every result action with
+  its argument parsing and its own workarounds, `ValueSlot`, the timer effect, and the view's
+  projection settings (`Graphics/RenderTable`). `Scripting/CFormat` is the `sscanf` and `atoi` the
+  actions parse their arguments with, so a malformed line comes out as it does in ScummVM.
+- Stand-ins until their stages: the effects that show or play something keep only their effect on
+  the state table, as ScummVM's do when the file gives nothing to play (a sound ends at once, an
+  animation is a video with no frames, a video is passed over and listed); controls keep their key,
+  kind and block; `RenderManager` records the background, the images put on it and the view
+  position. Each is replaced by the real thing in Z2 to Z5.
+- Differences from ScummVM: the game's own save and restore screens are kept, as ScummVM's
+  "original save/load" option does; a result line of no known kind is read past, where ScummVM
+  would loop on it (the games have none); `restore_game` waits for saves (Z6).
+- Checked: every script in both games parses with no unknown action and no malformed line: Nemesis
+  1,126 files (8,371 puzzles, 3,745 controls), Grand Inquisitor 443 (12,687 puzzles, 1,598
+  controls), the same for Nemesis from the DVD. Headless, Nemesis plays its title video to the
+  title screen, and New Game (its control's key set as a click would) goes through gjg0 and the
+  opening video to ta30, the first panorama of the temple; Grand Inquisitor plays its logo video
+  to the title screen, and New Game draws the pressed button, waits its second, plays the video
+  and arrives in Port Foozle (ps10). Tests also cover puzzles, criteria and DO_ME_NOW, location
+  changes and the scripts they read, timers, the inventory, `kill` by kind, the stand-ins, and
+  `sscanf` on the formats the actions use.
+- `gue --trace` logs every puzzle that fires with its results; `-v` logs each location reached.
 
 ### Z2. Rendering
 
