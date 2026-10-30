@@ -32,8 +32,14 @@ internal static class Program
         /// <summary>Headless: write everything the game played to this WAV file.</summary>
         public string? Wav { get; set; }
 
+        /// <summary>Where saves go, instead of the user's GUE save folder.</summary>
+        public string? SaveFolder { get; set; }
+
         /// <summary>Log every kernel call with its arguments.</summary>
         public bool Trace { get; set; }
+
+        /// <summary>Headless: press these keys at these ticks.</summary>
+        public List<(int Tick, Key Key, char Ascii)> Keys { get; } = [];
 
         /// <summary>Headless: click the left button at these ticks.</summary>
         public List<(int Tick, int X, int Y)> Clicks { get; } = [];
@@ -69,7 +75,7 @@ internal static class Program
         }
 
         var detected = games[0];
-        var saveDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "gue", "saves", detected.GameId);
+        var saveDirectory = options.SaveFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "gue", "saves", detected.GameId);
 
         if (options.Headless is { } ticks)
         {
@@ -117,6 +123,15 @@ internal static class Program
         int tick = 0;
         for (; tick < ticks; tick++)
         {
+            foreach (var (at, key, ascii) in options.Keys)
+            {
+                if (tick == at)
+                {
+                    host.Input.Push(InputEvent.KeyDown(key, ascii: ascii));
+                    host.Input.Push(InputEvent.KeyUp(key, ascii: ascii));
+                }
+            }
+
             foreach (var (at, x, y) in options.Clicks)
             {
                 // move, press, and release a few ticks later, as a hand would
@@ -236,6 +251,35 @@ internal static class Program
                 case "--wav" when Next() is { } wav:
                     options.Wav = wav;
                     break;
+                case "--key" when Next() is { } keys:
+                    // tick:name;tick:name, a Key name (F2, Escape, Return) or a single character
+                    foreach (var part in keys.Split(';', StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var pieces = part.Split(':', 2);
+                        if (pieces.Length != 2 || !int.TryParse(pieces[0], out var at))
+                        {
+                            return null;
+                        }
+
+                        if (pieces[1].Length == 1)
+                        {
+                            char c = pieces[1][0];
+                            options.Keys.Add((at, (Key)char.ToLowerInvariant(c), c));
+                        }
+                        else if (Enum.TryParse<Key>(pieces[1], ignoreCase: true, out var key))
+                        {
+                            options.Keys.Add((at, key, key is Key.Return or Key.Escape or Key.Backspace ? (char)key : '\0'));
+                        }
+                        else
+                        {
+                            return null;
+                        }
+                    }
+
+                    break;
+                case "--saves" when Next() is { } saves:
+                    options.SaveFolder = saves;
+                    break;
                 case "--trace":
                     options.Trace = true;
                     break;
@@ -267,7 +311,9 @@ internal static class Program
               --screenshot FILE       headless: write the last frame to FILE
               --shots FOLDER          headless: write a frame every --shot-every ticks (default 60)
               --click T:X,Y;...       headless: click the left button at tick T
+              --key T:KEY;...         headless: press KEY (F2, Escape, Return, or a character) at tick T
               --wav FILE              headless: record the game's audio to FILE
+              --saves FOLDER          keep saves in FOLDER (default: the user's GUE save folder)
               --trace                 log every kernel call
               -v, --verbose           debug logging
             """);

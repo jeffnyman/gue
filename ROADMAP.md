@@ -44,7 +44,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | Solution | `Gue.Core`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.Player` (`gue`), `Gue.Made.Tests`; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
-| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib music. Plays in the window. | A walkthrough and ScummVM save exchange (M6); MT-32 music. |
+| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand; MT-32 music. |
 | ZVISION | Not started. | Everything below. |
 
 ## Game data
@@ -178,12 +178,24 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
 - Not ported: `sfMovieCall` (the Richard Scarry discs only) and the text to speech of the
   intro's lines.
 
-### M6. Saves and play-through
+### M6. Saves and play-through: done, with a longer walkthrough to grow
 
-- The save format is already ScummVM's (M2). Left: check a save made here loads in ScummVM and
-  the other way round; ScummVM names saves after the target, which the player may set.
-- Check: scripted headless runs along a walkthrough, kept as regression tests; then play in the
-  window.
+- Saves: the game's F2 and F3 screens save and load through `sfSaveGame`, `sfLoadGame` and
+  `sfGetGameDescription` (save version 623 for this release), as `rtz.NNN` in ScummVM's format
+  ("SGAM", size, version, 64-byte description, game state). GUE writes them plain and reads
+  ScummVM's gzip-wrapped ones too. ScummVM's MADE engine has no launcher save list or
+  load-on-start, so carrying a save over is copying the file: GUE's are in
+  `%APPDATA%\gue\saves\rtz`, ScummVM's in its "Saved games" folder, named after the target
+  (`rtz` unless ScummVM chose another ID when the game was added).
+- `gue` gained `--key` and `--saves` for headless runs.
+- Checked: `WalkthroughTests` plays headless from the start: the intro movie at 19 s for its
+  104.7 s, the credits, the first cutscene, and play in the valley at 203 s; then F2, a click on
+  slot 1, a typed name and "save" write rtz.001 with that name; a new game, F3, slot 1 and "load"
+  read it back and play goes on. Each run is about 4 s.
+- Open: a save made here loaded in ScummVM and the other way round, which needs a hand at
+  ScummVM's keyboard (its MADE engine cannot load a save from the command line); a walkthrough
+  further into the game, grown as the scripted inputs are worked out (the slot list, the action
+  diamond and the inventory are at known places).
 
 ## ZVISION stages (Zork Nemesis, then Zork: Grand Inquisitor)
 
