@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Description>Lists and extracts the files a Z-Vision game reads, through its index and archives, and writes its TGZ images as PNG, to check the data access by eye.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gue.ZVision\Gue.ZVision.csproj" />
+  </ItemGroup>
+</Project>

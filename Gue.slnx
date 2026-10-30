@@ -5,12 +5,15 @@
     <Project Path="src/Gue.Host.Sdl/Gue.Host.Sdl.csproj" />
     <Project Path="src/Gue.Made/Gue.Made.csproj" />
     <Project Path="src/Gue.Player/Gue.Player.csproj" />
+    <Project Path="src/Gue.ZVision/Gue.ZVision.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/MadeDump/MadeDump.csproj" />
+    <Project Path="tools/ZVisionDump/ZVisionDump.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Gue.Audio.Tests/Gue.Audio.Tests.csproj" />
     <Project Path="tests/Gue.Made.Tests/Gue.Made.Tests.csproj" />
+    <Project Path="tests/Gue.ZVision.Tests/Gue.ZVision.Tests.csproj" />
   </Folder>
 </Solution>

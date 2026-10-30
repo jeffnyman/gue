@@ -42,11 +42,11 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 
 | Area | Where it stands | Main open items |
 |---|---|---|
-| Solution | `Gue.Core`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.Player` (`gue`), `Gue.Made.Tests`; builds warning-free. | CI, packaging. |
+| Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
-| ZVISION | Not started. | Everything below. |
+| ZVISION | Z0 done: detection, ZFS archives, LZSS, the ZIX index and search paths; both games read from a folder or straight from the DVD image. | Scripts onward (Z1 to Z6). |
 
 ## Game data
 
@@ -56,9 +56,14 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 - `return-to-zork/scummvm/`: the CD as ScummVM wants it: `RTZCD.DAT` (V1.1), `RTZCD.PRJ`
   (43 MB of resources), `RTZCD.RED` (a V1.0 packed database, so it is detected a second time),
   89 `.PMV` movies, CD audio as `Track01-25.flac`.
-- `zork-nemesis/`: the full game (3.3 GB) with `ZNEMSCR/*.ZFS` archives and, under `scummvm/`, the
+- `zork-nemesis/`: a DOS install with `ZNEMSCR/*.ZFS` and `NEMESIS.ZIX`, its art still on the CD
+  images in `cd/`, so not runnable by itself: detection moves on to `scummvm/`, the game as the
+  Grand Inquisitor DVD carries it (`znemscr/medium.zix`, `zassets`, `Disc2`, `Disc3`), with the
   Liberation TrueType fonts ScummVM substitutes for the Windows fonts.
-- `ZGI_DVD.iso` (4.6 GB): Grand Inquisitor DVD, with Nemesis on it as well.
+- `ZGI_DVD.iso` (4.6 GB): the Grand Inquisitor DVD (ISO 9660 with a UDF bridge), with Grand
+  Inquisitor in `ZGI/zgi_e` (art in `ZGI/zassetsc`, `ZGI/zassetse`, MPEG-2 movies in
+  `ZGI/eng_mpeg`) and Nemesis in `Znemesis/nemesis` (art in `Znemesis/zassets` and `Disc2`,
+  `Disc3`). `gue` and the tools read it in place.
 
 Tests find the data through the `GUE_GAMES` environment variable or a `_gue/_games` folder above
 the test binaries, and return early when it is absent.
@@ -222,13 +227,35 @@ About 20,000 lines of C++ split into subsystems, plus TrueMotion 1 from the shar
 The project becomes `Gue.ZVision`, registered in the same `gue` player. Nemesis comes first, since
 its data is already on disk.
 
-### Z0. Data access
+### Z0. Data access: done
 
 - Source: `file/zfs_archive.cpp`, `file/lzss_read_stream.cpp`, `file/file_manager.cpp`,
-  `detection_tables.h`.
-- ZFS archives and LZSS, the search paths the games' INI files list.
-- An ISO 9660 reader (or a one-off extraction tool) for `ZGI_DVD.iso`, so the 4.6 GB image is not
-  read on every run.
+  `ZVision::initializePath`, `detection_tables.h`, `detection.cpp`.
+- Ported: `Detection/` (every row but the unsupported Nemesis Mac one; the MD5 of the first 5,000
+  bytes and the size, files also looked for in `znemscr` and `taunts` as the directory globs do,
+  the rows checking the most files preferred), `Files/ZfsArchive` (the chained header blocks, the
+  four-byte XOR), `Files/LzssReadStream`, and `Files/GameFiles`: ScummVM's flat `SearchMan` as
+  `initializePath` and `FileManager::loadZix` fill it (the game folder, `addon`, `znemscr`,
+  `FONTS`, the folders and archives the ZIX index lists, the files it lists checked, the `.src`
+  alternatives of Grand Inquisitor's sounds, the workaround for the Nemesis DVD's index).
+- `Gue.Core` gained `IsoGameContainer` (the ISO 9660 tree of a disc image, read in place through
+  `WindowStream`), `EngineRegistry.DetectAt` (a folder, or every game on an `.iso`) and
+  `DetectAllInContainer`, and access to the whole tree behind a detected folder
+  (`SubfolderGameContainer.Tree`, a deeper `DirectoryGameContainer`).
+- The index names folders as they were on the discs. ScummVM drops "znemesis\" or "zgi\" and
+  looks under the game folder; when that finds nothing, GUE also looks from the top of the tree,
+  which is where they are on the DVD image. Detection requires every folder the index lists, so a
+  Nemesis install whose art is on its CDs is passed over for a copy that has it.
+- `gue` takes an `.iso` as well as a folder and `--game ID` to choose between the games on it;
+  for now the Z-Vision engine opens the game's files and shows an empty 640x480 screen.
+- `tools/ZVisionDump` lists and extracts the files a game sees, with where each is found, and
+  writes the LZSS-packed TGZ images as PNG.
+- Checked: Nemesis from `scummvm/` and both games from the DVD image find every folder and file
+  their index lists; all 1,469 files in Nemesis's archives read; the dump writes 1,975 Nemesis and
+  2,304 Grand Inquisitor images, checked by eye (panoramas come out on their side, as stored).
+  Tests cover LZSS (literals, the space-filled window, overlapping copies, lengths), ZFS (blocks,
+  XOR, empty entries), the ISO reader on a hand-built image, and the search order, the disc-root
+  fallback, the excluded files and the `.src` alternatives on a hand-built disc.
 
 ### Z1. Scripts
 

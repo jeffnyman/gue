@@ -6,6 +6,7 @@ using Gue.Core.Storage;
 using Gue.Host.Sdl;
 using Gue.Made;
 using Gue.Made.Script;
+using Gue.ZVision;
 
 namespace Gue.Player;
 
@@ -14,6 +15,9 @@ internal static class Program
     private sealed class Options
     {
         public string? GamePath { get; set; }
+
+        /// <summary>Which game to run when the folder or disc holds more than one, by its ID.</summary>
+        public string? GameId { get; set; }
 
         public bool ListOnly { get; set; }
 
@@ -62,9 +66,12 @@ internal static class Program
         }
 
         var log = new TextWriterLog(Console.Error, options.Verbose || options.Trace ? LogLevel.Debug : LogLevel.Info);
-        var registry = new EngineRegistry().Add(new MadeEngineProvider { Log = log });
+        var registry = new EngineRegistry()
+            .Add(new MadeEngineProvider { Log = log })
+            .Add(new ZVisionEngineProvider { Log = log });
 
-        if (registry.DetectInDirectory(options.GamePath!) is not var (container, games))
+        var found = registry.DetectAt(options.GamePath!);
+        if (found.Count == 0)
         {
             Console.Error.WriteLine($"No supported game found in {options.GamePath}.");
             return 1;
@@ -72,12 +79,25 @@ internal static class Program
 
         if (options.ListOnly)
         {
-            foreach (var game in games)
+            foreach (var (folder, games) in found)
             {
-                Console.WriteLine($"{game}  in {container.Path}");
+                foreach (var game in games)
+                {
+                    Console.WriteLine($"{game}  in {(folder is DirectoryGameContainer directory ? directory.Path : folder.Name)}");
+                }
             }
 
             return 0;
+        }
+
+        // the first game found, or the one asked for: the Grand Inquisitor DVD has Nemesis on it too
+        var (container, detected) = found
+            .SelectMany(f => f.Games.Select(g => (f.Container, Game: g)))
+            .FirstOrDefault(f => options.GameId is null || f.Game.GameId.Equals(options.GameId, StringComparison.OrdinalIgnoreCase));
+        if (detected is null)
+        {
+            Console.Error.WriteLine($"No game '{options.GameId}' in {options.GamePath}; --list shows what is there.");
+            return 1;
         }
 
         // the ROMs are found by their contents, whatever the files are called
@@ -94,7 +114,6 @@ internal static class Program
             log.Info("player", $"MT-32 ROMs: {mt32Roms.Description}, {mt32Roms.Pcm.Info.Description}");
         }
 
-        var detected = games[0];
         var saveDirectory = options.SaveFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "gue", "saves", detected.GameId);
 
         if (options.Headless is { } ticks)
@@ -109,13 +128,18 @@ internal static class Program
             Log = log,
             Saves = new FileSaveStore(saveDirectory),
         });
-        using var engine = Create(host, container, detected, options, log, mt32Roms);
+        using var engine = Create(registry, host, container, detected, options, log, mt32Roms);
         host.Run(engine);
         return 0;
     }
 
-    private static Engine Create(IHost host, IGameContainer container, DetectedGame detected, Options options, ILog log, Mt32RomSet? mt32Roms)
+    private static Engine Create(EngineRegistry registry, IHost host, IGameContainer container, DetectedGame detected, Options options, ILog log, Mt32RomSet? mt32Roms)
     {
+        if (detected is not Gue.Made.Detection.MadeDetectedGame)
+        {
+            return registry.Create(host, container, detected);
+        }
+
         MadeEngine? made = null;
         made = new MadeEngine(host, container, (Gue.Made.Detection.MadeDetectedGame)detected)
         {
@@ -128,7 +152,7 @@ internal static class Program
     private static int RunHeadless(EngineRegistry registry, IGameContainer container, DetectedGame detected, Options options, int ticks, ILog log, string saveDirectory, Mt32RomSet? mt32Roms)
     {
         var host = new HeadlessHost(log, new FileSaveStore(saveDirectory));
-        using var engine = Create(host, container, detected, options, log, mt32Roms);
+        using var engine = Create(registry, host, container, detected, options, log, mt32Roms);
         engine.Initialize();
 
         if (options.ShotFolder is not null)
@@ -193,7 +217,7 @@ internal static class Program
             }
         }
 
-        log.Info("player", $"Stopped after {tick} ticks, {(engine as MadeEngine)?.Script.OpcodeCount} opcodes.");
+        log.Info("player", engine is MadeEngine made ? $"Stopped after {tick} ticks, {made.Script.OpcodeCount} opcodes." : $"Stopped after {tick} ticks.");
         if (options.Wav is not null)
         {
             File.WriteAllBytes(options.Wav, Gue.Audio.WavWriter.Encode(recording.ToArray(), host.Audio.SampleRate, 2));
@@ -237,6 +261,9 @@ internal static class Program
 
             switch (arg)
             {
+                case "--game" when Next() is { } id:
+                    options.GameId = id;
+                    break;
                 case "--list":
                     options.ListOnly = true;
                     break;
@@ -340,14 +367,15 @@ internal static class Program
             }
         }
 
-        return options.GamePath is not null && Directory.Exists(options.GamePath) ? options : null;
+        return options.GamePath is not null && (Directory.Exists(options.GamePath) || File.Exists(options.GamePath)) ? options : null;
     }
 
     private static void PrintUsage()
     {
         Console.Error.WriteLine("""
-            usage: gue <game folder> [options]
+            usage: gue <game folder or .iso> [options]
               --list                  show the games found and stop
+              --game ID               run this game when there are several (rtz, znemesis, zgi)
               --scale N               window scale (default 3)
               --headless TICKS        run without a window for TICKS ticks of 1/60 s
               --screenshot FILE       headless: write the last frame to FILE

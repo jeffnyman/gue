@@ -10,9 +10,20 @@ public sealed class DirectoryGameContainer : IGameContainer
     public const int MaxScanDepth = 2;
 
     private readonly Dictionary<string, string> _files;
+    private readonly int _maxDepth;
 
     public DirectoryGameContainer(string path)
+        : this(path, MaxScanDepth)
     {
+    }
+
+    /// <summary>
+    /// A folder with the files down to <paramref name="maxDepth"/> levels (1 is the folder's own
+    /// files), for an engine whose data reaches further than detection looks.
+    /// </summary>
+    public DirectoryGameContainer(string path, int maxDepth)
+    {
+        _maxDepth = maxDepth;
         Path = System.IO.Path.GetFullPath(path);
         if (!Directory.Exists(Path))
         {
@@ -45,7 +56,7 @@ public sealed class DirectoryGameContainer : IGameContainer
             _files[prefix + System.IO.Path.GetFileName(file)] = file;
         }
 
-        if (depth + 1 >= MaxScanDepth)
+        if (depth + 1 >= _maxDepth)
         {
             return;
         }

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>The Z-Vision engine for Zork Nemesis and Zork: Grand Inquisitor, ported from ScummVM.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gue.ZVision.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gue.Core\Gue.Core.csproj" />
+    <ProjectReference Include="..\Gue.Audio\Gue.Audio.csproj" />
+  </ItemGroup>
+</Project>

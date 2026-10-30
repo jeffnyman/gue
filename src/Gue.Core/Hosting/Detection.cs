@@ -103,6 +103,51 @@ public sealed class EngineRegistry
     public (SubfolderGameContainer Container, IReadOnlyList<DetectedGame> Games)? DetectInContainer(IGameContainer tree, int maxDepth = 2)
         => DetectInFolder(tree, string.Empty, maxDepth);
 
+    /// <summary>
+    /// The games at a path: in a folder as <see cref="DetectInDirectory"/> finds them, or every game
+    /// on an ISO 9660 disc image (a file ending in ".iso"). Empty when there are none.
+    /// </summary>
+    public IReadOnlyList<(IGameContainer Container, IReadOnlyList<DetectedGame> Games)> DetectAt(string path)
+    {
+        if (File.Exists(path) && path.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
+        {
+            return [.. DetectAllInContainer(new IsoGameContainer(path)).Select(f => ((IGameContainer)f.Container, f.Games))];
+        }
+
+        return DetectInDirectory(path) is var (container, games) ? [(container, games)] : [];
+    }
+
+    /// <summary>
+    /// Every folder of a tree, down to <paramref name="maxDepth"/> levels, that holds a game, with
+    /// the games found there: for a disc that carries more than one (the Zork Grand Inquisitor DVD
+    /// has Zork Nemesis on it too). A folder with games is not searched further.
+    /// </summary>
+    public IReadOnlyList<(SubfolderGameContainer Container, IReadOnlyList<DetectedGame> Games)> DetectAllInContainer(IGameContainer tree, int maxDepth = 2)
+    {
+        var found = new List<(SubfolderGameContainer, IReadOnlyList<DetectedGame>)>();
+        DetectAllInFolder(tree, string.Empty, maxDepth, found);
+        return found;
+    }
+
+    private void DetectAllInFolder(IGameContainer tree, string folder, int maxDepth, List<(SubfolderGameContainer, IReadOnlyList<DetectedGame>)> found)
+    {
+        var container = new SubfolderGameContainer(tree, folder);
+        var games = Detect(container);
+        if (games.Count > 0)
+        {
+            found.Add((container, games));
+            return;
+        }
+
+        if (maxDepth > 0)
+        {
+            foreach (var subfolder in SubfolderGameContainer.Subfolders(tree, folder))
+            {
+                DetectAllInFolder(tree, subfolder, maxDepth - 1, found);
+            }
+        }
+    }
+
     private (SubfolderGameContainer Container, IReadOnlyList<DetectedGame> Games)? DetectInFolder(IGameContainer tree, string folder, int maxDepth)
     {
         var container = new SubfolderGameContainer(tree, folder);

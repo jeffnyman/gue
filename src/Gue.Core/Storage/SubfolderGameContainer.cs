@@ -38,6 +38,12 @@ public sealed class SubfolderGameContainer : IGameContainer
         }
     }
 
+    /// <summary>
+    /// The container holding the whole tree, for an engine whose data reaches further than the
+    /// folder's first levels (ZVISION's index files name folders anywhere on the disc).
+    /// </summary>
+    public IGameContainer Tree => _inner;
+
     /// <summary>The folder shown, relative to the top of the tree; empty for the top.</summary>
     public string Folder { get; }
 
