@@ -50,7 +50,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE resources | Archive index, pictures, animations, fonts, menus, sounds, music, `.red` unpacking; every resource in the RTZ archive decodes. | Nothing. |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
-| Z-MACHINE | ZM0 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected and run headless to a transcript. | The screen (ZM1), Beyond Zork (ZM2), Zork Zero (ZM3). |
+| Z-MACHINE | ZM0 and ZM1 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected, versions 1 to 5 played in the window with saves, and a text-only transcript. | Beyond Zork (ZM2), Zork Zero (ZM3). |
 
 ## Game data
 
@@ -577,8 +577,8 @@ package reference, the copied files keep their MIT notice, and a fix in one does
 other. Copied: `Rezrov.ZMachine` (84 files, about 17,000 lines) and the parts of `Rezrov.Core`
 it uses (Blorb, picture readers, AIFF sound, story format detection), with their tests. For the
 screen, the model is Rezrov's graphical program (`Rezrov.Gui`): the interpreter library already
-lays out the windows, the version 6 screen, the pictures and the colours, and the graphical
-program paints that layout and wraps proportional text (`Board`, `BufferText`). GUE ports that
+lays out the windows, the version 6 screen, the pictures and the colours in a grid of character
+cells (`BufferedScreen`), and the graphical program paints that grid (`Board`). GUE ports that
 painting onto its own surfaces and TrueType renderer; the Avalonia toolkit it is written for does
 not come along. Left out: Glulx, the Å-machine, Rezrov's terminal programs (`rezrov-tui`,
 `rezrov-gtui`), the graphical program's Glulx, Å-machine and debugger parts, the debugger and the
@@ -591,10 +591,12 @@ Two decisions, made before ZM0:
   handing control back and forth, so that only one side ever runs at a time: `Tick` passes the
   player's input in and waits until the interpreter asks for more, or ends. That keeps the copied
   interpreter as it is and the engine deterministic headless.
-- **How the text looks.** Modern: proportional text in the Liberation fonts (Serif or Sans for
-  the game's normal text, Mono for its fixed-pitch text: the status line, the upper window,
-  Beyond Zork's map), through GUE's TrueType renderer, as Rezrov's graphical program sets text in
-  a proportional typeface. Not the DOS text mode's 8 by 16 cells.
+- **How the text looks.** Modern: smooth TrueType text in Liberation Mono, through GUE's
+  TrueType renderer, rather than the DOS text mode's 8 by 16 cells. It is set in the library's
+  grid of cells, as Rezrov's graphical program sets a Z-machine game. (This first said
+  proportional text, wrongly: Rezrov's proportional wrapping, `BufferText`, is for Glulx games
+  only. Corrected at ZM1, keeping the grid; proportional prose for versions 1 to 5 could be a stage
+  of its own later.)
 
 ### ZM0. The interpreter, headless: done
 
@@ -636,15 +638,48 @@ Two decisions, made before ZM0:
     cellar to the chasm and the score, is byte for byte the transcript of
     `rezrov --run --seed 1`, recorded in `tests/Gue.ZMachine.Tests/Oracle`.
 
-### ZM1. The screen, versions 1 to 5
+### ZM1. The screen, versions 1 to 5: done
 
 - The window drawn by GUE after Rezrov's graphical program: the status line, the upper and lower
-  windows, styles and colours, proportional text wrapped as `BufferText` wraps it, scrolling, the
+  windows, styles and colours, the grid painted as `Board` paints it, scrolling, the
   cursor and line input with editing, "[MORE]" where the text overflows; saves and
   restores as Quetzal files in GUE's save store, with a way to name or pick them inside the game's
   own prompts.
 - Checked: each version 1 to 5 game played a few turns in the window and headless; a save made
   and restored; screenshots.
+- Done:
+  - The screen is the library's `BufferedScreen`: the PC's 80 by 25 cells, the status line, the
+    upper and lower windows, wrapping and [MORE].
+  - `ScreenPainter` paints it as `Board` does: backgrounds, reverse video, bold and italic, the
+    standard colours and the cursor underline. Each character is set in Liberation Mono through
+    GUE's TrueType renderer, copied in from the Z-Vision engine and drawing onto `Surface32`. The
+    fonts are embedded in the assembly (`Fonts/`).
+  - The window is 892 by 562 (11 by 22 pixel cells and a 6 pixel margin), opened at scale 1. It is
+    presented only when the screen changes.
+  - Input: the copied `BufferedInput` edits and echoes the line. It now takes its keys from an
+    `IKeyQueue`: Rezrov's blocking queue by default, and in GUE the interpreter's thread, which
+    hands control back while the queue is empty. Timed input is offered: a timed wait gives up
+    after its interval of the host's time, in step with the ticks headless.
+  - Scripted commands (`Type`, `--commands`) are typed a key at a time, with any [MORE] in their
+    way dismissed first (`BufferedScreen.IsShowingMore`).
+  - Saves (`SaveFiles`, after Rezrov's `GridFiles`): the name is asked in the game's own window,
+    offering the last one used, and becomes `<game id>-<name>.sav` in the save store, a Quetzal
+    file. A restore lists the saves there are. Transcripts, command records and auxiliary files go
+    in the store the same way.
+  - `TextOnly` keeps ZM0's screenless run; `gue --transcript` uses it.
+  - Checked (`EngineTests`): all 14 stories reach their first prompt with and without the screen.
+    Zork I's oracle commands play on the screen past each screenful to the same score. Editing
+    with backspace and entering with return works. A save made at the game's prompt is a Quetzal
+    file (`FORM`/`IFZS`), and restoring it brings back the leaflet dropped since. The frame is
+    painted (size, reverse-video status line, light text) and not presented again while nothing
+    changes.
+  - Screenshots after `look` and `inventory` for the 13 version 1 to 5 stories show the status
+    lines (score and moves, Wishbringer's clock), bold text, and Zork I release 2's text starting
+    at the foot of the screen. Beyond Zork stops at its own BEGIN, RESTORE or QUIT prompt; it is
+    ZM2's.
+  - Not yet: font 3's character graphics (shown as the nearest Unicode characters, which Liberation
+    Mono has not been checked for), the Blorb's pictures, the mouse, scrollback, and resizing the
+    window. The first three are ZM2's.
 
 ### ZM2. Beyond Zork
 

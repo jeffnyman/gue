@@ -1,10 +1,11 @@
-using System.Text;
+using Gue.Core.Graphics;
 using Gue.Core.Hosting;
 using Gue.Core.Input;
 using Gue.Core.Storage;
 using Gue.ZMachine.Blorb;
 using Gue.ZMachine.Detection;
 using Gue.ZMachine.Execution;
+using Gue.ZMachine.Input;
 using Gue.ZMachine.Screen;
 using Gue.ZMachine.Text;
 
@@ -12,34 +13,58 @@ namespace Gue.ZMachine;
 
 /// <summary>
 /// Plays a Z-code story: Rezrov's interpreter, run on its own thread as a coroutine
-/// (<see cref="InterpreterThread"/>), given the player's commands by the tick. For now it is
-/// headless: the game's text goes to <see cref="Transcript"/>, as Rezrov's <c>--run</c> writes it,
-/// and the screen it is drawn on comes later.
+/// (<see cref="InterpreterThread"/>), given the player's keys by the tick, on the screen Rezrov's
+/// graphical program draws (<see cref="ScreenPainter"/>).
 /// </summary>
 /// <remarks>
-/// Commands come from the keyboard, a line at a time, or from <see cref="Type"/>, which queues
-/// them as a test or a script would type them. A game reading a key at a time gets the
-/// characters of a typed command one by one and then its return.
+/// <para>
+/// Keys come from the keyboard, and the line being typed is edited and echoed on the screen by
+/// <see cref="BufferedInput"/>, as in Rezrov. <see cref="Type"/> queues commands as a test or a
+/// script types them: a key at a time, with the return, and with any [MORE] in the way dismissed
+/// first. Saves are Quetzal files in the host's save store, named at the game's own prompt
+/// (<see cref="SaveFiles"/>).
+/// </para>
+/// <para>
+/// With <see cref="TextOnly"/> there is no screen: the game's text goes to
+/// <see cref="Transcript"/> as Rezrov's <c>--run</c> writes it, each command echoed after its
+/// prompt.
+/// </para>
 /// </remarks>
 public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDetectedGame detected) : Engine(host, game, detected)
 {
+    /// <summary>The grid the game is laid out in, before version 6: the PC's 80 by 25.</summary>
+    public const int Columns = 80;
+
+    public const int Rows = 25;
+
     private static readonly TimeSpan Frame = TimeSpan.FromSeconds(1.0 / 60);
 
     private readonly StringWriter _transcript = new() { NewLine = "\n" };
     private readonly Queue<string> _commands = new();
-    private readonly Queue<ushort> _keys = new();
-    private readonly StringBuilder _typing = new();
+    private readonly Queue<ushort> _textKeys = new();
     private InterpreterThread? _thread;
     private UnicodeTranslationTable? _extraCharacters;
     private Interpreter? _interpreter;
+    private BufferedScreen? _screen;
+    private BufferedInput? _input;
+    private ScreenPainter? _painter;
+    private Surface32? _frame;
+    private bool _dirty = true;
+    private TimeSpan _waited;
 
     public new ZMachineDetectedGame Detected => detected;
 
-    /// <summary>Everything the game has printed, in the order printed.</summary>
+    /// <summary>No screen: the text goes to <see cref="Transcript"/>. Set before initialising.</summary>
+    public bool TextOnly { get; init; }
+
+    /// <summary>With <see cref="TextOnly"/>, everything the game has printed, in the order printed.</summary>
     public string Transcript => _transcript.ToString();
 
     /// <summary>The interpreter, once initialised.</summary>
     public Interpreter Interpreter => _interpreter ?? throw new InvalidOperationException("The engine is not initialised.");
+
+    /// <summary>The screen the game is laid out on, or null with <see cref="TextOnly"/>.</summary>
+    public BufferedScreen? Screen => _screen;
 
     /// <summary>What the interpreter waits for between ticks.</summary>
     public InterpreterWait Waiting => _thread?.Waiting ?? InterpreterWait.None;
@@ -50,33 +75,69 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
     /// <summary>Whether the interpreter's thread is alive, for the tests.</summary>
     internal bool ThreadIsAlive => _thread?.IsAlive ?? false;
 
-    /// <summary>The command being typed on the keyboard, not yet entered.</summary>
-    public string Typing => _typing.ToString();
+    /// <summary>The screen's rows as text, top to bottom, without trailing spaces.</summary>
+    public IReadOnlyList<string> ScreenText()
+    {
+        var screen = _screen ?? throw new InvalidOperationException("A text-only engine has no screen.");
+        lock (screen.Sync)
+        {
+            return [.. Enumerable.Range(0, screen.Height).Select(row => screen.Buffer.RowText(row).TrimEnd())];
+        }
+    }
 
     public override void Initialize()
     {
         var memory = new ZMemory(Game.ReadAllBytes(detected.StoryFile));
         var header = new StoryHeader(memory);
         _extraCharacters = UnicodeTranslationTable.ForStory(header, memory);
-        // headless, a command is echoed into the transcript after its prompt, as Rezrov's --run
-        // echoes the commands it reads from a pipe
-        var echo = new TextWriterOutput(_transcript, header, memory);
-        _thread = new InterpreterThread(_extraCharacters)
-        {
-            Echo = typed =>
-            {
-                foreach (var zscii in typed)
-                {
-                    echo.Print(zscii);
-                }
-
-                echo.Print(Zscii.Newline);
-            },
-        };
 
         // [zm 2.4] the host's seed makes the game's random numbers the same every run
         var random = Host.RandomSeed is { } seed ? new RandomGenerator(seed) : new RandomGenerator();
-        _interpreter = new Interpreter(memory, new TextWriterScreen(_transcript), _thread, random);
+
+        if (TextOnly)
+        {
+            // a command is echoed into the transcript after its prompt, as Rezrov's --run echoes
+            // the commands it reads from a pipe
+            var echo = new TextWriterOutput(_transcript, header, memory);
+            _thread = new InterpreterThread(_extraCharacters)
+            {
+                Echo = typed =>
+                {
+                    foreach (var zscii in typed)
+                    {
+                        echo.Print(zscii);
+                    }
+
+                    echo.Print(Zscii.Newline);
+                },
+            };
+            _interpreter = new Interpreter(memory, new TextWriterScreen(_transcript), _thread, random);
+        }
+        else
+        {
+            _thread = new InterpreterThread(_extraCharacters);
+            _painter = new ScreenPainter();
+            _screen = new BufferedScreen(
+                Columns,
+                Rows,
+                cursorStartsAtBottom: header.Version <= ZMachineVersion.V4,
+                repaint: () => _dirty = true,
+                waitForKey: () => _input!.WaitForAnyKey(),
+                fontWidth: 1,
+                fontHeight: 1,
+                capabilities: ScreenCapabilities.StatusLine | ScreenCapabilities.UpperWindow
+                    | ScreenCapabilities.Colors | ScreenCapabilities.Bold | ScreenCapabilities.Italic
+                    | ScreenCapabilities.FixedPitch | ScreenCapabilities.FixedGrid,
+                foreground: ScreenColor.White,
+                background: ScreenColor.Black);
+            _input = new BufferedInput(_screen, keys: _thread);
+            var files = new SaveFiles(_screen, _input, Host.Saves, detected.GameId);
+            _interpreter = new Interpreter(memory, _screen, _input, random, files);
+
+            var (width, height) = _painter.Size(Columns, Rows);
+            _frame = new Surface32(width, height);
+            Host.Graphics.SetMode(width, height);
+        }
 
         if (detected.BlorbFile is { } blorb)
         {
@@ -94,7 +155,7 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
         Host.Graphics.SetTitle(detected.Title);
     }
 
-    /// <summary>Queues a command, as if typed and entered.</summary>
+    /// <summary>Queues a command, to be typed when the game next waits for the player.</summary>
     public void Type(string command) => _commands.Enqueue(command);
 
     public override TickResult Tick(TimeSpan elapsed)
@@ -107,9 +168,9 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
                 return TickResult.Quit;
             }
 
-            if (input.Type == InputEventType.KeyDown)
+            if (input.Type == InputEventType.KeyDown && TextOnly is false && ZsciiOf(input) is { } zscii)
             {
-                KeyDown(input);
+                thread.Add(new KeyPress(zscii, null, null));
             }
         }
 
@@ -118,21 +179,13 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
             thread.Start(Interpreter);
         }
 
-        // as much as the input given lets it run: every queued command is played in this tick
-        while (true)
+        if (TextOnly)
         {
-            if (thread.Waiting == InterpreterWait.Line && _commands.TryDequeue(out var command))
-            {
-                thread.GiveLine(command);
-            }
-            else if (thread.Waiting == InterpreterWait.Key && NextKey() is { } key)
-            {
-                thread.GiveKey(key);
-            }
-            else
-            {
-                break;
-            }
+            RunText(thread);
+        }
+        else
+        {
+            RunScreen(thread, elapsed);
         }
 
         if (thread.Waiting != InterpreterWait.Ended)
@@ -155,61 +208,92 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
         base.Dispose();
     }
 
-    // a key typed on the keyboard: a game reading keys gets it at once, one reading a line has it edited in
-    private void KeyDown(InputEvent input)
+    // without a screen: every queued command is given whole; a game reading keys gets them one by one
+    private void RunText(InterpreterThread thread)
     {
-        if (_thread?.Waiting == InterpreterWait.Key)
+        while (true)
         {
-            if (ZsciiOf(input) is { } zscii)
+            if (thread.Waiting == InterpreterWait.Line && _commands.TryDequeue(out var command))
             {
-                _keys.Enqueue(zscii);
+                thread.GiveLine(command);
             }
-
-            return;
-        }
-
-        switch (input.Key)
-        {
-            case Key.Return:
-                _commands.Enqueue(_typing.ToString());
-                _typing.Clear();
+            else if (thread.Waiting == InterpreterWait.Key && (_textKeys.Count > 0 || Spell(_textKeys)))
+            {
+                thread.GiveKey(_textKeys.Dequeue());
+            }
+            else
+            {
                 break;
-            case Key.Backspace when _typing.Length > 0:
-                _typing.Length--;
-                break;
-            default:
-                if (input.Ascii >= ' ' && input.Ascii != (char)127)
-                {
-                    _typing.Append(input.Ascii);
-                }
-
-                break;
+            }
         }
     }
 
-    // a key read: one pressed, or else the next character of a queued command, and its return
-    private ushort? NextKey()
+    // with a screen: the keys given run the interpreter until it wants more, a queued command is
+    // typed in when nothing else is waiting, and the game's timer runs when its interval has passed
+    private void RunScreen(InterpreterThread thread, TimeSpan elapsed)
     {
-        if (_keys.TryDequeue(out var key))
+        while (thread.Waiting == InterpreterWait.Keys)
         {
-            return key;
+            if (thread.Pending > 0)
+            {
+                _waited = TimeSpan.Zero;
+                thread.Resume();
+            }
+            else if (_commands.Count > 0)
+            {
+                // [MORE] in the way of a script is dismissed, as a player would, before the command
+                if (_screen!.IsShowingMore)
+                {
+                    thread.Add(new KeyPress(Zscii.Space, null, null));
+                    continue;
+                }
+
+                var keys = new Queue<ushort>();
+                Spell(keys);
+                foreach (var key in keys)
+                {
+                    thread.Add(new KeyPress(key, null, null));
+                }
+            }
+            else if (thread.Timeout is { } timeout && (_waited += elapsed) >= timeout)
+            {
+                // [zm 10.5.3] nothing pressed in the interval: the wait gives up and the timer runs
+                _waited = TimeSpan.Zero;
+                elapsed = TimeSpan.Zero;
+                thread.Resume();
+            }
+            else
+            {
+                break;
+            }
         }
 
+        if (_dirty && _frame is not null && Host.Graphics is ITrueColorGraphicsDriver display)
+        {
+            _painter!.Paint(_frame, _screen!);
+            display.Present(_frame);
+            _dirty = false;
+        }
+    }
+
+    // the next queued command as keys, ending with its return; false with none queued
+    private bool Spell(Queue<ushort> keys)
+    {
         if (!_commands.TryDequeue(out var command))
         {
-            return null;
+            return false;
         }
 
         foreach (var character in command)
         {
             if (Zscii.FromUnicode(character, _extraCharacters!) is { } zscii)
             {
-                _keys.Enqueue(zscii);
+                keys.Enqueue(zscii);
             }
         }
 
-        _keys.Enqueue(Zscii.Newline);
-        return _keys.Dequeue();
+        keys.Enqueue(Zscii.Newline);
+        return true;
     }
 
     /// <summary>[zm 10.7] The ZSCII code a key reads as, or null for one with none.</summary>

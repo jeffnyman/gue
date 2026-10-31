@@ -199,6 +199,9 @@ public class BufferedScreen : IScreen
         _repaint();
     }
 
+    /// <summary>Whether [MORE] is showing and the screen waits for its key.</summary>
+    public bool IsShowingMore { get; private set; }
+
     /// <summary>
     /// [zm 8.4.1] Shows [MORE] at the cursor, waits for a key, and takes
     /// it away again.
@@ -213,7 +216,15 @@ public class BufferedScreen : IScreen
         }
 
         _repaint();
-        _waitForKey();
+        IsShowingMore = true;
+        try
+        {
+            _waitForKey();
+        }
+        finally
+        {
+            IsShowingMore = false;
+        }
 
         lock (Sync)
         {

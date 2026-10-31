@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Gue.ZMachine.Screen;
 using Gue.ZMachine.Text;
 
@@ -24,7 +23,7 @@ namespace Gue.ZMachine.Input;
 /// </remarks>
 public sealed class BufferedInput : IInput
 {
-    private readonly BlockingCollection<Pressed> _keys = [];
+    private readonly IKeyQueue _keys;
     private readonly BufferedScreen _screen;
     private readonly int _unitsPerColumn;
     private readonly int _unitsPerRow;
@@ -39,10 +38,15 @@ public sealed class BufferedInput : IInput
     /// the frontend's font width in Version 6.
     /// </param>
     /// <param name="unitsPerRow">How many units a cell is high.</param>
-    public BufferedInput(BufferedScreen screen, int unitsPerColumn = 1, int unitsPerRow = 1)
+    /// <param name="keys">
+    /// Where the keys wait: by default a queue the interpreter's thread blocks on, or one that
+    /// hands control back to the frontend instead, as GUE's engine does.
+    /// </param>
+    public BufferedInput(BufferedScreen screen, int unitsPerColumn = 1, int unitsPerRow = 1, IKeyQueue? keys = null)
     {
         ArgumentNullException.ThrowIfNull(screen);
         _screen = screen;
+        _keys = keys ?? new BlockingKeyQueue();
         _unitsPerColumn = Math.Max(unitsPerColumn, 1);
         _unitsPerRow = Math.Max(unitsPerRow, 1);
     }
@@ -62,6 +66,12 @@ public sealed class BufferedInput : IInput
     public bool IsReadingLine => _readingLine;
 
     /// <summary>
+    /// Whether the wait now is for any key at all, for [MORE] or a question asked in the screen,
+    /// rather than for a key the game reads. Read by the frontend while the interpreter waits.
+    /// </summary>
+    public bool IsWaitingForAnyKey { get; private set; }
+
+    /// <summary>
     /// What to do as the game starts waiting for the player, for a line
     /// or a key, which is the moment a frontend that tells a screen reader
     /// what was printed tells it. Called on the machine's thread.
@@ -69,7 +79,7 @@ public sealed class BufferedInput : IInput
     public Action? Waiting { get; set; }
 
     /// <summary>Queues a key, from the UI thread.</summary>
-    public void Enqueue(ushort zscii) => _keys.Add(new Pressed(zscii, null, null));
+    public void Enqueue(ushort zscii) => _keys.Add(new KeyPress(zscii, null, null));
 
     /// <summary>
     /// Queues a whole command, from the UI thread, to be given to the game
@@ -78,7 +88,7 @@ public sealed class BufferedInput : IInput
     public void EnqueueCommand(string command)
     {
         ArgumentNullException.ThrowIfNull(command);
-        _keys.Add(new Pressed(0, null, command));
+        _keys.Add(new KeyPress(0, null, command));
     }
 
     /// <summary>
@@ -88,15 +98,23 @@ public sealed class BufferedInput : IInput
     public void EnqueueClick(int column, int row, bool doubleClick, int buttons)
     {
         var click = new MouseClick((column * _unitsPerColumn) + 1, (row * _unitsPerRow) + 1, buttons);
-        _keys.Add(new Pressed(doubleClick ? Zscii.DoubleClick : Zscii.SingleClick, click, null));
+        _keys.Add(new KeyPress(doubleClick ? Zscii.DoubleClick : Zscii.SingleClick, click, null));
     }
 
     /// <summary>Waits for any key, for [MORE] and the ending.</summary>
     public ushort WaitForAnyKey()
     {
         Waiting?.Invoke();
-        TryTake(null, false, out var item);
-        return item.Zscii;
+        IsWaitingForAnyKey = true;
+        try
+        {
+            TryTake(null, false, out var item);
+            return item.Zscii;
+        }
+        finally
+        {
+            IsWaitingForAnyKey = false;
+        }
     }
 
     public LineInput ReadLine(LineInputRequest request)
@@ -209,7 +227,7 @@ public sealed class BufferedInput : IInput
     // Waits for the next thing on the queue, running the timer's
     // interrupt at each interval until it asks for the wait to end. A
     // command is passed over unless a whole line is what is wanted.
-    private bool TryTake(InputTimer? timer, bool commands, out Pressed item)
+    private bool TryTake(InputTimer? timer, bool commands, out KeyPress item)
     {
         while (true)
         {
@@ -238,6 +256,4 @@ public sealed class BufferedInput : IInput
             return true;
         }
     }
-
-    private readonly record struct Pressed(ushort Zscii, MouseClick? Click, string? Command);
 }

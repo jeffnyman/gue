@@ -23,7 +23,8 @@ internal static class Program
 
         public bool ListOnly { get; set; }
 
-        public int Scale { get; set; } = 3;
+        /// <summary>The window scale, or null for the engine's own: 3 for the graphical games, 1 for a text game's full-size screen.</summary>
+        public int? Scale { get; set; }
 
         /// <summary>Run without a window for this many ticks of 1/60 s.</summary>
         public int? Headless { get; set; }
@@ -61,7 +62,7 @@ internal static class Program
         /// <summary>A Z-machine game: type the commands in this file, one a line.</summary>
         public string? Commands { get; set; }
 
-        /// <summary>Headless, a Z-machine game: write what it printed here, or to the console with "-".</summary>
+        /// <summary>Headless, a Z-machine game: no screen, and what it printed written here, or to the console with "-".</summary>
         public string? Transcript { get; set; }
     }
 
@@ -133,7 +134,7 @@ internal static class Program
         using var host = new SdlHost(new SdlHostOptions
         {
             Title = $"GUE - {detected.Title}",
-            Scale = options.Scale,
+            Scale = options.Scale ?? (detected is ZMachineDetectedGame ? 1 : 3),
             Log = log,
             Saves = new FileSaveStore(saveDirectory),
         });
@@ -171,7 +172,8 @@ internal static class Program
 
         if (detected is ZMachineDetectedGame story)
         {
-            var zmachine = new ZMachineEngine(host, container, story);
+            // a transcript is the text alone, as Rezrov's --run writes it
+            var zmachine = new ZMachineEngine(host, container, story) { TextOnly = options.Transcript is not null };
             if (options.Commands is not null)
             {
                 foreach (var command in File.ReadLines(options.Commands))
@@ -442,7 +444,7 @@ internal static class Program
             usage: gue <game folder, .iso or Z-code story file> [options]
               --list                  show the games found and stop
               --game ID               run this game when there are several (rtz, znemesis, zgi, zork1-r88)
-              --scale N               window scale (default 3)
+              --scale N               window scale (default 3, or 1 for a Z-machine game)
               --headless TICKS        run without a window for TICKS ticks of 1/60 s
               --screenshot FILE       headless: write the last frame to FILE
               --shots FOLDER          headless: write a frame every --shot-every ticks (default 60)
@@ -450,7 +452,7 @@ internal static class Program
               --key T:KEY;...         headless: press KEY (F2, Escape, Return, or a character) at tick T
               --wav FILE              headless: record the game's audio to FILE
               --commands FILE         a Z-machine game: type the commands in FILE, one a line
-              --transcript FILE       headless, a Z-machine game: write its text to FILE (- for the console)
+              --transcript FILE       headless, a Z-machine game: no screen, its text to FILE (- for the console)
               --saves FOLDER          keep saves in FOLDER (default: the user's GUE save folder)
               --mt32-roms FOLDER      play the music on the MT-32 emulator with the ROMs in FOLDER
               --mt32-model NAME       cm32l or mt32 when FOLDER has both (default: CM-32L, as ScummVM)
