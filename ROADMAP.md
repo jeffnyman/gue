@@ -505,7 +505,9 @@ its data is already on disk.
   the sundial at tp2e wants its blade, so back round the monastery and the forest to tq4e for
   it, and back (the map table, set back on leaving, solved again); the blade put in the dial
   and the dial turned to the fire symbol, a video, and the way on; at tr10 the next thing to
-  take is taken.
+  take is taken; then the long way round (the monastery, the forest, the halls) to the dome,
+  where the two stone fists at td9e each have a finger lowered (the left's first, the right's
+  second), a video, and through to tv30.
 - Grand Inquisitor: the whole of Port Foozle. New Game; the speaker at pe2j (which turns it
   up); the inventory bar slid out and back; saved with Ctrl+S; the knock at pe1e, whose sound
   plays out before the door is answered; along the shore and across the square; restored to
@@ -532,9 +534,11 @@ its data is already on disk.
   hotspot (the cigar on the doll, the rings on the hook, the blade in the dial, a spell on the
   door), putting the hand's item into an empty inventory slot, and dragging a
   lever along its own paths, frame by frame (the mandala goes round, not straight).
-- Where they stop: Nemesis at tr10, in the temple's inner rooms; Grand Inquisitor underground
+- Where they stop: Nemesis at tv30, past the dome's fists; Grand Inquisitor underground
   at uc10, through the door the spell opened.
-- Each run is about 8 s.
+- Not yet in a walk: Nemesis's slot and safe controls, which are in the other worlds (the
+  monastery's me1e to me1q and vb4e, the asylum's ac4g), and its paint control (ch4g).
+- Each run is about 10 s.
 
 ## Later
 

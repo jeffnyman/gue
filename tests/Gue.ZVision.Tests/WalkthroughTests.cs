@@ -195,6 +195,18 @@ public class WalkthroughTests
             Play(5);
         }
 
+        /// <summary>A fist's finger clicked, where it is now, up or down.</summary>
+        public void ClickFinger(uint control, int finger)
+        {
+            var fist = Assert.IsType<FistControl>(Scripts.GetControl(control));
+            var box = fist.FingerHotspots(finger)[0];
+            var area = Engine.RenderManager.WorkingArea;
+            uint before = fist.Status;
+            Click(area.Left + (box.Left + box.Right) / 2, area.Top + (box.Top + box.Bottom) / 2);
+            Assert.True(fist.Status == (before ^ (1u << finger)), $"Finger {finger} of fist {control} did not move (status {fist.Status}).");
+            Play(60);
+        }
+
         /// <summary>The push toggle whose puzzle goes to the location, with the puzzle's other criteria met now.</summary>
         private PushToggleControl ExitTo(string target)
         {
@@ -470,6 +482,19 @@ public class WalkthroughTests
         walker.Use(1676);
         walker.Play(10);
         Assert.Equal(4, walker.Scripts.GetStateValue(StateKey.InventoryItem));
+
+        // round to the dome, where two stone fists each have a finger lowered: the left's first,
+        // the right's second; a video, and the way on opens
+        foreach (string place in new[] { "tp6c", "tp20", "tp1c", "tm70", "tm50", "tm4c", "tm30", "te40", "te50", "tf10", "tf70", "tf40", "tg10", "th10", "th20", "thb0", "thk0", "td10", "td60", "td90", "td9e" })
+        {
+            walker.Go(place);
+        }
+
+        walker.ClickFinger(563, 0);
+        walker.ClickFinger(564, 1);
+        walker.PlayUntil(() => walker.Engine.VideosPlayed.Contains("td9eaz1c.avi") && !walker.Engine.VideoIsPlaying, "The fists");
+        walker.Play(10);
+        walker.Go("tv30");
         Assert.DoesNotContain(walker.Log.Lines, l => l.StartsWith("Warning", StringComparison.Ordinal) || l.StartsWith("Error", StringComparison.Ordinal));
         Assert.Equal(
             ["gary", "gjg0", "ta30", "ta3e", "ta30", "ta20", "ta70", "tc10", "tc20", "tc30", "tb10"],
@@ -477,7 +502,9 @@ public class WalkthroughTests
         Assert.Equal(["tc30", "tc40", "tc50", "te10", "te70", "te20", "te2f", "te20", "te2e"], walker.Route.SkipWhile(l => l != "tc30").Skip(1).SkipWhile(l => l != "tc30").Take(9));
         Assert.Equal(
             ["te2e", "te30", "te40", "tm30", "tm4a", "tm50", "tm70", "tm7e", "tp1a", "tp20", "tp1c", "tm70", "tm50", "tm4c", "tm30", "tm20", "tm10", "tf20", "tf30", "tq10",
-             "tq40", "tq4e", "tq40", "tq10", "tf30", "tf20", "tm10", "tm20", "tm30", "tm4a", "tm50", "tm70", "tp1a", "tp20", "tp2e", "tp6a", "tr10"],
+             "tq40", "tq4e", "tq40", "tq10", "tf30", "tf20", "tm10", "tm20", "tm30", "tm4a", "tm50", "tm70", "tp1a", "tp20", "tp2e", "tp6a", "tr10",
+             "tp6c", "tp20", "tp1c", "tm70", "tm50", "tm4c", "tm30", "te40", "te50", "tf10", "tf70", "tf40", "tg10", "th10", "th20", "thb0", "thk0", "td10", "td60", "td90",
+             "td9e", "tv30"],
             walker.Route.SkipWhile(l => l != "te2e"));
     }
 

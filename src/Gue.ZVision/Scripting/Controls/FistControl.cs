@@ -264,6 +264,12 @@ public sealed class FistControl : Control
     }
 
     /// <summary>mouseIn: the finger whose hotspots for its present position hold the point, or -1.</summary>
+    /// <summary>Which fingers are down, a bit each.</summary>
+    internal uint Status => _fiststatus;
+
+    /// <summary>Where the finger can be clicked now, up or down, for tests.</summary>
+    internal IReadOnlyList<ZRect> FingerHotspots(int finger) => ((_fiststatus >> finger) & 1) == 1 ? _fistsDwn[finger] : _fistsUp[finger];
+
     private int MouseIn((int X, int Y) point)
     {
         for (int n = 0; n < _fistnum; n++)
