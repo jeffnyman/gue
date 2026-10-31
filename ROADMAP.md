@@ -47,7 +47,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 |---|---|---|
 | Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
-| MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
+| MADE resources | Archive index, pictures, animations, fonts, menus, sounds, music, `.red` unpacking; every resource in the RTZ archive decodes. | Nothing. |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
 
@@ -500,7 +500,7 @@ its data is already on disk.
   back to the location) and restored on the restore screen with its state; the font's 33
   tests, among them exact FreeType bitmaps and the help screen's 't' keeping its stem.
 
-### Walkthrough: past the first puzzles, to grow
+### Walkthrough, puzzles and sweep: done
 
 - `WalkthroughTests` plays each game headless as a player would, from the title screen. It
   walks by the scripts' own exits: at each location it finds the push toggle whose puzzle goes
