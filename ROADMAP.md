@@ -563,6 +563,62 @@ its data is already on disk.
   tv10); a run of four seconds a location found the same. About 60 s for both games.
 - Each run is about 10 s.
 
+## Z-MACHINE stages (Infocom's text games)
+
+The third engine, `Gue.ZMachine`, for the story files in `_gue/_zcode`: Zork I (releases 2, 15,
+52 and 88, versions 1, 2, 5 and 3), Zork II and III, Enchanter, Sorcerer, Spellbreaker,
+Wishbringer (versions 3 and 5), Beyond Zork (version 5, with a Blorb), Zork Zero (version 6,
+with a Blorb of pictures) and Zork: The Undiscovered Underground (version 5).
+
+The source is Rezrov, an MIT-licensed C# interpreter for versions 1 to 8 (`F:\Apostle\rezrov`).
+Its Z-Machine library is copied in and becomes GUE's, as Daventry's host was: no project or
+package reference, the copied files keep their MIT notice, and a fix in one does not reach the
+other. Left out: Glulx, the Å-machine, Rezrov's four front ends, its debugger and its acceptance
+runner. Copied: `Rezrov.ZMachine` (84 files, about 17,000 lines) and the parts of `Rezrov.Core`
+it uses (Blorb, picture readers, AIFF sound, story format detection), with their tests.
+
+Two decisions, made before ZM0:
+
+- **How it runs.** Rezrov's interpreter blocks when it reads a line or a key; GUE's engines are
+  stepped by the host and never block. Recommended: run the interpreter on its own thread as a
+  coroutine, handing control back and forth, so that only one side ever runs at a time: `Tick`
+  passes the player's input in and waits until the interpreter asks for more, or ends. That keeps
+  the copied interpreter as it is and the engine deterministic headless. (Rezrov's own pixel front
+  end runs it on a worker thread too.) The alternative, making the interpreter's input path async
+  as MADE's kernel calls are, would change copied code throughout the instruction loop.
+- **How the text looks.** Infocom's PC interpreters drew in the DOS text mode, 80 columns of 8 by
+  16 cells on a 640 by 400 screen. Recommended: Rezrov's own 8 by 16 font, drawn by hand for its
+  pixel front end, which is close to that and needs no font renderer. The alternative is
+  Liberation Mono through GUE's TrueType renderer, which would look modern.
+
+### ZM0. The interpreter, headless
+
+- Copy the interpreter and what it uses; detection of story files and Blorbs (by the header's
+  version, release and serial, and Rezrov's catalog of Infocom's games); an engine that runs the
+  game and takes typed commands headless, with its text as a transcript.
+- Checked: Rezrov's Z-Machine tests pass in GUE; every story file in `_zcode` is detected and
+  runs to its first prompt; Zork I's opening, played by commands, gives the transcript Rezrov
+  itself gives (`rezrov --run`), which can be run here as the oracle.
+
+### ZM1. The screen, versions 1 to 5
+
+- The window drawn by GUE: the status line, the upper and lower windows, styles and colours,
+  scrolling, the cursor and line input with editing, "[MORE]" where the text overflows; saves and
+  restores as Quetzal files in GUE's save store, with a way to name or pick them inside the game's
+  own prompts.
+- Checked: each version 1 to 5 game played a few turns in the window and headless; a save made
+  and restored; screenshots.
+
+### ZM2. Beyond Zork
+
+- Font 3's character graphics, colours, the mouse, the map and status windows, and the Blorb's
+  pictures where the game uses them.
+
+### ZM3. Zork Zero
+
+- Version 6: the eight windows, pictures from the Blorb, the mouse, the screen model's other
+  calls. The largest stage, and the last.
+
 ## Later
 
 - A browser host, modelled on Daventry's `Host.Browser`, once the SDL player is solid.
