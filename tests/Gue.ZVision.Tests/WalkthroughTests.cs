@@ -144,8 +144,9 @@ public class WalkthroughTests
         }
 
         /// <summary>
-        /// A lever dragged to the frame and let go: pressed on its hotspot, then the mouse moved a
-        /// step at a time towards where that frame's hotspot is, as a hand dragging it would.
+        /// A lever dragged to the frame and let go: pressed on its hotspot, then, frame by frame
+        /// along the lever's own paths (the shortest way to the frame), the mouse moved the way
+        /// and as far as each path goes from where the lever is held, as a hand dragging it would.
         /// </summary>
         public void DragLever(uint control, int frame)
         {
@@ -153,26 +154,44 @@ public class WalkthroughTests
             var area = Engine.RenderManager.WorkingArea;
             var start = lever.Hotspot(lever.CurrentFrame);
             var grip = (X: start.Width / 2, Y: start.Height / 2);
-            var (x, y) = (area.Left + start.Left + grip.X, area.Top + start.Top + grip.Y);
+            (int X, int Y) Held(int f) => (area.Left + lever.Hotspot(f).Left + grip.X, area.Top + lever.Hotspot(f).Top + grip.Y);
+            var (x, y) = Held(lever.CurrentFrame);
             Mouse(InputEvent.MouseMove(x, y));
             Assert.NotEqual(CursorIndex.Idle, Engine.CursorManager.CurrentCursorId);
             Mouse(InputEvent.MouseDown(MouseButton.Left, x, y));
             Play(2);
-            var target = lever.Hotspot(frame);
-            var (tx, ty) = (area.Left + target.Left + grip.X, area.Top + target.Top + grip.Y);
-            for (int step = 1; step <= 40 && lever.CurrentFrame != frame; step++)
+
+            // the frames on the way, by the lever's paths
+            var previous = new Dictionary<int, int> { [lever.CurrentFrame] = -1 };
+            var queue = new Queue<int>([lever.CurrentFrame]);
+            while (queue.Count > 0 && !previous.ContainsKey(frame))
             {
-                (x, y) = (x + (tx - x) * step / 40, y + (ty - y) * step / 40);
+                int f = queue.Dequeue();
+                foreach (var path in lever.Paths(f).Where(p => p.ToFrame >= 0 && p.ToFrame < lever.FrameCount && !previous.ContainsKey(p.ToFrame)))
+                {
+                    previous[path.ToFrame] = f;
+                    queue.Enqueue(path.ToFrame);
+                }
+            }
+
+            Assert.True(previous.ContainsKey(frame), $"Lever {control} has no way to frame {frame}.");
+            var way = new List<int>();
+            for (int f = frame; f != lever.CurrentFrame; f = previous[f])
+            {
+                way.Insert(0, f);
+            }
+
+            foreach (int next in way)
+            {
+                var path = lever.Paths(lever.CurrentFrame).First(p => p.ToFrame == next);
+                var held = Held(lever.CurrentFrame);
+                float length = Math.Max(path.Distance, 2);
+                (x, y) = (held.X + (int)MathF.Round(path.DirectionX * length), held.Y + (int)MathF.Round(path.DirectionY * length));
                 Mouse(InputEvent.MouseMove(x, y));
+                Assert.True(lever.CurrentFrame == next, $"Lever {control} did not go to frame {next} (at {lever.CurrentFrame}).");
             }
 
-            for (int i = 0; i < 20 && lever.CurrentFrame != frame; i++)
-            {
-                Mouse(InputEvent.MouseMove(tx, ty));
-            }
-
-            Assert.Equal(frame, lever.CurrentFrame);
-            Mouse(InputEvent.MouseUp(MouseButton.Left, tx, ty));
+            Mouse(InputEvent.MouseUp(MouseButton.Left, x, y));
             Play(5);
         }
 
@@ -389,22 +408,77 @@ public class WalkthroughTests
             walker.Go(place);
         }
 
-        foreach (var (turn, next) in new (uint, uint)[] { (1415, 1432), (1432, 1447), (1447, 1458), (1458, 1473) })
+        void TurnTheMaps()
         {
-            walker.WaitForEnabled(turn);
-            walker.Use(turn);
-            walker.WaitForEnabled(next);
+            foreach (var (turn, next) in new (uint, uint)[] { (1415, 1432), (1432, 1447), (1447, 1458), (1458, 1473) })
+            {
+                walker.WaitForEnabled(turn);
+                walker.Use(turn);
+                walker.WaitForEnabled(next);
+            }
         }
 
-        foreach (string place in new[] { "tm50", "tm70" })
+        TurnTheMaps();
+
+        foreach (string place in new[] { "tm50", "tm70", "tm7e" })
         {
             walker.Go(place);
         }
+
+        walker.DragLever(1544, 44);
+        walker.PlayUntil(() => walker.Engine.VideosPlayed.Contains("tm7ea21c.avi") && !walker.Engine.VideoIsPlaying, "The mandala");
+        Assert.Equal(1, walker.Scripts.GetStateValue(1550));
+        walker.Go("tp1a");
+        walker.Go("tp20");
+
+        // the vault's sundial wants its blade: back round the monastery and the forest to tq4e,
+        // where it is taken, and back
+        foreach (string place in new[] { "tp1c", "tm70", "tm50", "tm4c", "tm30", "tm20", "tm10", "tf20", "tf30", "tq10", "tq40", "tq4e" })
+        {
+            walker.Go(place);
+        }
+
+        walker.WaitForEnabled(1653);
+        walker.Use(1653);
+        walker.Play(10);
+        Assert.Equal(1, walker.Scripts.GetStateValue(StateKey.InventoryItem));
+        foreach (string place in new[] { "tq40", "tq10", "tf30", "tf20", "tm10", "tm20", "tm30", "tm4a" })
+        {
+            walker.Go(place);
+        }
+
+        // the map table has set itself back, so is solved again
+        TurnTheMaps();
+        foreach (string place in new[] { "tm50", "tm70", "tp1a", "tp20", "tp2e" })
+        {
+            walker.Go(place);
+        }
+
+        // the blade put in the sundial, which is turned to the fire symbol: a video, and the way
+        // on opens
+        walker.Use(1590);
+        walker.WaitForEnabled(1580);
+        walker.DragLever(1580, 11);
+        walker.PlayUntil(() => walker.Engine.VideosPlayed.Contains("tp2eav1c.avi") && !walker.Engine.VideoIsPlaying, "The sundial");
+        walker.Play(10);
+        foreach (string place in new[] { "tp6a", "tr10" })
+        {
+            walker.Go(place);
+        }
+
+        // something to take at tr10, the first thing in the hand since the blade
+        walker.Use(1676);
+        walker.Play(10);
+        Assert.Equal(4, walker.Scripts.GetStateValue(StateKey.InventoryItem));
         Assert.DoesNotContain(walker.Log.Lines, l => l.StartsWith("Warning", StringComparison.Ordinal) || l.StartsWith("Error", StringComparison.Ordinal));
         Assert.Equal(
             ["gary", "gjg0", "ta30", "ta3e", "ta30", "ta20", "ta70", "tc10", "tc20", "tc30", "tb10"],
             walker.Route.Take(11));
-        Assert.Equal(["tc30", "tc40", "tc50", "te10", "te70", "te20", "te2f", "te20", "te2e", "te30", "te40", "tm30", "tm4a", "tm50", "tm70"], walker.Route.TakeLast(15));
+        Assert.Equal(["tc30", "tc40", "tc50", "te10", "te70", "te20", "te2f", "te20", "te2e"], walker.Route.SkipWhile(l => l != "tc30").Skip(1).SkipWhile(l => l != "tc30").Take(9));
+        Assert.Equal(
+            ["te2e", "te30", "te40", "tm30", "tm4a", "tm50", "tm70", "tm7e", "tp1a", "tp20", "tp1c", "tm70", "tm50", "tm4c", "tm30", "tm20", "tm10", "tf20", "tf30", "tq10",
+             "tq40", "tq4e", "tq40", "tq10", "tf30", "tf20", "tm10", "tm20", "tm30", "tm4a", "tm50", "tm70", "tp1a", "tp20", "tp2e", "tp6a", "tr10"],
+            walker.Route.SkipWhile(l => l != "te2e"));
     }
 
     [Fact]

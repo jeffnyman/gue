@@ -64,6 +64,13 @@ public sealed class LeverControl : Control
     /// <summary>A frame's hotspot in the background image, for checks.</summary>
     public ZRect Hotspot(int frame) => _frameInfo[frame].Hotspot;
 
+    /// <summary>The ways a drag from the frame can go, each its frame, direction and length, for tests.</summary>
+    internal IEnumerable<(int ToFrame, float DirectionX, float DirectionY, float Distance)> Paths(int frame)
+        => _frameInfo[frame].Paths.Select(p => (p.ToFrame, p.DirectionX, p.DirectionY, p.Distance));
+
+    /// <summary>How many frames the lever has.</summary>
+    internal int FrameCount => _frameInfo.Length;
+
     public override bool OnMouseDown((int X, int Y) screenSpacePos, (int X, int Y) backgroundImageSpacePos)
     {
         if (IsDisabled || _currentFrame >= _frameInfo.Length)

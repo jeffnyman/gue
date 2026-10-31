@@ -500,7 +500,12 @@ its data is already on disk.
   video played; on through tb2g and tb2h; restored to tb10 with the mural's puzzle undone; on to
   the sun room and its tilting view at te2f; the door's knocker at te2e lifted to its top and
   let go, which opens the door in a video onto te30; on into the monastery; the map table at
-  tm4a solved (four maps turned in order, each an animation, which opens the way); on to tm70.
+  tm4a solved (four maps turned in order, each an animation, which opens the way); the mandala
+  at tm7e turned round to its place and let go, which opens in a video onto the vault (tp1a);
+  the sundial at tp2e wants its blade, so back round the monastery and the forest to tq4e for
+  it, and back (the map table, set back on leaving, solved again); the blade put in the dial
+  and the dial turned to the fire symbol, a video, and the way on; at tr10 the next thing to
+  take is taken.
 - Grand Inquisitor: the whole of Port Foozle. New Game; the speaker at pe2j (which turns it
   up); the inventory bar slid out and back; saved with Ctrl+S; the knock at pe1e, whose sound
   plays out before the door is answered; along the shore and across the square; restored to
@@ -521,9 +526,10 @@ its data is already on disk.
   px1e, uw1x), waiting for the scripts to enable a control, waiting through a scene the
   scripts play with the hotspots off (the Dungeon Master at uw10), a point of a hotspot no
   other covers (the crate's lantern overlaps its exit), and using the item in hand on a
-  hotspot (the cigar on the doll, the rings on the hook).
-- Where they stop: Nemesis at tm70, whose way on (to tp1a) the scripts open later ([1550]);
-  Grand Inquisitor underground at uw10, with the lantern and the spell book.
+  hotspot (the cigar on the doll, the rings on the hook, the blade in the dial), and dragging a
+  lever along its own paths, frame by frame (the mandala goes round, not straight).
+- Where they stop: Nemesis at tr10, in the temple's inner rooms; Grand Inquisitor underground
+  at uw10, with the lantern and the spell book.
 - Each run is about 8 s.
 
 ## Later
