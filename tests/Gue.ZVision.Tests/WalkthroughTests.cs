@@ -107,7 +107,7 @@ public class WalkthroughTests
             }
 
             Mouse(InputEvent.MouseMove(point.Value.X, point.Value.Y));
-            Assert.NotEqual(CursorIndex.Idle, Engine.CursorManager.CurrentCursorId);
+            Assert.True(CursorIndex.Idle != Engine.CursorManager.CurrentCursorId, $"The cursor did not change over control {control} at {Location}, {point}.");
             Mouse(InputEvent.MouseDown(MouseButton.Left, point.Value.X, point.Value.Y));
             Mouse(InputEvent.MouseUp(MouseButton.Left, point.Value.X, point.Value.Y));
             Play(5);
@@ -500,6 +500,58 @@ public class WalkthroughTests
         walker.Go("pe20");
         walker.Go("pe10");
 
+        // Antharia Jack's door knocked on with the lantern in hand: he takes it and lets the
+        // player into his shop
+        walker.Go("pe1e");
+        walker.Use(10441);
+        walker.PlayUntil(() => walker.Location == "pp1f", "Let into the shop");
+        walker.Play(30);
+
+        // a cigar out of the box in the back room, which lights itself; Jack shows the player out
+        walker.Go("pp1g");
+        walker.WaitForEnabled(18186);
+        walker.Use(18186);
+        walker.PlayUntil(() => walker.Scripts.GetStateValue(StateKey.InventoryItem) == 1, "The cigar lit");
+        walker.PlayUntil(() => walker.Location == "pe10", "Shown out");
+        walker.Play(10);
+
+        // the lit cigar used on the Inquisitor's doll by the well: it burns, the siren goes, and
+        // the player, having said they want to go, is taken away from it
+        foreach (string place in new[] { "pe30", "pe40", "pe50", "pe5e" })
+        {
+            walker.Go(place);
+        }
+
+        walker.Use(10726);
+        walker.PlayUntil(() => walker.Scripts.GetStateValue(10277) == 1, "The doll alight");
+        walker.Use(10730);
+        Assert.Equal(1, walker.Scripts.GetStateValue(19737));
+        walker.PlayUntil(() => walker.Location == "pe50", "Out when the siren starts");
+        walker.Play(10);
+
+        // down the well before the guards come: they take Jack instead
+        walker.Go("pe5f");
+        walker.Use(17179);
+        walker.PlayUntil(() => walker.Scripts.GetStateValue(10789) == 1, "Jack arrested");
+        walker.PlayUntil(() => walker.Location == "pe6e", "The bottom of the well");
+        walker.Play(10);
+
+        // with Jack gone, his magic lantern off the shop's table
+        foreach (string place in new[] { "pe50", "pe40", "pe30", "pe10", "pe1e", "pp10", "pp1f" })
+        {
+            walker.Go(place);
+        }
+
+        walker.WaitForEnabled(10822);
+        walker.Use(10822);
+        walker.PlayUntil(() => walker.Scripts.GetStateValue(5221) == 1 && walker.Location == "gjiv", "The lantern close up");
+        walker.Play(30);
+        walker.Go("0000", "pp1f");
+        foreach (string place in new[] { "pp10", "pe10" })
+        {
+            walker.Go(place);
+        }
+
         // the noose off the gallows past the square's gate
         walker.Go("ps10");
         walker.Go("ps2e", "px10");
@@ -509,8 +561,8 @@ public class WalkthroughTests
         walker.Play(10);
         Assert.Equal(83, walker.Scripts.GetStateValue(StateKey.InventoryItem));
 
-        // back to the steps by the sign, where the noose is tied and climbed down, with the
-        // lantern: a video, and underground
+        // back to the steps by the sign, where the noose is tied and climbed down, by the
+        // lantern's light: a video, and underground
         walker.Go("px10");
         walker.Go("px1e", "ps10");
         foreach (string place in new[] { "ps20", "pc10", "pc1e" })
@@ -522,23 +574,35 @@ public class WalkthroughTests
         Assert.Equal(1, walker.Scripts.GetStateValue(10304));
         walker.WaitForEnabled(10313);
         walker.Use(10313);
-        walker.PlayUntil(() => walker.Location == "uw10", "Climbing down");
-        Assert.Contains("pc1ea041.avi", walker.Engine.VideosPlayed);
+        walker.PlayUntil(() => walker.Location == "uw1x", "Climbing down");
+        Assert.Contains("pc1ea021.avi", walker.Engine.VideosPlayed);
+        walker.PlayUntil(() => walker.Location == "uw10", "The cave");
 
-        // the lantern taken was the crate's, not the one that lights the way (that one is on
-        // Antharia Jack's table), so in the dark the grue comes, and the death screen types out
-        // how it happened
-        walker.PlayUntil(() => walker.Location == "gjde", "The grue");
-        walker.PlayUntil(() => walker.Scripts.SideEffects.OfType<TtyTextEffect>().Any(), "The death screen's text");
-        var tty = walker.Scripts.SideEffects.OfType<TtyTextEffect>().First();
-        walker.PlayUntil(() => tty.Position > 20, "Typing");
+        // the Dungeon Master speaks, Y'Gael appears (uw1h) and gives the spell book (gjiz), and
+        // the cave's ways open
+        walker.PlayUntil(() => walker.Scripts.GetStateValue(5222) == 1 && walker.Location == "uw10", "Y'Gael's visit");
+        walker.WaitForEnabled(13928);
+        walker.Play(10);
+
+        // down the cave's side passage, where something lies to be picked up
+        walker.Go("uw1k");
+        walker.WaitForEnabled(13971);
+        walker.Use(13971);
+        walker.Play(30);
+        Assert.Equal(20, walker.Scripts.GetStateValue(StateKey.InventoryItem));
+        walker.Go("uw10");
 
         Assert.DoesNotContain(walker.Log.Lines, l => l.StartsWith("Warning", StringComparison.Ordinal) || l.StartsWith("Error", StringComparison.Ordinal));
 
         Assert.Equal(["gary", "ps10", "pe10", "pe2j", "pe10"], walker.Route.Take(5));
         Assert.Equal(["pe1e", "pe1h", "pe1e", "pe10", "pe20", "pe10", "ps10", "ps20", "pc10"], walker.Route.SkipWhile(l => l != "pe1e").Take(9));
         Assert.Equal(
-            ["pe10", "pe2h", "pe10", "pe20", "pe2e", "pe2f", "pe20", "pe10", "ps10", "ps2e", "px10", "px1h", "px10", "px1e", "ps10", "ps20", "pc10", "pc1e", "gjbu", "pc1e", "uw10", "uw1z", "gjde"],
-            walker.Route.SkipWhile(l => l != "pe2h").Prepend("pe10"));
+            ["pe2h", "pe10", "pe20", "pe2e", "pe2f", "pe20", "pe10", "pe1e", "pe1h", "pp1f", "pp1g", "pp1h", "pe10", "pe30", "pe40", "pe50", "pe5e",
+             "pe50", "pe5f", "pebu", "pe5f", "pe5x", "pe6e", "pe50", "pe40", "pe30", "pe10", "pe1e", "pp10", "pp1f", "gjiv"],
+            walker.Route.SkipWhile(l => l != "pe2h").Take(31));
+        Assert.Equal(
+            ["ps10", "ps2e", "px10", "px1h", "px10", "px1e", "ps10", "ps20", "pc10", "pc1e", "gjbu", "pc1e", "uw1x", "uw10"],
+            walker.Route.SkipWhile(l => l != "ps2e").Prepend("ps10").Take(14));
+        Assert.Equal(["uw10", "uw1k", "uw10"], walker.Route.TakeLast(3));
     }
 }

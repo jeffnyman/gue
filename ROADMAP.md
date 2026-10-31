@@ -501,22 +501,30 @@ its data is already on disk.
   the sun room and its tilting view at te2f; the door's knocker at te2e lifted to its top and
   let go, which opens the door in a video onto te30; on into the monastery; the map table at
   tm4a solved (four maps turned in order, each an animation, which opens the way); on to tm70.
-- Grand Inquisitor: New Game; the speaker at pe2j (which turns it up); the inventory bar slid
-  out and back; saved with Ctrl+S; the knock at pe1e, whose sound plays out before the door is
-  answered; along the shore and across the square; restored to the shore, with pe20's "been
-  there" undone; at the fish stall (pe2h), waiting for the radio and taking the rings while it
-  plays; the rings hung on the crane's hook at pe2e and the crane worked, which brings up the
-  crate in a video; the lantern taken from it at pe2f; back up the shore; through the
-  square's gate (ps2e, which sends the player on to px10) to the gallows at px1h, where the
-  noose is taken; back by px1e's walking video; the noose tied at pc1e and climbed down, by
-  way of gjbu, in the video for a player without the magic lantern (that one is on Antharia
-  Jack's table at pp1f, once Jack is arrested); in the dark at uw10 the grue comes, and the
-  death screen types out how it happened.
+- Grand Inquisitor: the whole of Port Foozle. New Game; the speaker at pe2j (which turns it
+  up); the inventory bar slid out and back; saved with Ctrl+S; the knock at pe1e, whose sound
+  plays out before the door is answered; along the shore and across the square; restored to
+  the shore, with pe20's "been there" undone; at the fish stall (pe2h), waiting for the radio
+  and taking the rings while it plays; the rings hung on the crane's hook at pe2e and the
+  crane worked, which brings up the crate in a video; the lantern taken from it at pe2f;
+  Antharia Jack's door knocked on with it in hand, which lets the player into his shop; a
+  cigar from the back room (pp1g), which lights itself before Jack shows the player out; the
+  lit cigar used on the Inquisitor's doll at pe5e, which burns and sets off the siren; down
+  the well at pe5f before the guards come, so they arrest Jack; his magic lantern taken from
+  the shop's table at pp1f; the noose taken off the gallows at px1h (through the square's
+  gate, ps2e, which sends the player on to px10, and back by px1e's walking video); the noose
+  tied at pc1e and climbed down by the lantern's light; underground, the Dungeon Master
+  speaks and Y'Gael gives the spell book; the item at uw1k picked up.
 - Both runs must log no warnings. That found one thing: looking for the original games' saves
   for every empty slot, and for the original fonts, warned where ScummVM looks quietly.
+- What the walker learned on the way: a location that sends the player straight on (ps2e,
+  px1e, uw1x), waiting for the scripts to enable a control, waiting through a scene the
+  scripts play with the hotspots off (the Dungeon Master at uw10), a point of a hotspot no
+  other covers (the crate's lantern overlaps its exit), and using the item in hand on a
+  hotspot (the cigar on the doll, the rings on the hook).
 - Where they stop: Nemesis at tm70, whose way on (to tp1a) the scripts open later ([1550]);
-  Grand Inquisitor at its death screen, before Antharia Jack's arrest and the magic lantern.
-- Each run is about 6 s.
+  Grand Inquisitor underground at uw10, with the lantern and the spell book.
+- Each run is about 8 s.
 
 ## Later
 
