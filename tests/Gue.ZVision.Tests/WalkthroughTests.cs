@@ -91,10 +91,10 @@ public class WalkthroughTests
         {
             var toggle = Assert.IsType<PushToggleControl>(Scripts.GetControl(control));
             var hotspot = toggle.Hotspots[0];
-            var point = PointOn(hotspot);
+            var point = PointOn(hotspot, toggle);
             if (point is null)
             {
-                point = Turn(hotspot);
+                point = Turn(hotspot, toggle);
             }
 
             Mouse(InputEvent.MouseMove(point.Value.X, point.Value.Y));
@@ -131,6 +131,39 @@ public class WalkthroughTests
             Mouse(InputEvent.MouseMove(x, y));
             Mouse(InputEvent.MouseDown(MouseButton.Left, x, y));
             Mouse(InputEvent.MouseUp(MouseButton.Left, x, y));
+            Play(5);
+        }
+
+        /// <summary>
+        /// A lever dragged to the frame and let go: pressed on its hotspot, then the mouse moved a
+        /// step at a time towards where that frame's hotspot is, as a hand dragging it would.
+        /// </summary>
+        public void DragLever(uint control, int frame)
+        {
+            var lever = Assert.IsType<LeverControl>(Scripts.GetControl(control));
+            var area = Engine.RenderManager.WorkingArea;
+            var start = lever.Hotspot(lever.CurrentFrame);
+            var grip = (X: start.Width / 2, Y: start.Height / 2);
+            var (x, y) = (area.Left + start.Left + grip.X, area.Top + start.Top + grip.Y);
+            Mouse(InputEvent.MouseMove(x, y));
+            Assert.NotEqual(CursorIndex.Idle, Engine.CursorManager.CurrentCursorId);
+            Mouse(InputEvent.MouseDown(MouseButton.Left, x, y));
+            Play(2);
+            var target = lever.Hotspot(frame);
+            var (tx, ty) = (area.Left + target.Left + grip.X, area.Top + target.Top + grip.Y);
+            for (int step = 1; step <= 40 && lever.CurrentFrame != frame; step++)
+            {
+                (x, y) = (x + (tx - x) * step / 40, y + (ty - y) * step / 40);
+                Mouse(InputEvent.MouseMove(x, y));
+            }
+
+            for (int i = 0; i < 20 && lever.CurrentFrame != frame; i++)
+            {
+                Mouse(InputEvent.MouseMove(tx, ty));
+            }
+
+            Assert.Equal(frame, lever.CurrentFrame);
+            Mouse(InputEvent.MouseUp(MouseButton.Left, tx, ty));
             Play(5);
         }
 
@@ -174,9 +207,15 @@ public class WalkthroughTests
             };
         }
 
-        /// <summary>A point of the working window, away from the edges that turn the view, that shows the hotspot; the one nearest its middle.</summary>
-        private (int X, int Y)? PointOn(ZRect hotspot)
+        /// <summary>
+        /// A point of the working window, away from the edges that turn the view, that shows the
+        /// hotspot and none of the other push toggles' enabled ones; the one nearest its middle.
+        /// </summary>
+        private (int X, int Y)? PointOn(ZRect hotspot, PushToggleControl? toggle = null)
         {
+            var others = Scripts.ActiveControls.OfType<PushToggleControl>()
+                .Where(c => c != toggle && (Scripts.GetStateFlag(c.Key) & PuzzleFlags.Disabled) == 0)
+                .SelectMany(c => c.Hotspots).ToList();
             var area = Engine.RenderManager.WorkingArea;
             var state = Engine.RenderManager.RenderTable.State;
             int marginX = state == RenderState.Panorama ? 64 : 2, marginY = state == RenderState.Tilt ? 64 : 2;
@@ -188,7 +227,7 @@ public class WalkthroughTests
                 for (int x = area.Left + marginX; x < area.Right - marginX; x += 4)
                 {
                     var (ix, iy) = Engine.RenderManager.ScreenSpaceToImageSpace(x, y);
-                    if (hotspot.Contains(ix, iy))
+                    if (hotspot.Contains(ix, iy) && !others.Any(o => o.Contains(ix, iy)))
                     {
                         long distance = (long)(ix - cx) * (ix - cx) + (long)(iy - cy) * (iy - cy);
                         if (distance < bestDistance)
@@ -203,7 +242,7 @@ public class WalkthroughTests
         }
 
         /// <summary>Holds an arrow key until the hotspot is in view: right in a panorama, up or down in a tilt.</summary>
-        private (int X, int Y) Turn(ZRect hotspot)
+        private (int X, int Y) Turn(ZRect hotspot, PushToggleControl toggle)
         {
             var state = Engine.RenderManager.RenderTable.State;
             Assert.True(state is RenderState.Panorama or RenderState.Tilt, $"The hotspot {hotspot} is not in view at {Location}, and the view does not turn.");
@@ -220,12 +259,12 @@ public class WalkthroughTests
             for (int i = 0; i < TickLimit && point is null; i++)
             {
                 Play(1);
-                point = PointOn(hotspot);
+                point = PointOn(hotspot, toggle);
             }
 
             Host.Input.Push(InputEvent.KeyUp(key));
             Play(2);
-            point = PointOn(hotspot);
+            point = PointOn(hotspot, toggle);
             Assert.True(point is not null, $"The hotspot {hotspot} did not come into view at {Location}.");
             return point.Value;
         }
@@ -323,11 +362,25 @@ public class WalkthroughTests
 
         Assert.Equal(RenderState.Tilt, walker.Engine.RenderManager.RenderTable.State);
         walker.Go("te20");
+
+        // the door's knocker, lifted to the top and let go: the door opens, in a video, onto te30
+        walker.Go("te2e");
+        walker.DragLever(624, 10);
+        walker.PlayUntil(() => walker.Engine.VideosPlayed.Contains("te2aa11c.avi"), "The knock");
+        walker.PlayUntil(() => walker.Location == "te30", "Through the door");
+        walker.Play(10);
+        Assert.Equal(1, walker.Scripts.GetStateValue(629));
+
+        // and on to the monastery, as far as its first closed way
+        foreach (string place in new[] { "te40", "tm30", "tm4a", "tm30" })
+        {
+            walker.Go(place);
+        }
         Assert.DoesNotContain(walker.Log.Lines, l => l.StartsWith("Warning", StringComparison.Ordinal) || l.StartsWith("Error", StringComparison.Ordinal));
         Assert.Equal(
             ["gary", "gjg0", "ta30", "ta3e", "ta30", "ta20", "ta70", "tc10", "tc20", "tc30", "tb10"],
             walker.Route.Take(11));
-        Assert.Equal(["tc30", "tc40", "tc50", "te10", "te70", "te20", "te2f", "te20"], walker.Route.TakeLast(8));
+        Assert.Equal(["tc30", "tc40", "tc50", "te10", "te70", "te20", "te2f", "te20", "te2e", "te30", "te40", "tm30", "tm4a", "tm30"], walker.Route.TakeLast(14));
     }
 
     [Fact]
@@ -389,10 +442,43 @@ public class WalkthroughTests
         Restore(walker, "Shore");
         Assert.Equal("pe10", walker.Location);
         Assert.Equal(0, walker.Scripts.GetStateValue(beenThere));
-        walker.Go("ps10");
+
+        // the fish lady's stall, with the speaker turned up: while the radio plays she does not
+        // see the mead and the rings taken
+        walker.Go("pe2h");
+        walker.PlayUntil(() => walker.Scripts.GetStateValue(10262) == 1 && walker.Scripts.GetStateValue(1013) != 5, "The radio");
+        walker.Use(10551);
+        walker.PlayUntil(() => walker.Scripts.GetStateValue(10419) == 1 || walker.Location == "gjde", "Taking the rings");
+        Assert.Equal("pe2h", walker.Location);
+        var inventory = Enumerable.Range(1, walker.Scripts.GetStateValue(StateKey.InvCntSlot)).Select(i => walker.Scripts.GetStateValue(StateKey.InvCntSlot + (uint)i)).ToList();
+        Assert.Contains(3, inventory);
+        Assert.Equal(3, walker.Scripts.GetStateValue(StateKey.InventoryItem));
+
+        // the rings on the crane's hook, and the crane worked: up comes a crate
+        foreach (string place in new[] { "pe10", "pe20", "pe2e" })
+        {
+            walker.Go(place);
+        }
+
+        walker.Use(15153);
+        Assert.Equal(3, walker.Scripts.GetStateValue(15150));
+        walker.Use(15147);
+        walker.PlayUntil(() => walker.Scripts.GetStateValue(10421) == 1, "The crate found");
+        walker.PlayUntil(() => !walker.Engine.VideoIsPlaying && walker.Location != "pe2e", "Leaving the crane");
+        Assert.Equal("pe2f", walker.Location);
+        Assert.Contains("pe2em061.avi", walker.Engine.VideosPlayed);
+
+        // the lantern out of the crate, and back up the shore
+        walker.Play(30);
+        walker.Use(15187);
+        walker.Play(10);
+        Assert.Equal(4, walker.Scripts.GetStateValue(StateKey.InventoryItem));
+        walker.Go("pe20");
+        walker.Go("pe10");
         Assert.DoesNotContain(walker.Log.Lines, l => l.StartsWith("Warning", StringComparison.Ordinal) || l.StartsWith("Error", StringComparison.Ordinal));
 
         Assert.Equal(["gary", "ps10", "pe10", "pe2j", "pe10"], walker.Route.Take(5));
         Assert.Equal(["pe1e", "pe1h", "pe1e", "pe10", "pe20", "pe10", "ps10", "ps20", "pc10"], walker.Route.SkipWhile(l => l != "pe1e").Take(9));
+        Assert.Equal(["pe10", "pe2h", "pe10", "pe20", "pe2e", "pe2f", "pe20", "pe10"], walker.Route.TakeLast(8));
     }
 }

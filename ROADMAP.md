@@ -49,7 +49,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
-| ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | The walkthrough grown past the first puzzles; a save carried to ScummVM and back by hand; TrueType hinting. |
+| ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | The walkthrough grown further; a save carried to ScummVM and back by hand; TrueType hinting. |
 
 ## Game data
 
@@ -487,26 +487,29 @@ its data is already on disk.
   back to the location) and restored on the restore screen with its state; the font's 33
   tests, among them exact FreeType bitmaps and the help screen's 't' keeping its stem.
 
-### Walkthrough: started, to grow
+### Walkthrough: past the first puzzles, to grow
 
 - `WalkthroughTests` plays each game headless as a player would, from the title screen. It
   walks by the scripts' own exits: at each location it finds the push toggle whose puzzle goes
   to the next place (with the puzzle's other criteria met), holds an arrow key until the
-  hotspot is in view, checks the cursor shows it can be clicked, and clicks it. Videos are
-  skipped with Space. Each run is about 4 s.
+  hotspot is in view, picks a point of it no other enabled hotspot covers, checks the cursor
+  shows it can be clicked, and clicks. Levers are dragged a step at a time towards the frame
+  wanted. Videos are skipped with Space. Each run is about 5 s.
 - Nemesis: New Game; the altar's animation and sound at ta3e; round the temple and along the
   corridors to tb10; saved from the menu bar's Save button; the mural at tb2f clicked and its
   video played; on through tb2g and tb2h; restored to tb10 with the mural's puzzle undone; on to
-  the sun room and its tilting view at te2f.
-- Grand Inquisitor: New Game; the speaker at pe2j clicked (its picture and sound); the
-  inventory bar slid out and back; saved with Ctrl+S; the knock at pe1e, whose sound plays out
-  before the door is answered at pe1h and the game returns; along the shore and across the
-  square; restored to the shore, with pe20's "been there" undone.
+  the sun room and its tilting view at te2f; the door's knocker at te2e lifted to its top and
+  let go, which opens the door in a video onto te30; on into the monastery to tm4a.
+- Grand Inquisitor: New Game; the speaker at pe2j (which turns it up); the inventory bar slid
+  out and back; saved with Ctrl+S; the knock at pe1e, whose sound plays out before the door is
+  answered; along the shore and across the square; restored to the shore, with pe20's "been
+  there" undone; at the fish stall (pe2h), waiting for the radio and taking the rings while it
+  plays; the rings hung on the crane's hook at pe2e and the crane worked, which brings up the
+  crate in a video; the lantern taken from it at pe2f; back up the shore.
 - Both runs must log no warnings. That found one thing: looking for the original games' saves
   for every empty slot, and for the original fonts, warned where ScummVM looks quietly.
-- The routes stop where the games' first puzzles gate them: Nemesis's sun room door (te20 to
-  te30) and Grand Inquisitor's crate (the crane, with the rope), so neither run picks anything
-  up yet. Growing them means solving those puzzles in the script: dragging levers, using items.
+- Where they stop: Nemesis at tm4a, whose way on (to tm50) a puzzle opens; Grand Inquisitor
+  with the lantern, before the way underground.
 
 ## Later
 
