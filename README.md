@@ -27,9 +27,6 @@ dotnet run --project src/Gue.Player -- <game folder> --list
 dotnet run --project src/Gue.Player -- <story file, such as zork1.z3>
 ```
 
-A Windows icon (`.ico`) in the game's folder, or the story file's, is shown as the window's
-icon; for a disc image, the icon of the same name beside it, `ZGI_DVD.ico` for `ZGI_DVD.iso`.
-
 Tests that need game data look in `GUE_GAMES`, or in a `_gue/_games` folder above the build
 output, and the Z-machine's in `GUE_ZCODE` or `_gue/_zcode`; they pass trivially when it is
 absent.

@@ -24,4 +24,8 @@
     <ProjectReference Include="..\Gue.ZMachine\Gue.ZMachine.csproj" />
     <ProjectReference Include="..\Gue.Host.Sdl\Gue.Host.Sdl.csproj" />
   </ItemGroup>
+  <!-- each game's window icon, named by the first part of its ID: zork1 for zork1-r88 -->
+  <ItemGroup>
+    <EmbeddedResource Include="Icons\*.ico" LogicalName="icons/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

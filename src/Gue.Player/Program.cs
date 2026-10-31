@@ -134,7 +134,7 @@ internal static class Program
         using var host = new SdlHost(new SdlHostOptions
         {
             Title = $"GUE - {detected.Title}",
-            Icon = FindIcon(options.GamePath!),
+            Icon = IconFor(detected),
             Scale = options.Scale ?? (detected is ZMachineDetectedGame ? 1 : 3),
             Log = log,
             Saves = new FileSaveStore(saveDirectory),
@@ -160,38 +160,20 @@ internal static class Program
     }
 
     /// <summary>
-    /// The game's icon, if the player has put one with it: a disc image's icon of the same name
-    /// beside it, or for a folder or a story file, an icon in that folder.
+    /// The game's icon, carried in the player, named by the first part of the game's ID: every
+    /// release of Zork I has zork1's, and its InvisiClues too. Null for a game without one.
     /// </summary>
-    private static WindowIcon? FindIcon(string path)
+    internal static WindowIcon? IconFor(DetectedGame game)
     {
-        IEnumerable<string> candidates;
-        if (File.Exists(path) && path.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
+        using var stream = typeof(Program).Assembly.GetManifestResourceStream($"icons/{game.GameId.Split('-')[0]}.ico");
+        if (stream is null)
         {
-            candidates = [Path.ChangeExtension(path, ".ico")];
-        }
-        else
-        {
-            var folder = File.Exists(path) ? Path.GetDirectoryName(Path.GetFullPath(path))! : path;
-            candidates = Directory.EnumerateFiles(folder, "*.ico").Order(StringComparer.OrdinalIgnoreCase);
+            return null;
         }
 
-        foreach (var candidate in candidates)
-        {
-            try
-            {
-                if (File.Exists(candidate) && WindowIcon.Read(File.ReadAllBytes(candidate)) is { } icon)
-                {
-                    return icon;
-                }
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // an icon that cannot be read is only a missing picture
-            }
-        }
-
-        return null;
+        using var bytes = new MemoryStream();
+        stream.CopyTo(bytes);
+        return WindowIcon.Read(bytes.ToArray());
     }
 
     private static Engine Create(EngineRegistry registry, IHost host, IGameContainer container, DetectedGame detected, Options options, ILog log, Mt32RomSet? mt32Roms)

@@ -4,8 +4,8 @@ using Gue.Core.Graphics;
 namespace Gue.ZMachine.Tests;
 
 /// <summary>
-/// The icon a game's window carries, read from the Windows icon file kept with the game: a
-/// hand-made icon, and the ones kept with the stories when they are there.
+/// The icon a game's window carries, read from the Windows icon files the player embeds: a
+/// hand-made icon, the player's own, and one for every story in the corpus when it is there.
 /// </summary>
 public class WindowIconTests
 {
@@ -56,14 +56,47 @@ public class WindowIconTests
     }
 
     [Fact]
-    public void EveryIconKeptWithTheStoriesIsRead()
+    public void EveryIconThePlayerCarriesIsRead()
     {
-        foreach (var path in Corpus.IconFiles())
+        var icons = Directory.GetFiles(IconFolder(), "*.ico");
+
+        Assert.Equal(13, icons.Length);
+        foreach (var path in icons)
         {
             var icon = WindowIcon.Read(File.ReadAllBytes(path));
 
             Assert.True(icon is { Width: >= 16, Height: >= 16 }, $"{path} was not read.");
             Assert.Contains(icon.Argb, pixel => pixel >> 24 != 0);
         }
+    }
+
+    [Fact]
+    public void EveryStoryHasAnIconByTheFirstPartOfItsId()
+    {
+        var registry = new Gue.Core.Hosting.EngineRegistry().Add(new ZMachineEngineProvider());
+        var missing = Corpus.StoryFiles()
+            .Select(f => Path.GetDirectoryName(f)!)
+            .Distinct()
+            .SelectMany(folder => registry.DetectInDirectory(folder, maxDepth: 0)?.Games ?? [])
+            .Select(g => g.GameId.Split('-')[0])
+            .Where(name => !File.Exists(Path.Combine(IconFolder(), name + ".ico")))
+            .ToList();
+
+        Assert.Empty(missing);
+    }
+
+    // the player's icons, in the source above the test binaries
+    private static string IconFolder()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "src", "Gue.Player", "Icons");
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new DirectoryNotFoundException("src/Gue.Player/Icons is not above the test binaries.");
     }
 }
