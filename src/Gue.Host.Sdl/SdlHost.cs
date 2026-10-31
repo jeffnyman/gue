@@ -12,6 +12,9 @@ public sealed class SdlHostOptions
 {
     public string Title { get; init; } = "GUE";
 
+    /// <summary>The picture in the window's title bar and the taskbar, or null for the system's own.</summary>
+    public WindowIcon? Icon { get; init; }
+
     /// <summary>Integer scale factor for the window's initial size; the window can be resized afterwards.</summary>
     public int Scale { get; init; } = 3;
 
@@ -59,6 +62,11 @@ public sealed class SdlHost : IHost, IDisposable
             "SDL_Init");
 
         _graphics = new SdlGraphicsDriver(options.Title, options.Scale, options.Fullscreen, options.AspectRatioCorrection);
+        if (options.Icon is { } icon)
+        {
+            _graphics.SetIcon(icon);
+        }
+
         _audio = new SdlAudioDriver(options.SampleRate) { Volume = AudioVolume.Clamp(options.Volume) };
         _input = new SdlInputDriver(_graphics, _audio);
     }

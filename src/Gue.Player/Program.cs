@@ -134,6 +134,7 @@ internal static class Program
         using var host = new SdlHost(new SdlHostOptions
         {
             Title = $"GUE - {detected.Title}",
+            Icon = FindIcon(options.GamePath!),
             Scale = options.Scale ?? (detected is ZMachineDetectedGame ? 1 : 3),
             Log = log,
             Saves = new FileSaveStore(saveDirectory),
@@ -156,6 +157,41 @@ internal static class Program
         return [.. registry.DetectAt(Path.GetDirectoryName(Path.GetFullPath(path))!)
             .Select(f => (f.Container, Games: (IReadOnlyList<DetectedGame>)[.. f.Games.Where(g => g is ZMachineDetectedGame z && z.StoryFile.Equals(name, StringComparison.OrdinalIgnoreCase))]))
             .Where(f => f.Games.Count > 0)];
+    }
+
+    /// <summary>
+    /// The game's icon, if the player has put one with it: a disc image's icon of the same name
+    /// beside it, or for a folder or a story file, an icon in that folder.
+    /// </summary>
+    private static WindowIcon? FindIcon(string path)
+    {
+        IEnumerable<string> candidates;
+        if (File.Exists(path) && path.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
+        {
+            candidates = [Path.ChangeExtension(path, ".ico")];
+        }
+        else
+        {
+            var folder = File.Exists(path) ? Path.GetDirectoryName(Path.GetFullPath(path))! : path;
+            candidates = Directory.EnumerateFiles(folder, "*.ico").Order(StringComparer.OrdinalIgnoreCase);
+        }
+
+        foreach (var candidate in candidates)
+        {
+            try
+            {
+                if (File.Exists(candidate) && WindowIcon.Read(File.ReadAllBytes(candidate)) is { } icon)
+                {
+                    return icon;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // an icon that cannot be read is only a missing picture
+            }
+        }
+
+        return null;
     }
 
     private static Engine Create(EngineRegistry registry, IHost host, IGameContainer container, DetectedGame detected, Options options, ILog log, Mt32RomSet? mt32Roms)

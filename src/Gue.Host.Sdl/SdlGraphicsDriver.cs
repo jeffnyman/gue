@@ -221,6 +221,40 @@ internal sealed unsafe class SdlGraphicsDriver : ITrueColorGraphicsDriver, IDisp
         SDL_SetWindowTitle(_window, title);
     }
 
+    /// <summary>
+    /// Puts the game's picture in the title bar and the taskbar. SDL keeps a copy, so the surface
+    /// is freed at once; a failure leaves the system's own icon, which is no reason to stop.
+    /// </summary>
+    public void SetIcon(WindowIcon icon)
+    {
+        var surface = SDL_CreateSurface(icon.Width, icon.Height, SDL_PixelFormat.SDL_PIXELFORMAT_ARGB8888);
+        if (surface is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!SDL_LockSurface(surface))
+            {
+                return;
+            }
+
+            byte* dest = (byte*)surface->pixels;
+            for (int y = 0; y < icon.Height; y++)
+            {
+                icon.Argb.AsSpan(y * icon.Width, icon.Width).CopyTo(new Span<uint>(dest + y * surface->pitch, icon.Width));
+            }
+
+            SDL_UnlockSurface(surface);
+            SDL_SetWindowIcon(_window, surface);
+        }
+        finally
+        {
+            SDL_DestroySurface(surface);
+        }
+    }
+
     /// <summary>Shows a short status, such as the volume, after the title in the window's title bar.</summary>
     public void ShowStatus(string status) => SetTitle($"{_title}  ({status})");
 

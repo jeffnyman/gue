@@ -35,6 +35,12 @@ internal static class Corpus
             ? Directory.EnumerateFiles(root).Where(wanted).Order(StringComparer.Ordinal).ToList()
             : [];
 
+    /// <summary>Every icon kept with the stories, in the folders beside them, sorted, or empty without them.</summary>
+    public static List<string> IconFiles() =>
+        Root.Value is { } root
+            ? Directory.EnumerateFiles(root, "*.ico", SearchOption.AllDirectories).Order(StringComparer.Ordinal).ToList()
+            : [];
+
     private static bool IsStoryFile(string file) =>
         Path.GetExtension(file) is ['.', 'z', >= '1' and <= '8'];
 
