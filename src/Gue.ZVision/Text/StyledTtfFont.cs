@@ -215,7 +215,8 @@ public sealed class FontCache(ZVisionEngine engine)
     {
         if (!_files.TryGetValue(name, out var data))
         {
-            using var stream = engine.Files.OpenFile(name);
+            // ScummVM looks for the fonts quietly; most are not among the game's files
+            using var stream = engine.Files.Exists(name) ? engine.Files.OpenFile(name) : null;
             if (stream is not null)
             {
                 data = new byte[stream.Length];

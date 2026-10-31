@@ -1,0 +1,398 @@
+using Gue.Core.Hosting;
+using Gue.Core.Input;
+using Gue.ZVision.Detection;
+using Gue.ZVision.Graphics;
+using Gue.ZVision.Scripting;
+using Gue.ZVision.Scripting.Controls;
+
+namespace Gue.ZVision.Tests;
+
+/// <summary>
+/// Plays the games headless as a player would, from the title screen: walking from place to
+/// place by clicking the exits the scripts give, turning with the arrow keys until each is in
+/// view, picking things up, using the menus, saving and restoring. A regression test for the
+/// whole engine. Skipped without the game data.
+/// </summary>
+public class WalkthroughTests
+{
+    /// <summary>A game played through the host's input a tick at a time.</summary>
+    private sealed class Walker
+    {
+        private const int TickLimit = 60 * 30;
+
+        public Walker(string path, string gameId)
+        {
+            var (container, game) = new EngineRegistry().Add(new ZVisionEngineProvider()).DetectAt(path)
+                .SelectMany(f => f.Games.Select(g => (f.Container, Game: (ZVisionDetectedGame)g)))
+                .Single(f => f.Game.GameId == gameId);
+            Host = new HeadlessHost(Log);
+            Engine = new ZVisionEngine(Host, container, game)
+            {
+                LocationTrace = location => Route.Add(location.ToString()),
+            };
+            Engine.Initialize();
+        }
+
+        public HeadlessHost Host { get; }
+
+        public ScriptTests.ListLog Log { get; } = new();
+
+        public ZVisionEngine Engine { get; }
+
+        public ScriptManager Scripts => Engine.ScriptManager;
+
+        /// <summary>Every location reached, in order.</summary>
+        public List<string> Route { get; } = [];
+
+        public string Location => Scripts.CurrentLocation.ToString();
+
+        public int Ticks { get; private set; }
+
+        public void Play(int ticks)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                Assert.True(Engine.Tick(TimeSpan.FromMilliseconds(1000.0 / 60)).Continue, $"The game stopped at {Location}.");
+                Ticks++;
+            }
+        }
+
+        /// <summary>Plays, skipping videos with Space, until the condition holds.</summary>
+        public void PlayUntil(Func<bool> condition, string what)
+        {
+            for (int i = 0; i < TickLimit && !condition(); i++)
+            {
+                if (Engine.VideoIsPlaying && i % 10 == 0)
+                {
+                    Key(Gue.Core.Input.Key.Space);
+                }
+
+                Play(1);
+            }
+
+            Assert.True(condition(), $"{what} did not happen; at {Location}.");
+        }
+
+        /// <summary>The exit to the location clicked, and the move to it waited for.</summary>
+        public void Go(string target)
+        {
+            var toggle = ExitTo(target);
+            Use(toggle.Key);
+            PlayUntil(() => Location == target, $"Going from {Location} to {target}");
+            Play(10);
+        }
+
+        /// <summary>
+        /// A push toggle clicked: the view turned with the arrow keys until its hotspot is in
+        /// view, the mouse moved onto it (where the cursor shows it can be clicked), and the
+        /// button pressed and let go.
+        /// </summary>
+        public void Use(uint control)
+        {
+            var toggle = Assert.IsType<PushToggleControl>(Scripts.GetControl(control));
+            var hotspot = toggle.Hotspots[0];
+            var point = PointOn(hotspot);
+            if (point is null)
+            {
+                point = Turn(hotspot);
+            }
+
+            Mouse(InputEvent.MouseMove(point.Value.X, point.Value.Y));
+            Assert.NotEqual(CursorIndex.Idle, Engine.CursorManager.CurrentCursorId);
+            Mouse(InputEvent.MouseDown(MouseButton.Left, point.Value.X, point.Value.Y));
+            Mouse(InputEvent.MouseUp(MouseButton.Left, point.Value.X, point.Value.Y));
+            Play(5);
+        }
+
+        public void Key(Key key, KeyModifiers modifiers = KeyModifiers.None, char ascii = default)
+        {
+            Host.Input.Push(InputEvent.KeyDown(key, modifiers, ascii));
+            Host.Input.Push(InputEvent.KeyUp(key, modifiers, ascii));
+            Play(2);
+        }
+
+        public void Type(string text)
+        {
+            foreach (char c in text)
+            {
+                Key(c == ' ' ? Gue.Core.Input.Key.Space : Gue.Core.Input.Key.A + (char.ToUpperInvariant(c) - 'A'), ascii: c);
+            }
+        }
+
+        public void Mouse(InputEvent e)
+        {
+            Host.Input.Push(e);
+            Play(1);
+        }
+
+        /// <summary>Clicks a point of the screen, the mouse moved there first.</summary>
+        public void Click(int x, int y)
+        {
+            Mouse(InputEvent.MouseMove(x, y));
+            Mouse(InputEvent.MouseDown(MouseButton.Left, x, y));
+            Mouse(InputEvent.MouseUp(MouseButton.Left, x, y));
+            Play(5);
+        }
+
+        /// <summary>The push toggle whose puzzle goes to the location, with the puzzle's other criteria met now.</summary>
+        private PushToggleControl ExitTo(string target)
+        {
+            foreach (var puzzle in Scripts.AllPuzzles)
+            {
+                if (!puzzle.ResultActions.OfType<ActionChangeLocation>().Any(a => a.Location.Is(target)))
+                {
+                    continue;
+                }
+
+                foreach (var criteria in puzzle.CriteriaList)
+                {
+                    var toggles = criteria.Select(e => Scripts.GetControl(e.Key)).OfType<PushToggleControl>().ToList();
+                    if (toggles.Count == 1 && criteria.Where(e => e.Key != toggles[0].Key).All(Holds) && (Scripts.GetStateFlag(toggles[0].Key) & PuzzleFlags.Disabled) == 0)
+                    {
+                        return toggles[0];
+                    }
+                }
+            }
+
+            var candidates = Scripts.AllPuzzles.Where(p => p.ResultActions.OfType<ActionChangeLocation>().Any(a => a.Location.Is(target)))
+                .SelectMany(p => p.CriteriaList.SelectMany(c => c))
+                .Select(e => $"[{e.Key}]={Scripts.GetStateValue(e.Key)} flags {Scripts.GetStateFlag(e.Key)} {Scripts.GetControl(e.Key)?.GetType().Name} {e.Operator} {e.Argument}");
+            throw new Xunit.Sdk.XunitException($"No exit from {Location} to {target}: {string.Join("; ", candidates)}");
+        }
+
+        private bool Holds(CriteriaEntry e)
+        {
+            int value = Scripts.GetStateValue(e.Key);
+            int argument = e.ArgumentIsAKey ? Scripts.GetStateValue(e.Argument) : (int)e.Argument;
+            return e.Operator switch
+            {
+                CriteriaOperator.EqualTo => value == argument,
+                CriteriaOperator.NotEqualTo => value != argument,
+                CriteriaOperator.GreaterThan => value > argument,
+                CriteriaOperator.LessThan => value < argument,
+                _ => false,
+            };
+        }
+
+        /// <summary>A point of the working window, away from the edges that turn the view, that shows the hotspot; the one nearest its middle.</summary>
+        private (int X, int Y)? PointOn(ZRect hotspot)
+        {
+            var area = Engine.RenderManager.WorkingArea;
+            var state = Engine.RenderManager.RenderTable.State;
+            int marginX = state == RenderState.Panorama ? 64 : 2, marginY = state == RenderState.Tilt ? 64 : 2;
+            (int X, int Y)? best = null;
+            long bestDistance = long.MaxValue;
+            int cx = (hotspot.Left + hotspot.Right) / 2, cy = (hotspot.Top + hotspot.Bottom) / 2;
+            for (int y = area.Top + marginY; y < area.Bottom - marginY; y += 4)
+            {
+                for (int x = area.Left + marginX; x < area.Right - marginX; x += 4)
+                {
+                    var (ix, iy) = Engine.RenderManager.ScreenSpaceToImageSpace(x, y);
+                    if (hotspot.Contains(ix, iy))
+                    {
+                        long distance = (long)(ix - cx) * (ix - cx) + (long)(iy - cy) * (iy - cy);
+                        if (distance < bestDistance)
+                        {
+                            (best, bestDistance) = ((x, y), distance);
+                        }
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Holds an arrow key until the hotspot is in view: right in a panorama, up or down in a tilt.</summary>
+        private (int X, int Y) Turn(ZRect hotspot)
+        {
+            var state = Engine.RenderManager.RenderTable.State;
+            Assert.True(state is RenderState.Panorama or RenderState.Tilt, $"The hotspot {hotspot} is not in view at {Location}, and the view does not turn.");
+            Key key = Gue.Core.Input.Key.Right;
+            if (state == RenderState.Tilt)
+            {
+                var area = Engine.RenderManager.WorkingArea;
+                int middle = Engine.RenderManager.ScreenSpaceToImageSpace((area.Left + area.Right) / 2, (area.Top + area.Bottom) / 2).Y;
+                key = (hotspot.Top + hotspot.Bottom) / 2 > middle ? Gue.Core.Input.Key.Down : Gue.Core.Input.Key.Up;
+            }
+
+            Host.Input.Push(InputEvent.KeyDown(key));
+            (int X, int Y)? point = null;
+            for (int i = 0; i < TickLimit && point is null; i++)
+            {
+                Play(1);
+                point = PointOn(hotspot);
+            }
+
+            Host.Input.Push(InputEvent.KeyUp(key));
+            Play(2);
+            point = PointOn(hotspot);
+            Assert.True(point is not null, $"The hotspot {hotspot} did not come into view at {Location}.");
+            return point.Value;
+        }
+    }
+
+    /// <summary>Saves on the game's save screen in the first empty slot, and waits to be back.</summary>
+    private static void Save(Walker walker, string name)
+    {
+        string from = walker.Location;
+        var slot = walker.Scripts.ActiveControls.OfType<InputControl>().First(i => i.Text.Length == 0);
+        var rect = slot.TextRectangle;
+        var area = walker.Engine.RenderManager.WorkingArea;
+        walker.Click(area.Left + rect.Left + 4, area.Top + rect.Top + 4);
+        walker.Type(name);
+        walker.Key(Key.Return);
+        Assert.Equal(walker.Engine.StringManager.GetTextLine(Text.StringManager.Saved), walker.Engine.SubtitleManager.ShownText);
+        walker.PlayUntil(() => !walker.Location.StartsWith("gj", StringComparison.Ordinal), $"Leaving the save screen {from}");
+        walker.Play(10);
+    }
+
+    /// <summary>Ctrl+R, then the save of that name clicked on the restore screen.</summary>
+    private static void Restore(Walker walker, string name)
+    {
+        walker.Key(Key.R, KeyModifiers.Ctrl);
+        walker.PlayUntil(() => walker.Scripts.ActiveControls.OfType<SaveControl>().Any(), "The restore screen");
+        walker.Play(5);
+        var slot = Assert.Single(walker.Scripts.ActiveControls.OfType<InputControl>(), i => i.Text == name);
+        var rect = slot.TextRectangle;
+        var area = walker.Engine.RenderManager.WorkingArea;
+        walker.Click(area.Left + rect.Left + 4, area.Top + rect.Top + 4);
+        walker.PlayUntil(() => !walker.Location.StartsWith("gj", StringComparison.Ordinal), "Restoring");
+        walker.Play(20);
+    }
+
+    [Fact]
+    public void NemesisRoundTheTempleAndItsCorridors()
+    {
+        if (GameLibrary.Path("zork-nemesis") is not { } path)
+        {
+            return;
+        }
+
+        // the title video, then New Game, its video skipped: the Temple of Agrippa
+        var walker = new Walker(path, "znemesis");
+        walker.PlayUntil(() => walker.Scripts.GetControl(23167) is not null && !walker.Engine.VideoIsPlaying, "The title screen");
+        walker.Play(10);
+        walker.Use(23167);
+        walker.PlayUntil(() => walker.Location == "ta30", "New Game");
+        walker.Play(10);
+
+        // the altar close up: clicked, it plays its animation and sound and is done with, and back
+        walker.Go("ta3e");
+        walker.Use(375);
+        walker.PlayUntil(() => (walker.Scripts.GetStateFlag(375) & PuzzleFlags.Disabled) != 0, "The altar's puzzle");
+        walker.Play(60 * 8);
+        walker.Go("ta30");
+
+        // round the temple and along the corridors
+        foreach (string place in new[] { "ta20", "ta70", "tc10", "tc20", "tc30", "tb10" })
+        {
+            walker.Go(place);
+        }
+
+        // saved from the menu bar's Save button
+        walker.Mouse(InputEvent.MouseMove(320, 1));
+        walker.Play(40);
+        Assert.Equal(2, walker.Scripts.GetStateValue(StateKey.MenuState));
+        walker.Click(64 + 60, 16);
+        walker.PlayUntil(() => walker.Scripts.ActiveControls.OfType<SaveControl>().Any(), "The save screen");
+        walker.Play(5);
+        Save(walker, "Corridor");
+        Assert.Equal("tb10", walker.Location);
+
+        // the mural room: clicked, it plays a video and opens the way on
+        walker.Go("tb2f");
+        walker.Use(443);
+        walker.PlayUntil(() => walker.Engine.VideosPlayed.Contains("tb2fa11c.avi") && !walker.Engine.VideoIsPlaying, "The mural's video");
+        Assert.Equal(1, walker.Scripts.GetStateValue(444));
+        walker.Play(10);
+        foreach (string place in new[] { "tb2g", "tb2h", "tb2g", "tb2f" })
+        {
+            walker.Go(place);
+        }
+
+        // restored: back in the corridor, before the video
+        Restore(walker, "Corridor");
+        Assert.Equal("tb10", walker.Location);
+        Assert.Equal(0, walker.Scripts.GetStateValue(444));
+
+        // on to the sun room and its tilting view
+        foreach (string place in new[] { "tc30", "tc40", "tc50", "te10", "te70", "te20", "te2f" })
+        {
+            walker.Go(place);
+        }
+
+        Assert.Equal(RenderState.Tilt, walker.Engine.RenderManager.RenderTable.State);
+        walker.Go("te20");
+        Assert.DoesNotContain(walker.Log.Lines, l => l.StartsWith("Warning", StringComparison.Ordinal) || l.StartsWith("Error", StringComparison.Ordinal));
+        Assert.Equal(
+            ["gary", "gjg0", "ta30", "ta3e", "ta30", "ta20", "ta70", "tc10", "tc20", "tc30", "tb10"],
+            walker.Route.Take(11));
+        Assert.Equal(["tc30", "tc40", "tc50", "te10", "te70", "te20", "te2f", "te20"], walker.Route.TakeLast(8));
+    }
+
+    [Fact]
+    public void GrandInquisitorRoundPortFoozle()
+    {
+        if (GameLibrary.Path("ZGI_DVD.iso") is not { } path)
+        {
+            return;
+        }
+
+        // the logo, then New Game: the opening video, skipped, and Port Foozle
+        var walker = new Walker(path, "zgi");
+        walker.PlayUntil(() => walker.Scripts.GetControl(5815) is not null && !walker.Engine.VideoIsPlaying, "The title screen");
+        walker.Play(10);
+        walker.Use(5815);
+        walker.PlayUntil(() => walker.Location == "ps10", "New Game");
+        walker.Play(10);
+
+        // to the shore and the speaker on the pole: a button changes the picture and plays a sound
+        walker.Go("pe10");
+        walker.Go("pe2j");
+        walker.Use(19627);
+        Assert.Contains(walker.Engine.RenderManager.PartialImages, p => p.FileName == "pe2jv221.tga");
+        walker.Play(30);
+        walker.Go("pe10");
+
+        // the inventory bar slides out from the left, and back
+        walker.Mouse(InputEvent.MouseMove(5, 5));
+        walker.Play(40);
+        Assert.True(walker.Engine.Menu.InMenu);
+        walker.Mouse(InputEvent.MouseMove(320, 240));
+        walker.Play(30);
+        Assert.False(walker.Engine.Menu.InMenu);
+
+        // saved with Ctrl+S
+        walker.Key(Key.S, KeyModifiers.Ctrl);
+        walker.PlayUntil(() => walker.Scripts.ActiveControls.OfType<SaveControl>().Any(), "The save screen");
+        walker.Play(5);
+        Save(walker, "Shore");
+        Assert.Equal("pe10", walker.Location);
+
+        // the store's door: knocked on, the knock's sound plays out and the door is answered
+        walker.Go("pe1e");
+        walker.Use(10441);
+        walker.PlayUntil(() => walker.Location == "pe1h", "The door being answered");
+        walker.PlayUntil(() => walker.Location == "pe1e", "Back at the door");
+        walker.Go("pe10");
+
+        // along the shore to the crane, somewhere new since the save, and across the square to the steps
+        walker.Go("pe20");
+        uint beenThere = Assert.Single(walker.Scripts.NodePuzzles, p => p.CriteriaList.Count == 0 && p.ResultActions.Count == 0).Key;
+        Assert.Equal(1, walker.Scripts.GetStateValue(beenThere));
+        foreach (string place in new[] { "pe10", "ps10", "ps20", "pc10" })
+        {
+            walker.Go(place);
+        }
+
+        // restored: back on the shore, never having been along it
+        Restore(walker, "Shore");
+        Assert.Equal("pe10", walker.Location);
+        Assert.Equal(0, walker.Scripts.GetStateValue(beenThere));
+        walker.Go("ps10");
+        Assert.DoesNotContain(walker.Log.Lines, l => l.StartsWith("Warning", StringComparison.Ordinal) || l.StartsWith("Error", StringComparison.Ordinal));
+
+        Assert.Equal(["gary", "ps10", "pe10", "pe2j", "pe10"], walker.Route.Take(5));
+        Assert.Equal(["pe1e", "pe1h", "pe1e", "pe10", "pe20", "pe10", "ps10", "ps20", "pc10"], walker.Route.SkipWhile(l => l != "pe1e").Take(9));
+    }
+}

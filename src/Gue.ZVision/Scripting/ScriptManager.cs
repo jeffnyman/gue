@@ -60,6 +60,12 @@ public sealed partial class ScriptManager(ZVisionEngine engine)
 
     public bool ChangingLocation => !_currentLocation.SamePlace(_nextLocation);
 
+    /// <summary>The puzzles of the node and view, the room, the world and the universe, for tests.</summary>
+    internal IEnumerable<Puzzle> AllPuzzles => _nodeView.Puzzles.Concat(_room.Puzzles).Concat(_world.Puzzles).Concat(_universe.Puzzles);
+
+    /// <summary>The node and view's puzzles alone, for tests.</summary>
+    internal IReadOnlyList<Puzzle> NodePuzzles => _nodeView.Puzzles;
+
     /// <summary>initialize: the universe's script, and a move to the starting location.</summary>
     public void Initialize(bool restarted = false)
     {

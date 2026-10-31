@@ -179,7 +179,7 @@ public sealed class SaveManager(ZVisionEngine engine)
         if (saveFile is null)
         {
             string fileName = engine.GameId == ZVisionGameId.GrandInquisitor ? $"inqsav{slot}.sav" : $"nemsav{slot}.sav";
-            if (engine.Files.OpenFile(fileName) is { } original)
+            if (engine.Files.Exists(fileName) && engine.Files.OpenFile(fileName) is { } original)
             {
                 // read into memory, as the header reader seeks
                 var memory = new MemoryStream();
