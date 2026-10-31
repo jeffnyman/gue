@@ -4,6 +4,7 @@ using Gue.ZVision.Detection;
 using Gue.ZVision.Graphics;
 using Gue.ZVision.Scripting;
 using Gue.ZVision.Scripting.Controls;
+using Gue.ZVision.Scripting.Effects;
 
 namespace Gue.ZVision.Tests;
 
@@ -73,14 +74,22 @@ public class WalkthroughTests
             Assert.True(condition(), $"{what} did not happen; at {Location}.");
         }
 
-        /// <summary>The exit to the location clicked, and the move to it waited for.</summary>
-        public void Go(string target)
+        /// <summary>
+        /// The exit to the location clicked, and the move to it waited for; to
+        /// <paramref name="arrival"/> when the location sends the player straight on.
+        /// </summary>
+        public void Go(string target, string? arrival = null)
         {
             var toggle = ExitTo(target);
             Use(toggle.Key);
-            PlayUntil(() => Location == target, $"Going from {Location} to {target}");
+            arrival ??= target;
+            PlayUntil(() => Location == arrival, $"Going from {Location} to {arrival}");
             Play(10);
         }
+
+        /// <summary>Plays until the scripts enable the control.</summary>
+        public void WaitForEnabled(uint control)
+            => PlayUntil(() => Scripts.GetControl(control) is not null && (Scripts.GetStateFlag(control) & PuzzleFlags.Disabled) == 0, $"Control {control} enabled at {Location}");
 
         /// <summary>
         /// A push toggle clicked: the view turned with the arrow keys until its hotspot is in
@@ -190,7 +199,8 @@ public class WalkthroughTests
             var candidates = Scripts.AllPuzzles.Where(p => p.ResultActions.OfType<ActionChangeLocation>().Any(a => a.Location.Is(target)))
                 .SelectMany(p => p.CriteriaList.SelectMany(c => c))
                 .Select(e => $"[{e.Key}]={Scripts.GetStateValue(e.Key)} flags {Scripts.GetStateFlag(e.Key)} {Scripts.GetControl(e.Key)?.GetType().Name} {e.Operator} {e.Argument}");
-            throw new Xunit.Sdk.XunitException($"No exit from {Location} to {target}: {string.Join("; ", candidates)}");
+            var exits = Scripts.AllPuzzles.SelectMany(p => p.ResultActions.OfType<ActionChangeLocation>()).Select(a => a.Location.ToString()).Distinct();
+            throw new Xunit.Sdk.XunitException($"No exit from {Location} to {target}: {string.Join("; ", candidates)}; the exits: {string.Join(", ", exits)}");
         }
 
         private bool Holds(CriteriaEntry e)
@@ -371,8 +381,22 @@ public class WalkthroughTests
         walker.Play(10);
         Assert.Equal(1, walker.Scripts.GetStateValue(629));
 
-        // and on to the monastery, as far as its first closed way
-        foreach (string place in new[] { "te40", "tm30", "tm4a", "tm30" })
+        // on to the monastery's map table, whose four maps are turned so that the way through
+        // them opens: the first map to its first position, the second and third to their
+        // second, the fourth to its first, each turn an animation
+        foreach (string place in new[] { "te40", "tm30", "tm4a" })
+        {
+            walker.Go(place);
+        }
+
+        foreach (var (turn, next) in new (uint, uint)[] { (1415, 1432), (1432, 1447), (1447, 1458), (1458, 1473) })
+        {
+            walker.WaitForEnabled(turn);
+            walker.Use(turn);
+            walker.WaitForEnabled(next);
+        }
+
+        foreach (string place in new[] { "tm50", "tm70" })
         {
             walker.Go(place);
         }
@@ -380,7 +404,7 @@ public class WalkthroughTests
         Assert.Equal(
             ["gary", "gjg0", "ta30", "ta3e", "ta30", "ta20", "ta70", "tc10", "tc20", "tc30", "tb10"],
             walker.Route.Take(11));
-        Assert.Equal(["tc30", "tc40", "tc50", "te10", "te70", "te20", "te2f", "te20", "te2e", "te30", "te40", "tm30", "tm4a", "tm30"], walker.Route.TakeLast(14));
+        Assert.Equal(["tc30", "tc40", "tc50", "te10", "te70", "te20", "te2f", "te20", "te2e", "te30", "te40", "tm30", "tm4a", "tm50", "tm70"], walker.Route.TakeLast(15));
     }
 
     [Fact]
@@ -475,10 +499,46 @@ public class WalkthroughTests
         Assert.Equal(4, walker.Scripts.GetStateValue(StateKey.InventoryItem));
         walker.Go("pe20");
         walker.Go("pe10");
+
+        // the noose off the gallows past the square's gate
+        walker.Go("ps10");
+        walker.Go("ps2e", "px10");
+        walker.Go("px1h");
+        walker.WaitForEnabled(10973);
+        walker.Use(10973);
+        walker.Play(10);
+        Assert.Equal(83, walker.Scripts.GetStateValue(StateKey.InventoryItem));
+
+        // back to the steps by the sign, where the noose is tied and climbed down, with the
+        // lantern: a video, and underground
+        walker.Go("px10");
+        walker.Go("px1e", "ps10");
+        foreach (string place in new[] { "ps20", "pc10", "pc1e" })
+        {
+            walker.Go(place);
+        }
+
+        walker.Use(10314);
+        Assert.Equal(1, walker.Scripts.GetStateValue(10304));
+        walker.WaitForEnabled(10313);
+        walker.Use(10313);
+        walker.PlayUntil(() => walker.Location == "uw10", "Climbing down");
+        Assert.Contains("pc1ea041.avi", walker.Engine.VideosPlayed);
+
+        // the lantern taken was the crate's, not the one that lights the way (that one is on
+        // Antharia Jack's table), so in the dark the grue comes, and the death screen types out
+        // how it happened
+        walker.PlayUntil(() => walker.Location == "gjde", "The grue");
+        walker.PlayUntil(() => walker.Scripts.SideEffects.OfType<TtyTextEffect>().Any(), "The death screen's text");
+        var tty = walker.Scripts.SideEffects.OfType<TtyTextEffect>().First();
+        walker.PlayUntil(() => tty.Position > 20, "Typing");
+
         Assert.DoesNotContain(walker.Log.Lines, l => l.StartsWith("Warning", StringComparison.Ordinal) || l.StartsWith("Error", StringComparison.Ordinal));
 
         Assert.Equal(["gary", "ps10", "pe10", "pe2j", "pe10"], walker.Route.Take(5));
         Assert.Equal(["pe1e", "pe1h", "pe1e", "pe10", "pe20", "pe10", "ps10", "ps20", "pc10"], walker.Route.SkipWhile(l => l != "pe1e").Take(9));
-        Assert.Equal(["pe10", "pe2h", "pe10", "pe20", "pe2e", "pe2f", "pe20", "pe10"], walker.Route.TakeLast(8));
+        Assert.Equal(
+            ["pe10", "pe2h", "pe10", "pe20", "pe2e", "pe2f", "pe20", "pe10", "ps10", "ps2e", "px10", "px1h", "px10", "px1e", "ps10", "ps20", "pc10", "pc1e", "gjbu", "pc1e", "uw10", "uw1z", "gjde"],
+            walker.Route.SkipWhile(l => l != "pe2h").Prepend("pe10"));
     }
 }

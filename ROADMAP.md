@@ -494,22 +494,29 @@ its data is already on disk.
   to the next place (with the puzzle's other criteria met), holds an arrow key until the
   hotspot is in view, picks a point of it no other enabled hotspot covers, checks the cursor
   shows it can be clicked, and clicks. Levers are dragged a step at a time towards the frame
-  wanted. Videos are skipped with Space. Each run is about 5 s.
+  wanted. Videos are skipped with Space.
 - Nemesis: New Game; the altar's animation and sound at ta3e; round the temple and along the
   corridors to tb10; saved from the menu bar's Save button; the mural at tb2f clicked and its
   video played; on through tb2g and tb2h; restored to tb10 with the mural's puzzle undone; on to
   the sun room and its tilting view at te2f; the door's knocker at te2e lifted to its top and
-  let go, which opens the door in a video onto te30; on into the monastery to tm4a.
+  let go, which opens the door in a video onto te30; on into the monastery; the map table at
+  tm4a solved (four maps turned in order, each an animation, which opens the way); on to tm70.
 - Grand Inquisitor: New Game; the speaker at pe2j (which turns it up); the inventory bar slid
   out and back; saved with Ctrl+S; the knock at pe1e, whose sound plays out before the door is
   answered; along the shore and across the square; restored to the shore, with pe20's "been
   there" undone; at the fish stall (pe2h), waiting for the radio and taking the rings while it
   plays; the rings hung on the crane's hook at pe2e and the crane worked, which brings up the
-  crate in a video; the lantern taken from it at pe2f; back up the shore.
+  crate in a video; the lantern taken from it at pe2f; back up the shore; through the
+  square's gate (ps2e, which sends the player on to px10) to the gallows at px1h, where the
+  noose is taken; back by px1e's walking video; the noose tied at pc1e and climbed down, by
+  way of gjbu, in the video for a player without the magic lantern (that one is on Antharia
+  Jack's table at pp1f, once Jack is arrested); in the dark at uw10 the grue comes, and the
+  death screen types out how it happened.
 - Both runs must log no warnings. That found one thing: looking for the original games' saves
   for every empty slot, and for the original fonts, warned where ScummVM looks quietly.
-- Where they stop: Nemesis at tm4a, whose way on (to tm50) a puzzle opens; Grand Inquisitor
-  with the lantern, before the way underground.
+- Where they stop: Nemesis at tm70, whose way on (to tp1a) the scripts open later ([1550]);
+  Grand Inquisitor at its death screen, before Antharia Jack's arrest and the magic lantern.
+- Each run is about 6 s.
 
 ## Later
 
