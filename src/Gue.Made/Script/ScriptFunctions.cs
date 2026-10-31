@@ -18,6 +18,9 @@ public sealed class ScriptFunctions
     private readonly MadeEngine _vm;
     private readonly List<(string Name, ExternalFunc Func)> _functions = [];
 
+    // the functions Return to Zork's table has but the game is not known to call
+    private readonly HashSet<int> _unused = [];
+
     // the one channel sounds and voices share
     private readonly AudioChannel _audioStream;
     private bool _soundStarted;
@@ -60,6 +63,9 @@ public sealed class ScriptFunctions
 
     public string GetFuncName(int index) => _functions[index].Name;
 
+    /// <summary>Whether the function is one ScummVM leaves out, as no MADE game it supports calls it.</summary>
+    internal bool IsUnused(int index) => _unused.Contains(index);
+
     public ValueTask<short> Call(int index, ScriptArgs argv)
     {
         if (index >= _functions.Count)
@@ -78,6 +84,11 @@ public sealed class ScriptFunctions
     {
         void Sync(string name, Func<ScriptArgs, short> func) => _functions.Add((name, argv => new ValueTask<short>(func(argv))));
         void Async(string name, ExternalFunc func) => _functions.Add((name, func));
+        void SyncUnused(string name, short result = 0)
+        {
+            _unused.Add(_functions.Count);
+            Sync(name, _ => (short)(Unused(name) + result));
+        }
 
         // the first 47 are the same in every MADE game
         Sync("sfSystemCall", _ => 0);
@@ -126,7 +137,7 @@ public sealed class ScriptFunctions
         Sync("sfSetFontOutline", a => Done(() => Screen.SetOutlineColor(a[0])));
         Sync("sfLoadMouseCursor", SfLoadMouseCursor);
         Sync("sfSetSpriteGround", a => Done(() => Screen.SetGround(a[0])));
-        Sync("sfLoadResText", _ => Unused("sfLoadResText"));
+        SyncUnused("sfLoadResText");
 
         // Return to Zork and the Richard Scarry discs clip where the version 2 games mask
         Sync("sfSetClipArea", a => Done(() => Screen.SetClipArea((ushort)a[3], (ushort)a[2], (ushort)a[1], (ushort)a[0])));
@@ -140,27 +151,27 @@ public sealed class ScriptFunctions
         Sync("sfStopCd", SfStopCd);
         Sync("sfGetCdStatus", _ => _cdChannel.IsPlaying ? (short)1 : (short)0);
         Sync("sfGetCdTime", SfGetCdTime);
-        Sync("sfPlayCdSegment", _ => Unused("sfPlayCdSegment"));
+        SyncUnused("sfPlayCdSegment");
 
         Sync("sfPrintf", a => Done(() => _vm.Host.Log.Debug("made.printf", _vm.Database.GetObjectString(a[a.Count - 1]) ?? string.Empty)));
-        Sync("sfClearMono", _ => Unused("sfClearMono"));
+        SyncUnused("sfClearMono");
         Sync("sfGetSoundEnergy", _ => SfGetSoundEnergy());
-        Sync("sfClearText", _ => (short)(Unused("sfClearText") + 1));
-        Sync("sfAnimText", _ => Unused("sfAnimText"));
+        SyncUnused("sfClearText", 1);
+        SyncUnused("sfAnimText");
         Sync("sfGetTextWidth", a => a[1] > 0 ? Screen.GetTextWidth(a[0], _vm.Database.GetObjectString(a[1]) ?? string.Empty) : (short)0);
         Async("sfPlayMovie", SfPlayMovie);
         Sync("sfLoadSound", a => _vm.Resources.GetSound(a[0]) is null ? (short)0 : (short)1);
         Sync("sfLoadMusic", a => _music.Load(a[0]) ? (short)1 : (short)0);
         Sync("sfLoadPicture", a => _vm.Resources.GetPicture(a[0]) is null ? (short)0 : (short)1);
-        Sync("sfSetMusicVolume", _ => Unused("sfSetMusicVolume"));
+        SyncUnused("sfSetMusicVolume");
         Sync("sfRestartEvents", _ => 0); // resets the original's event recording, which neither port has
         Sync("sfPlaceSprite", a => (short)Screen.PlaceSprite((ushort)a[3], (ushort)a[2], a[1], a[0]));
         Sync("sfPlaceText", a => (short)Screen.PlaceText((ushort)a[6], (ushort)a[5], a[4], a[3], (ushort)a[2], a[1], a[0]));
         Sync("sfDeleteChannel", a => Done(() => Screen.DeleteChannel((ushort)a[0])));
         Sync("sfGetChannelType", a => Screen.GetChannelType((ushort)a[0]));
         Sync("sfSetChannelState", a => Done(() => Screen.SetChannelState((ushort)a[1], a[0])));
-        Sync("sfSetChannelLocation", _ => Unused("sfSetChannelLocation"));
-        Sync("sfSetChannelContent", _ => Unused("sfSetChannelContent"));
+        SyncUnused("sfSetChannelLocation");
+        SyncUnused("sfSetChannelContent");
         Sync("sfSetExcludeArea", a => Done(() => Screen.SetExcludeArea((ushort)a[3], (ushort)a[2], (ushort)a[1], (ushort)a[0])));
         Sync("sfSetSpriteExclude", a => Done(() => Screen.SetExclude(a[0])));
         Sync("sfGetChannelState", a => Screen.GetChannelState((ushort)a[0]));
@@ -173,7 +184,7 @@ public sealed class ScriptFunctions
         Sync("sfSetSoundRate", a => { _vm.SoundRate = a[0]; return 1; });
         Sync("sfDrawAnimPic", a => (short)Screen.DrawAnimPic((ushort)a[5], a[4], a[3], a[2], a[1], a[0]));
         Sync("sfLoadAnim", a => _vm.Resources.GetAnimation(a[0]) is null ? (short)0 : (short)1);
-        Sync("sfReadText", _ => Unused("sfReadText"));
+        SyncUnused("sfReadText");
         Sync("sfReadMenu", SfReadMenu);
         Sync("sfDrawMenu", SfDrawMenu);
         Sync("sfGetMenuCount", a => (short)(_vm.Resources.GetMenu(a[0])?.Count ?? 0));
@@ -181,7 +192,7 @@ public sealed class ScriptFunctions
         Sync("sfLoadGame", SfLoadGame);
         Sync("sfGetGameDescription", SfGetGameDescription);
         Sync("sfShakeScreen", _ => 0); // not implemented in ScummVM either
-        Sync("sfPlaceMenu", _ => Unused("sfPlaceMenu"));
+        SyncUnused("sfPlaceMenu");
         Sync("sfSetSoundVolume", SfSetSoundVolume);
         Sync("sfGetSynthType", _ => (short)_music.SynthType);
         Sync("sfIsSlowSystem", _ => (short)(_vm.IntroMusicDigital ? 0 : 1)); // picks the intro with or without sound

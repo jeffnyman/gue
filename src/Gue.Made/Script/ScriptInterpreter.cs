@@ -93,6 +93,21 @@ public sealed class ScriptInterpreter
         return retval;
     }
 
+    /// <summary>
+    /// The operands each opcode is followed by, from ScummVM's command table: nothing, a byte
+    /// ('b'), a word ('w'), or a kernel function's number and a byte (for extend). Index 0 is
+    /// unused.
+    /// </summary>
+    internal static readonly string[] OperandSignatures =
+    [
+        "", "w", "w", "w", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "w", "w", "", "", "w", "", "", "", "", "", "", "",
+        "", "b", "", "", "", "", "", "", "", "b", "b", "b", "b", "b", "", "", "", "", "", "", "b", "Eb", "", "", "", "", "", "", "", "",
+    ];
+
+    /// <summary>Whether the interpreter carries the opcode out; the rest no MADE game ScummVM supports uses.</summary>
+    internal static bool Implements(byte opcode)
+        => opcode is >= 1 and <= 32 or >= 38 and <= 44 or 46 or >= 48 and <= 52 or 57 or 58;
+
     private void SetCode(short objectIndex, int offset)
     {
         var obj = _vm.Database.GetObject(objectIndex)

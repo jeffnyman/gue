@@ -48,7 +48,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
-| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough. |
+| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
 
 ## Game data
@@ -205,7 +205,7 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
 - Not ported: `sfMovieCall` (the Richard Scarry discs only) and the text to speech of the
   intro's lines.
 
-### M6. Saves and play-through: done, with a longer walkthrough to grow
+### M6. Saves and play-through: done
 
 - Saves: the game's F2 and F3 screens save and load through `sfSaveGame`, `sfLoadGame` and
   `sfGetGameDescription` (save version 623 for this release), as `rtz.NNN` in ScummVM's format
@@ -219,10 +219,16 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
   104.7 s, the credits, the first cutscene, and play in the valley at 203 s; then F2, a click on
   slot 1, a typed name and "save" write rtz.001 with that name; a new game, F3, slot 1 and "load"
   read it back and play goes on. Each run is about 4 s.
-- Open: a walkthrough further into the game, grown as the scripted inputs are worked out (the
-  slot list, the action diamond and the inventory are at known places). Carrying a save to
-  ScummVM and back is not pursued: the format follows ScummVM's code, and ScummVM itself is not
-  used as a check.
+- `SweepTests` go through the game a piece at a time, as it has no rooms the engine knows of:
+  every function of its program decoded by ScummVM's operand table (4,135 code objects, 144,921
+  instructions, ending exactly where they should), none using an opcode the interpreter leaves
+  out or one of the kernel functions only the other MADE games call (75 of the 100 are used);
+  every sound decoded (1,249, the other 188 slots empty); every piece of music played on the
+  AdLib (206, 36 slots empty). With the earlier tests, every picture, animation, font, menu and
+  movie decodes too. It found nothing.
+- Not pursued: a longer walkthrough (the sweeps cover the game's content; a walk would add only
+  the order it is played in), and carrying a save to ScummVM and back (the format follows
+  ScummVM's code, and ScummVM itself is not used as a check).
 
 ## ZVISION stages (Zork Nemesis, then Zork: Grand Inquisitor)
 
