@@ -1,5 +1,6 @@
 using Gue.Core.Graphics;
 using Gue.ZMachine.Fonts;
+using Gue.ZMachine.Graphics;
 using Gue.ZMachine.Screen;
 
 namespace Gue.ZMachine;
@@ -57,9 +58,18 @@ public sealed class ScreenPainter
         _ => 0xDCDCDC,
     };
 
-    /// <summary>Paints the whole screen, margin and all, into <paramref name="target"/>.</summary>
-    public void Paint(Surface32 target, BufferedScreen screen)
+    /// <summary>
+    /// Paints the whole screen, margin and all, into <paramref name="target"/>; or, while
+    /// <paramref name="title"/> is given, the title picture in its place.
+    /// </summary>
+    public void Paint(Surface32 target, BufferedScreen screen, Pixels? title = null)
     {
+        if (title is not null)
+        {
+            PaintTitle(target, title);
+            return;
+        }
+
         lock (screen.Sync)
         {
             // the whole picture is the color the screen starts in, and only the stretches that
@@ -105,12 +115,7 @@ public sealed class ScreenPainter
     private void PaintCell(Surface32 target, BufferedScreen screen, Cell cell, int row, int column)
     {
         var attributes = cell.Attributes;
-
-        // [zm 16] the character graphics font as the nearest Unicode characters, as far as the
-        // font has them
-        char character = attributes.Font == TextAttributes.CharacterGraphicsFont
-            ? CharacterGraphics.ToUnicode(cell.Character)
-            : cell.Character;
+        char character = cell.Character;
         if (character is '\0' or ' ')
         {
             return;
@@ -118,8 +123,85 @@ public sealed class ScreenPainter
 
         bool reversed = attributes.Style.HasFlag(TextStyle.ReverseVideo);
         uint ink = reversed ? Paper(attributes.Background, screen) : Ink(attributes.Foreground, screen);
+
+        // [zm 16] the character graphics font, drawn from the standard's own eight by eight
+        // shapes, stretched to the cell so that the pieces of Beyond Zork's map and frames meet
+        if (attributes.Font == TextAttributes.CharacterGraphicsFont)
+        {
+            PaintGraphic(target, CharacterGraphics.Bitmap(character), Padding + (column * CellWidth), Padding + (row * CellHeight), ink);
+            return;
+        }
         int face = (attributes.Style.HasFlag(TextStyle.Bold) ? 1 : 0) | (attributes.Style.HasFlag(TextStyle.Italic) ? 2 : 0);
         _faces[face].DrawChar(target, character, Padding + (column * CellWidth), Padding + (row * CellHeight), ink);
+    }
+
+    private void PaintGraphic(Surface32 target, ReadOnlySpan<byte> rows, int left, int top, uint ink)
+    {
+        for (int y = 0; y < CellHeight && top + y < target.Height; y++)
+        {
+            byte bits = rows[y * CharacterGraphics.Height / CellHeight];
+            if (bits == 0)
+            {
+                continue;
+            }
+
+            var row = target.Row(top + y);
+            for (int x = 0; x < CellWidth && left + x < target.Width; x++)
+            {
+                if ((bits & (0x80 >> (x * CharacterGraphics.Width / CellWidth))) != 0)
+                {
+                    row[left + x] = ink;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The title screen, over black, as large as it will go with its own shape kept, in the middle
+    /// of the window, as <c>Board.PaintTitle</c> puts it; smoothed as it is scaled.
+    /// </summary>
+    private static void PaintTitle(Surface32 target, Pixels picture)
+    {
+        Array.Fill(target.Pixels, 0u);
+        if (picture.Width <= 0 || picture.Height <= 0)
+        {
+            return;
+        }
+
+        double scale = Math.Min((double)target.Width / picture.Width, (double)target.Height / picture.Height);
+        int width = (int)(picture.Width * scale), height = (int)(picture.Height * scale);
+        int left = (target.Width - width) / 2, top = (target.Height - height) / 2;
+        Span<(int X, int Y, double Weight)> corners = stackalloc (int, int, double)[4];
+        for (int y = 0; y < height; y++)
+        {
+            var row = target.Row(top + y);
+            double sy = Math.Clamp(((y + 0.5) / scale) - 0.5, 0, picture.Height - 1);
+            int y0 = (int)sy, y1 = Math.Min(y0 + 1, picture.Height - 1);
+            double fy = sy - y0;
+            for (int x = 0; x < width; x++)
+            {
+                double sx = Math.Clamp(((x + 0.5) / scale) - 0.5, 0, picture.Width - 1);
+                int x0 = (int)sx, x1 = Math.Min(x0 + 1, picture.Width - 1);
+                double fx = sx - x0;
+                corners[0] = (x0, y0, (1 - fx) * (1 - fy));
+                corners[1] = (x1, y0, fx * (1 - fy));
+                corners[2] = (x0, y1, (1 - fx) * fy);
+                corners[3] = (x1, y1, fx * fy);
+
+                // each channel weighted by its alpha, over the black behind
+                double r = 0, g = 0, b = 0;
+                foreach (var (px, py, weight) in corners)
+                {
+                    int at = ((py * picture.Width) + px) * 4;
+                    double alpha = picture.Rgba[at + 3] / 255.0 * weight;
+                    r += picture.Rgba[at] * alpha;
+                    g += picture.Rgba[at + 1] * alpha;
+                    b += picture.Rgba[at + 2] * alpha;
+                }
+
+                row[left + x] = Surface32.Pack((byte)Math.Round(r), (byte)Math.Round(g), (byte)Math.Round(b));
+            }
+        }
     }
 
     // [zm 8.7.1] what is behind a cell: reverse video swaps the two colors

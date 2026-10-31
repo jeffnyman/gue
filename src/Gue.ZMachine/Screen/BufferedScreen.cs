@@ -25,6 +25,9 @@ public class BufferedScreen : IScreen
     private readonly Func<ushort> _waitForKey;
     private readonly TextAttributes _blank;
 
+    // the colors the lower window's text was last printed in, which typing is echoed in
+    private TextAttributes _typed;
+
     /// <param name="width">The grid's width in characters.</param>
     /// <param name="height">Its height in characters.</param>
     /// <param name="cursorStartsAtBottom">
@@ -66,6 +69,7 @@ public class BufferedScreen : IScreen
         DefaultBackground = background;
         _blank = new TextAttributes(TextStyle.Roman, foreground, background, TextAttributes.NormalFont);
         Buffer = new ScreenBuffer(width, height, _blank, cursorStartsAtBottom);
+        _typed = _blank;
     }
 
     /// <summary>The grid, to be read under <see cref="Sync"/>.</summary>
@@ -140,6 +144,7 @@ public class BufferedScreen : IScreen
         lock (Sync)
         {
             Buffer.Print(text, attributes);
+            _typed = _blank with { Foreground = attributes.Foreground, Background = attributes.Background };
         }
 
         Prose?.Invoke(text);
@@ -370,7 +375,8 @@ public class BufferedScreen : IScreen
     {
         lock (Sync)
         {
-            Buffer.Print(character.ToString(), _blank);
+            // in the game's colors, as Infocom's interpreters echoed it
+            Buffer.Print(character.ToString(), _typed);
         }
 
         _repaint();

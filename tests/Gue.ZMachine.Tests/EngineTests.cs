@@ -2,6 +2,7 @@ using Gue.Core.Hosting;
 using Gue.Core.Input;
 using Gue.Core.Storage;
 using Gue.ZMachine.Detection;
+using Gue.ZMachine.Screen;
 
 namespace Gue.ZMachine.Tests;
 
@@ -76,7 +77,7 @@ public class EngineTests
 
             // the first tick runs the game until it waits for the player, and no further
             bool waiting = engine.Waiting is InterpreterWait.Line or InterpreterWait.Key or InterpreterWait.Keys;
-            bool shown = textOnly ? engine.Transcript.Length > 0 : engine.ScreenText().Any(row => row.Length > 0);
+            bool shown = textOnly ? engine.Transcript.Length > 0 : engine.IsShowingTitle || engine.ScreenText().Any(row => row.Length > 0);
             if (!result.Continue || !waiting || !shown)
             {
                 problems.Add($"{game.GameId}: {engine.Waiting}, {engine.Failure?.Message ?? "no error"}");
@@ -228,6 +229,121 @@ public class EngineTests
         int presented = host.Graphics.TrueColorPresentCount;
         engine.Tick(TimeSpan.FromSeconds(1.0 / 60));
         Assert.Equal(presented, host.Graphics.TrueColorPresentCount);
+    }
+
+    [Fact]
+    public void BeyondZorksTitleScreenIsShownUntilAKey()
+    {
+        var host = new HeadlessHost();
+        using var engine = Start("beyondzork-r57", host);
+        if (engine is null)
+        {
+            return;
+        }
+
+        // the Blorb's picture 1, 320 by 200, over black as large as the window lets it go:
+        // the full width, with a band above and below
+        engine.Tick(TimeSpan.Zero);
+        Assert.True(engine.IsShowingTitle);
+        var frame = host.Graphics.LastTrueColorFrame!;
+        Assert.Equal(0u, frame[frame.Width / 2, 0]);
+        Assert.NotEqual(0u, frame[frame.Width / 2, frame.Height / 2]);
+        Assert.All(engine.ScreenText(), row => Assert.Empty(row));
+
+        // a script's command waits behind it, the title taken down as a player would
+        engine.Type("begin");
+        engine.Tick(TimeSpan.Zero);
+        Assert.False(engine.IsShowingTitle);
+        Assert.Contains("\"Our doom is sealed.\"", engine.ScreenText());
+    }
+
+    // Beyond Zork begun, through its prologue, title text, character setup and first key
+    private static ZMachineEngine? BeyondZork(HeadlessHost host)
+    {
+        var engine = Start("beyondzork-r57", host);
+        if (engine is not null)
+        {
+            foreach (var command in new[] { "begin", "", "", "", "" })
+            {
+                engine.Type(command);
+            }
+
+            engine.Tick(TimeSpan.Zero);
+        }
+
+        return engine;
+    }
+
+    [Fact]
+    public void BeyondZorkDrawsItsFrameAndMapInCharacterGraphics()
+    {
+        var host = new HeadlessHost();
+        using var engine = BeyondZork(host);
+        if (engine is null)
+        {
+            return;
+        }
+
+        // [zm 16] the box the room is described in and the map beside it are font 3: here the
+        // map's room boxes, Hilltop's filled
+        var screen = engine.Screen!;
+        Assert.Matches(@"^:\s+Hilltop\s+9", engine.ScreenText()[0]);
+        Assert.Equal(TextAttributes.CharacterGraphicsFont, screen[1, 0].Attributes.Font);
+        Assert.Equal("D8A", engine.ScreenText()[4][^3..]);
+        Assert.Equal(TextAttributes.CharacterGraphicsFont, screen[4, 70].Attributes.Font);
+
+        // drawn from the standard's shapes: the filled room is solid in the middle of its cell,
+        // and the frame's top edge a line across the width of its cells
+        var painter = new ScreenPainter();
+        var frame = host.Graphics.LastTrueColorFrame!;
+        int Left(int column) => ScreenPainter.Padding + (column * painter.CellWidth);
+        int Top(int row) => ScreenPainter.Padding + (row * painter.CellHeight);
+        Assert.Equal(0xDCDCDCu, frame[Left(70) + (painter.CellWidth / 2), Top(4) + (painter.CellHeight / 2)]);
+        Assert.Contains(Enumerable.Range(Top(1), painter.CellHeight), y => frame[Left(20), y] == 0xDCDCDCu && frame[Left(20) + painter.CellWidth - 1, y] == 0xDCDCDCu);
+    }
+
+    [Fact]
+    public void AClickOnBeyondZorksMapWalksThere()
+    {
+        var host = new HeadlessHost();
+        using var engine = BeyondZork(host);
+        if (engine is null)
+        {
+            return;
+        }
+
+        // [zm 10.3] the room up and to the left of Hilltop, clicked: the game types the way
+        var painter = new ScreenPainter();
+        int x = ScreenPainter.Padding + (69 * painter.CellWidth) + 2, y = ScreenPainter.Padding + (3 * painter.CellHeight) + 2;
+        host.Input.Push(InputEvent.MouseDown(MouseButton.Left, x, y));
+        host.Input.Push(InputEvent.MouseUp(MouseButton.Left, x, y));
+        engine.Tick(TimeSpan.FromSeconds(1));
+        var rows = engine.ScreenText();
+        Assert.Contains(">NORTHWEST", rows);
+        Assert.Matches(@"^:\s+Edge of Storms\s+9", rows[0]);
+    }
+
+    [Fact]
+    public void TheColorsAGameChoosesArePaintedAndTypingIsEchoedInThem()
+    {
+        var host = new HeadlessHost();
+        using var engine = BeyondZork(host);
+        if (engine is null)
+        {
+            return;
+        }
+
+        // Beyond Zork's second palette is white on blue
+        engine.Type("color");
+        engine.Type("color");
+        engine.Type("inventory");
+        engine.Tick(TimeSpan.Zero);
+        var rows = engine.ScreenText();
+        int typed = rows.ToList().IndexOf(">inventory");
+        Assert.Contains("[Color pallette 2 of 6.]", rows);
+        Assert.Equal(ScreenColor.Blue, engine.Screen![typed, 5].Attributes.Background);
+        var painter = new ScreenPainter();
+        Assert.Equal(0x4169E1u, host.Graphics.LastTrueColorFrame![ScreenPainter.Padding + (5 * painter.CellWidth), ScreenPainter.Padding + (typed * painter.CellHeight) + 1]);
     }
 
     [Fact]

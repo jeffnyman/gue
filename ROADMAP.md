@@ -50,7 +50,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE resources | Archive index, pictures, animations, fonts, menus, sounds, music, `.red` unpacking; every resource in the RTZ archive decodes. | Nothing. |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
-| Z-MACHINE | ZM0 and ZM1 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected, versions 1 to 5 played in the window with saves, and a text-only transcript. | Beyond Zork (ZM2), Zork Zero (ZM3). |
+| Z-MACHINE | ZM0 to ZM2 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected, versions 1 to 5 played in the window with saves, Beyond Zork with its title, map, colours and mouse, and a text-only transcript. | Zork Zero (ZM3). |
 
 ## Game data
 
@@ -681,10 +681,42 @@ Two decisions, made before ZM0:
     Mono has not been checked for), the Blorb's pictures, the mouse, scrollback, and resizing the
     window. The first three are ZM2's.
 
-### ZM2. Beyond Zork
+### ZM2. Beyond Zork: done
 
 - Font 3's character graphics, colours, the mouse, the map and status windows, and the Blorb's
   pictures where the game uses them.
+- Done:
+  - The screen now tells the game it draws font 3 and pictures, as Rezrov's graphical program's
+    does. Beyond Zork then lays out its framed description box, its map and its status line in
+    character graphics.
+  - Font 3 is painted from the standard's own 8 by 8 shapes (`CharacterGraphics.Bitmap`),
+    stretched to the 11 by 22 cell so that the frame's edges and the map's room boxes and exits
+    meet. This replaces the nearest Unicode characters, which a font may not have.
+  - The title screen, the Blorb's picture 1, is shown by the interpreter before the game's first
+    instruction (`Interpreter.ShowTitle`, `TitleScreen`). It is painted over black as large as
+    the window lets it go, with its own shape kept and smoothed as it is scaled, as `Board`
+    paints it, until a key is pressed.
+  - The mouse: a press on a cell is the single click character, or the double click when it
+    comes within half a second on the same cell, with the cell's position counted from one and
+    the buttons (left 1, right 2, middle 4). A click on Beyond Zork's map walks there.
+  - Colours: the game's own (Beyond Zork's COLOR command cycles six palettes) are painted. Typing
+    is echoed in the colours the lower window last printed in, as Infocom's interpreters echoed
+    it, where Rezrov's screen echoed in the defaults.
+  - Scripted commands: at a line read a command is entered whole. At a key read an empty command
+    is the return, one of one character that key, and a longer one its characters and the
+    return. [MORE] and the title screen are dismissed before a command, which waits. Beyond Zork
+    begun by script is "begin" and four returns: the end of the prologue, the title text,
+    character setup and "press any key".
+  - Checked (`EngineTests`):
+    - The title is up first, filling the width with black above and below, with the text screen
+      empty behind it, and a script's "begin" takes it down and starts the prologue.
+    - The frame and map are font 3: Hilltop's room box is solid in the middle of its cell, and
+      the frame's top edge runs across the width of its cells.
+    - A click on the room north-west of Hilltop gives ">NORTHWEST" and the Edge of Storms.
+    - The second palette paints the typed command's cells royal blue behind white.
+  - As the game leaves it: after COLOR, the lower window keeps its old background except behind
+    new text, since Beyond Zork erases only the upper window. The library does what the game
+    asks.
 
 ### ZM3. Zork Zero
 
