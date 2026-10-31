@@ -48,8 +48,8 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
-| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough; a save carried to ScummVM and back by hand. |
-| ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | The walkthrough grown further; a save carried to ScummVM and back by hand; TrueType hinting. |
+| MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough. |
+| ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | The walkthrough grown further. |
 
 ## Game data
 
@@ -219,10 +219,10 @@ channel, `getChannelState` asks after one), so a stubbed screen would have made 
   104.7 s, the credits, the first cutscene, and play in the valley at 203 s; then F2, a click on
   slot 1, a typed name and "save" write rtz.001 with that name; a new game, F3, slot 1 and "load"
   read it back and play goes on. Each run is about 4 s.
-- Open: a save made here loaded in ScummVM and the other way round, which needs a hand at
-  ScummVM's keyboard (its MADE engine cannot load a save from the command line); a walkthrough
-  further into the game, grown as the scripted inputs are worked out (the slot list, the action
-  diamond and the inventory are at known places).
+- Open: a walkthrough further into the game, grown as the scripted inputs are worked out (the
+  slot list, the action diamond and the inventory are at known places). Carrying a save to
+  ScummVM and back is not pursued: the format follows ScummVM's code, and ScummVM itself is not
+  used as a check.
 
 ## ZVISION stages (Zork Nemesis, then Zork: Grand Inquisitor)
 
@@ -478,6 +478,13 @@ its data is already on disk.
   array; Grand Inquisitor's spell icons are cached by the spell, where ScummVM compares with the
   inventory's and reloads them; ScummVM's own save dialogs, its widescreen layout and loading a
   save from the launcher are not there.
+- Saves and ScummVM: the format is checked field by field against ScummVM's loader (a save
+  made in the player, Grand Inquisitor's zgi.001, read through: the header, the thumbnail, the
+  date and play time, the state's chunks, and restored in GUE). Loading one in ScummVM itself is
+  not pursued: its build here would not start Grand Inquisitor from the DVD image, nor take the
+  mouse in Nemesis.
+- TrueType hinting is left out: the games shipped no fonts, ScummVM's text is its own rendering
+  of the Liberation stand-ins, so hinting would match ScummVM, not the games.
 - Checked: screenshots of the save screen with a typed name and its cursor, "Game saved.",
   Nemesis's death message, Grand Inquisitor's menu, inventory bar, a sound's subtitle and the
   help screen's typed text. Tests: wide lines, style tags, both games' strings, wrapping and
