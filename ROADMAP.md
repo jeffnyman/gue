@@ -45,7 +45,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 
 | Area | Where it stands | Main open items |
 |---|---|---|
-| Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.ZMachine`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. | CI, packaging. |
+| Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.ZMachine`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. CI on Windows, Linux and macOS; NuGet packages published from a tag, as Maniacal's. | The first release. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, sounds, music, `.red` unpacking; every resource in the RTZ archive decodes. | Nothing. |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
@@ -752,4 +752,3 @@ Two decisions, made before ZM0:
 ## Later
 
 - A browser host, modelled on Daventry's `Host.Browser`, once the SDL player is solid.
-- CI and NuGet packages on Daventry's workflows.

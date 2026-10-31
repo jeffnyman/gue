@@ -22,8 +22,12 @@
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <VersionPrefix>0.1.0</VersionPrefix>
     <VersionSuffix>alpha</VersionSuffix>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/jeffnyman/gue</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/jeffnyman/gue</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>zork;made;zvision;activision;adventure;interpreter;scummvm;retro;games</PackageTags>
+    <PackageTags>zork;made;zvision;z-machine;infocom;activision;adventure;interpreter;scummvm;retro;games</PackageTags>
+    <PackageReleaseNotes>First prerelease. Return to Zork on the MADE engine, Zork Nemesis and Zork: Grand Inquisitor on the Z-Vision engine, and Infocom's Z-machine games of versions 1 to 6, Beyond Zork's and Zork Zero's pictures included: each plays in the window, with its saves.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsPackable)' == 'true'">

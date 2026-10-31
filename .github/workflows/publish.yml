@@ -1,0 +1,74 @@
+# Publishes the NuGet packages to nuget.org with Trusted Publishing: no API key is stored anywhere.
+# Push a tag such as v0.1.0-alpha (the tag without its "v" becomes the package version), or run the
+# workflow by hand from the Actions tab with a version.
+#
+# One-time setup:
+#   - nuget.org: your username > Trusted Publishing > add a policy for this repository's owner, the
+#     repository "gue" and the workflow file "publish.yml"
+#   - GitHub: Settings > Secrets and variables > Actions > New repository secret NUGET_USER, your
+#     nuget.org username (not your email)
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version, for example 0.1.0-alpha.2"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write   # Trusted Publishing exchanges the workflow's OIDC token for a short-lived key
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $version = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.version }}" } else { "${{ github.ref_name }}" -replace '^v', '' }
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "not a package version: $version" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Publishing $version"
+
+      # the tests that need the games (_gue/_games, _gue/_zcode) pass without checking when they are not there
+      - name: Test
+        run: dotnet test -c Release
+
+      - name: Pack
+        run: dotnet pack -c Release -o artifacts/packages -p:Version=${{ steps.version.outputs.version }}
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: packages
+          path: artifacts/packages
+
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # one file at a time by full path: on Windows, dotnet nuget push only expands a wildcard written
+      # with backslashes. The .snupkg symbol package next to each .nupkg goes up with it.
+      - name: Push
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          $packages = Get-ChildItem artifacts/packages -Filter *.nupkg
+          if ($packages.Count -eq 0) { throw "no packages in artifacts/packages" }
+          foreach ($package in $packages) {
+            dotnet nuget push $package.FullName --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { throw "pushing $($package.Name) failed" }
+          }
