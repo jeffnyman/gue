@@ -519,17 +519,21 @@ its data is already on disk.
   the shop's table at pp1f; the noose taken off the gallows at px1h (through the square's
   gate, ps2e, which sends the player on to px10, and back by px1e's walking video); the noose
   tied at pc1e and climbed down by the lantern's light; underground, the Dungeon Master
-  speaks and Y'Gael gives the spell book; the item at uw1k picked up.
+  speaks and Y'Gael gives the spell book; the item at uw1k picked up; at the door at uw1f, the
+  item put away in an empty slot of the inventory bar, the spell book slid out from the right
+  of the menu bar, the fifth spell clicked (the hand takes it as item 0xE4), cast on the door,
+  which opens, and through it to uc10.
 - Both runs must log no warnings. That found one thing: looking for the original games' saves
   for every empty slot, and for the original fonts, warned where ScummVM looks quietly.
 - What the walker learned on the way: a location that sends the player straight on (ps2e,
   px1e, uw1x), waiting for the scripts to enable a control, waiting through a scene the
   scripts play with the hotspots off (the Dungeon Master at uw10), a point of a hotspot no
   other covers (the crate's lantern overlaps its exit), and using the item in hand on a
-  hotspot (the cigar on the doll, the rings on the hook, the blade in the dial), and dragging a
+  hotspot (the cigar on the doll, the rings on the hook, the blade in the dial, a spell on the
+  door), putting the hand's item into an empty inventory slot, and dragging a
   lever along its own paths, frame by frame (the mandala goes round, not straight).
 - Where they stop: Nemesis at tr10, in the temple's inner rooms; Grand Inquisitor underground
-  at uw10, with the lantern and the spell book.
+  at uc10, through the door the spell opened.
 - Each run is about 8 s.
 
 ## Later

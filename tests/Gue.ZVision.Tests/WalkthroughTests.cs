@@ -666,6 +666,32 @@ public class WalkthroughTests
         Assert.Equal(20, walker.Scripts.GetStateValue(StateKey.InventoryItem));
         walker.Go("uw10");
 
+        // the door at the cave's end, opened by a spell: the item put away, the spell book slid
+        // out from the right of the menu bar, the fifth spell clicked (in the hand as item
+        // 0xE4), and cast on the door
+        walker.WaitForEnabled(13911);
+        walker.Go("uw1f");
+        Assert.Equal(1, walker.Scripts.GetStateValue(StateKey.Spell1 + 4));
+        walker.Mouse(InputEvent.MouseMove(5, 5));
+        walker.Play(40);
+        int slots = walker.Scripts.GetStateValue(StateKey.InvTotalSlots) is var total and > 0 ? Math.Min(total, 50) : 20;
+        int empty = Enumerable.Range(0, slots).First(i => walker.Scripts.GetStateValue(StateKey.InvStartSlot + (uint)i) == 0);
+        walker.Click((600 - 28) / slots * empty + 14, 16);
+        Assert.Equal(0, walker.Scripts.GetStateValue(StateKey.InventoryItem));
+        Assert.Equal(20, walker.Scripts.GetStateValue(StateKey.InvStartSlot + (uint)empty));
+        walker.Mouse(InputEvent.MouseMove(320, 200));
+        walker.Play(40);
+        walker.Mouse(InputEvent.MouseMove(630, 5));
+        walker.Play(40);
+        walker.Click(68 + 47 * 4 + 14, 16);
+        walker.Mouse(InputEvent.MouseMove(320, 200));
+        walker.Play(40);
+        Assert.Equal(0xE4, walker.Scripts.GetStateValue(StateKey.InventoryItem));
+        walker.Use(13914);
+        walker.PlayUntil(() => walker.Scripts.GetStateValue(13929) == 1, "The door opened");
+        walker.WaitForEnabled(13916);
+        walker.Go("uc10");
+
         Assert.DoesNotContain(walker.Log.Lines, l => l.StartsWith("Warning", StringComparison.Ordinal) || l.StartsWith("Error", StringComparison.Ordinal));
 
         Assert.Equal(["gary", "ps10", "pe10", "pe2j", "pe10"], walker.Route.Take(5));
@@ -677,6 +703,6 @@ public class WalkthroughTests
         Assert.Equal(
             ["ps10", "ps2e", "px10", "px1h", "px10", "px1e", "ps10", "ps20", "pc10", "pc1e", "gjbu", "pc1e", "uw1x", "uw10"],
             walker.Route.SkipWhile(l => l != "ps2e").Prepend("ps10").Take(14));
-        Assert.Equal(["uw10", "uw1k", "uw10"], walker.Route.TakeLast(3));
+        Assert.Equal(["uw10", "uw1k", "uw10", "uw1f", "uc10"], walker.Route.TakeLast(5));
     }
 }
