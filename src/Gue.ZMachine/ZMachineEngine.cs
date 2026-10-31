@@ -58,6 +58,9 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
     private TimeSpan _clock;
     private (TimeSpan At, int Column, int Row)? _lastClick;
     private Pixels? _title;
+    private BlorbPictures? _pictures;
+    private readonly Dictionary<(int Number, byte[]? Palette), Pixels?> _decoded = [];
+    private bool _unitsArePixels;
 
     public new ZMachineDetectedGame Detected => detected;
 
@@ -127,14 +130,17 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
         {
             _thread = new InterpreterThread(_extraCharacters);
             _painter = new ScreenPainter();
+            _unitsArePixels = header.Version == ZMachineVersion.V6;
             _screen = new BufferedScreen(
                 Columns,
                 Rows,
                 cursorStartsAtBottom: header.Version <= ZMachineVersion.V4,
                 repaint: () => _dirty = true,
                 waitForKey: () => _input!.WaitForAnyKey(),
-                fontWidth: 1,
-                fontHeight: 1,
+                // [zm 8.8.1] a version 6 game measures in units, and a unit here is a pixel: a
+                // character is the cell's size in them, which is what the pictures are scaled by
+                fontWidth: _unitsArePixels ? _painter.CellWidth : 1,
+                fontHeight: _unitsArePixels ? _painter.CellHeight : 1,
                 // [zm 16] font 3 and [zm 8.8.6] pictures are drawn, as in Rezrov's graphical
                 // program: Beyond Zork then draws its map and frames in character graphics
                 capabilities: ScreenCapabilities.StatusLine | ScreenCapabilities.UpperWindow
@@ -143,8 +149,10 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
                     | ScreenCapabilities.CharacterGraphicsFont | ScreenCapabilities.Pictures,
                 foreground: ScreenColor.White,
                 background: ScreenColor.Black);
-            _input = new BufferedInput(_screen, keys: _thread);
-            var files = new SaveFiles(_screen, _input, Host.Saves, detected.GameId);
+            _input = _unitsArePixels
+                ? new BufferedInput(_screen, _painter.CellWidth, _painter.CellHeight, _thread)
+                : new BufferedInput(_screen, keys: _thread);
+            var files = new SaveFiles(_screen, _input, () => _interpreter!.Display, Host.Saves, detected.GameId);
             _interpreter = new Interpreter(memory, _screen, _input, random, files);
 
             var (width, height) = _painter.Size(Columns, Rows);
@@ -160,7 +168,8 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
                 _interpreter.UseResources(resources);
                 if (!TextOnly)
                 {
-                    ShowTitleScreen(header, BlorbPictures.From(resources));
+                    _pictures = BlorbPictures.From(resources);
+                    ShowTitleScreen(header, _pictures);
                 }
             }
             catch (InvalidDataException e)
@@ -303,7 +312,7 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
 
         if (_dirty && _frame is not null && Host.Graphics is ITrueColorGraphicsDriver display)
         {
-            _painter!.Paint(_frame, _screen!, _title);
+            _painter!.Paint(_frame, _screen!, _title, Picture);
             display.Present(_frame);
             _dirty = false;
         }
@@ -354,7 +363,23 @@ public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDete
         };
         bool twice = _lastClick is var (at, lastColumn, lastRow) && lastColumn == column && lastRow == row && _clock - at <= DoubleClickTime;
         _lastClick = twice ? null : (_clock, column, row);
-        thread.Add(new KeyPress(twice ? Zscii.DoubleClick : Zscii.SingleClick, new MouseClick(column + 1, row + 1, buttons), null));
+        // [zm 10.3.2] in units: cells before version 6, pixels in it
+        var click = _unitsArePixels
+            ? new MouseClick(input.X - ScreenPainter.Padding + 1, input.Y - ScreenPainter.Padding + 1, buttons)
+            : new MouseClick(column + 1, row + 1, buttons);
+        thread.Add(new KeyPress(twice ? Zscii.DoubleClick : Zscii.SingleClick, click, null));
+    }
+
+    // a picture of the Blorb's, decoded once for each palette it is drawn in
+    private Pixels? Picture(int number, byte[]? palette)
+    {
+        if (!_decoded.TryGetValue((number, palette), out var pixels))
+        {
+            pixels = _pictures?.Decode(number, palette);
+            _decoded[(number, palette)] = pixels;
+        }
+
+        return pixels;
     }
 
     // the next queued command as keys, ending with its return; false with none queued

@@ -60,9 +60,11 @@ public sealed class ScreenPainter
 
     /// <summary>
     /// Paints the whole screen, margin and all, into <paramref name="target"/>; or, while
-    /// <paramref name="title"/> is given, the title picture in its place.
+    /// <paramref name="title"/> is given, the title picture in its place. The pictures a version 6
+    /// game has drawn come from <paramref name="picture"/>, by number and the palette they were
+    /// drawn with.
     /// </summary>
-    public void Paint(Surface32 target, BufferedScreen screen, Pixels? title = null)
+    public void Paint(Surface32 target, BufferedScreen screen, Pixels? title = null, Func<int, byte[]?, Pixels?>? picture = null)
     {
         if (title is not null)
         {
@@ -82,10 +84,24 @@ public sealed class ScreenPainter
                 for (int column = 0; column < screen.Width; column++)
                 {
                     var cell = screen[row, column];
-                    uint behind = Behind(cell, screen);
+                    uint behind = cell.Attributes.Background == ScreenColor.Transparent ? plain : Behind(cell, screen);
                     if (behind != plain)
                     {
                         Fill(target, Padding + (column * CellWidth), Padding + (row * CellHeight), CellWidth, CellHeight, behind);
+                    }
+                }
+            }
+
+            // [zm 8.8.6] the pictures go over the backgrounds and under the text, the order a
+            // version 6 game draws them in; [zm 8.8.1] a unit is a pixel here, so each is put at
+            // the very place and size it was given
+            if (picture is not null)
+            {
+                foreach (var placement in screen.Pictures)
+                {
+                    if (placement.UnitWidth > 0 && placement.UnitHeight > 0 && picture(placement.Number, placement.Palette) is { } pixels)
+                    {
+                        DrawScaled(target, pixels, Padding + placement.UnitLeft, Padding + placement.UnitTop, placement.UnitWidth, placement.UnitHeight);
                     }
                 }
             }
@@ -98,8 +114,9 @@ public sealed class ScreenPainter
                 }
             }
 
-            // the cursor, a line under the character it is on, so that it hides nothing
-            if (screen.Cursor is { } cursor)
+            // the cursor, a line under the character it is on, so that it hides nothing, in the
+            // ink of that cell: Zork Zero's page is light, and the default ink would vanish on it
+            if (screen.Cursor is { } cursor && cursor.Row < screen.Height && cursor.Column < screen.Width)
             {
                 Fill(
                     target,
@@ -107,7 +124,7 @@ public sealed class ScreenPainter
                     Padding + ((cursor.Row + 1) * CellHeight) - 2,
                     CellWidth,
                     2,
-                    Ink(screen.DefaultForeground, screen));
+                    Ink(screen[cursor.Row, cursor.Column].Attributes.Foreground, screen));
             }
         }
     }
@@ -170,17 +187,31 @@ public sealed class ScreenPainter
 
         double scale = Math.Min((double)target.Width / picture.Width, (double)target.Height / picture.Height);
         int width = (int)(picture.Width * scale), height = (int)(picture.Height * scale);
-        int left = (target.Width - width) / 2, top = (target.Height - height) / 2;
+        DrawScaled(target, picture, (target.Width - width) / 2, (target.Height - height) / 2, width, height);
+    }
+
+    /// <summary>
+    /// A picture stretched to the rectangle given, smoothed as it is scaled and laid over what is
+    /// there by its alpha, clipped to the surface.
+    /// </summary>
+    private static void DrawScaled(Surface32 target, Pixels picture, int left, int top, int width, int height)
+    {
+        if (picture.Width <= 0 || picture.Height <= 0)
+        {
+            return;
+        }
+
+        double scaleX = (double)width / picture.Width, scaleY = (double)height / picture.Height;
         Span<(int X, int Y, double Weight)> corners = stackalloc (int, int, double)[4];
-        for (int y = 0; y < height; y++)
+        for (int y = Math.Max(0, -top); y < height && top + y < target.Height; y++)
         {
             var row = target.Row(top + y);
-            double sy = Math.Clamp(((y + 0.5) / scale) - 0.5, 0, picture.Height - 1);
+            double sy = Math.Clamp(((y + 0.5) / scaleY) - 0.5, 0, picture.Height - 1);
             int y0 = (int)sy, y1 = Math.Min(y0 + 1, picture.Height - 1);
             double fy = sy - y0;
-            for (int x = 0; x < width; x++)
+            for (int x = Math.Max(0, -left); x < width && left + x < target.Width; x++)
             {
-                double sx = Math.Clamp(((x + 0.5) / scale) - 0.5, 0, picture.Width - 1);
+                double sx = Math.Clamp(((x + 0.5) / scaleX) - 0.5, 0, picture.Width - 1);
                 int x0 = (int)sx, x1 = Math.Min(x0 + 1, picture.Width - 1);
                 double fx = sx - x0;
                 corners[0] = (x0, y0, (1 - fx) * (1 - fy));
@@ -188,8 +219,8 @@ public sealed class ScreenPainter
                 corners[2] = (x0, y1, (1 - fx) * fy);
                 corners[3] = (x1, y1, fx * fy);
 
-                // each channel weighted by its alpha, over the black behind
-                double r = 0, g = 0, b = 0;
+                // each channel weighted by its alpha, then laid over what is there
+                double r = 0, g = 0, b = 0, a = 0;
                 foreach (var (px, py, weight) in corners)
                 {
                     int at = ((py * picture.Width) + px) * 4;
@@ -197,9 +228,19 @@ public sealed class ScreenPainter
                     r += picture.Rgba[at] * alpha;
                     g += picture.Rgba[at + 1] * alpha;
                     b += picture.Rgba[at + 2] * alpha;
+                    a += alpha;
                 }
 
-                row[left + x] = Surface32.Pack((byte)Math.Round(r), (byte)Math.Round(g), (byte)Math.Round(b));
+                if (a <= 0)
+                {
+                    continue;
+                }
+
+                uint under = row[left + x];
+                row[left + x] = Surface32.Pack(
+                    (byte)Math.Round(r + ((byte)(under >> 16) * (1 - a))),
+                    (byte)Math.Round(g + ((byte)(under >> 8) * (1 - a))),
+                    (byte)Math.Round(b + ((byte)under * (1 - a))));
             }
         }
     }

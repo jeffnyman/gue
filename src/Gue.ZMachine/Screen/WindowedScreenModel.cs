@@ -1236,10 +1236,12 @@ public sealed class WindowedScreenModel : IScreenModel
         {
             window.CursorY = Math.Max(window.CursorY - FontHeight, 1);
 
+            // [MORE] goes on the line the scroll clears, at the margin the text will start
+            // from, so that it covers nothing the player has still to read
             if (window.Scrolls)
             {
-                PauseIfDue(window);
                 ScrollCells(window, FontHeight);
+                PauseIfDue(window);
             }
 
             // A window that does not scroll keeps its cursor on its last
@@ -1290,7 +1292,9 @@ public sealed class WindowedScreenModel : IScreenModel
         {
             _changed = true;
             Sync();
-            _screen.MorePrompt();
+            _screen.MorePrompt(
+                RowOf(window.Y + window.CursorY - 1),
+                ColumnOf(window.X + window.LeftMargin));
             window.LineCount = 0;
         }
     }

@@ -117,6 +117,13 @@ public interface IScreen
     void MorePrompt();
 
     /// <summary>
+    /// [zm 8.8.3.2.6] The same pause in a version 6 window, with [MORE] at the cell given: the
+    /// window's left margin on the line just scrolled clear. A screen that cannot place it pauses
+    /// as it otherwise would.
+    /// </summary>
+    void MorePrompt(int row, int column) => MorePrompt();
+
+    /// <summary>
     /// The upper window or the status line changed, or the model is
     /// about to wait for input, so a frontend that shows them should
     /// repaint from <paramref name="model"/> now.

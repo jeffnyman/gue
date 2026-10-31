@@ -151,6 +151,9 @@ public sealed class ScreenBuffer
     /// <summary>The cell at a row and column, both from 0.</summary>
     public Cell this[int row, int column] => _rows[row][column];
 
+    /// <summary>Sets one cell where it is, moving nothing, for a prompt put up and taken down again.</summary>
+    internal void Put(int row, int column, Cell cell) => _rows[row][column] = cell;
+
     /// <summary>
     /// A row's characters as a string, for tests and display.
     /// </summary>

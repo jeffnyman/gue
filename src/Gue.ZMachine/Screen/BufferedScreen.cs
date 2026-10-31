@@ -247,6 +247,48 @@ public class BufferedScreen : IScreen
         _repaint();
     }
 
+    /// <summary>
+    /// [zm 8.8.3.2.6] Shows [MORE] at a cell of a version 6 window, waits for a key, and puts back
+    /// what was there. The cells are set where they are, since the windows' cursors are the
+    /// model's and the buffer's own is not where the window's text goes.
+    /// </summary>
+    public void MorePrompt(int row, int column)
+    {
+        const string More = "[MORE]";
+        var kept = new Cell[More.Length];
+        lock (Sync)
+        {
+            row = Math.Clamp(row, 0, Height - 1);
+            column = Math.Clamp(column, 0, Math.Max(Width - More.Length, 0));
+            for (var i = 0; i < More.Length && column + i < Width; i++)
+            {
+                kept[i] = Buffer[row, column + i];
+                Buffer.Put(row, column + i, new Cell(More[i], _blank with { Style = TextStyle.ReverseVideo }));
+            }
+        }
+
+        _repaint();
+        IsShowingMore = true;
+        try
+        {
+            _waitForKey();
+        }
+        finally
+        {
+            IsShowingMore = false;
+        }
+
+        lock (Sync)
+        {
+            for (var i = 0; i < More.Length && column + i < Width; i++)
+            {
+                Buffer.Put(row, column + i, kept[i]);
+            }
+        }
+
+        _repaint();
+    }
+
     public void UpdateUpperWindow(ScreenModel model)
     {
         lock (Sync)
@@ -365,6 +407,9 @@ public class BufferedScreen : IScreen
             // list itself is a crash waiting for a game that draws
             // while the screen is being painted.
             Pictures = [.. model.Pictures];
+
+            // typing is echoed in the colors of the window it goes in
+            _typed = _blank with { Foreground = model.Attributes.Foreground, Background = model.Attributes.Background };
         }
 
         _repaint();

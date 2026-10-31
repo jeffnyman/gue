@@ -17,8 +17,14 @@ namespace Gue.ZMachine;
 /// "cellar" in Zork I, so the games share one folder, as GUE's other engines' saves do. A saved
 /// game is a Quetzal file, which the interpreter writes. What is suggested is the last name used,
 /// so that pressing return alone saves over it or restores it.
+///
+/// The question is printed through the game's screen model, so that it goes where the game's own
+/// text would, in the window in use at its margins: in version 6 the screen's cells are the
+/// model's, and text put in them behind its back would be scrolled out from under the pictures.
+/// The answer is echoed as it is typed, as a command is, and handed to the model afterwards, as
+/// the read opcode hands it a command.
 /// </remarks>
-internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, ISaveStore store, string gameId) : IFileChooser
+internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, Func<IScreenModel> model, ISaveStore store, string gameId) : IFileChooser
 {
     private string _lastSave = "save";
 
@@ -82,23 +88,29 @@ internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, ISav
     private string? Ask(string question, string suggestion)
     {
         Say($"{question}: ", newLine: false);
-        screen.Print(suggestion, Plain);
-        var typed = new StringBuilder(suggestion);
+        var display = model();
+        display.PrepareForInput(suppressPaging: false);
+        foreach (var character in suggestion)
+        {
+            screen.Echo(character);
+        }
 
+        var typed = new StringBuilder(suggestion);
         while (true)
         {
             var key = input.WaitForAnyKey();
-            if (key == Zscii.Newline)
-            {
-                screen.EchoNewLine();
-                break;
-            }
 
             // [zm 3.8.2.2] escape means the player changed their mind, and the save or restore fails
-            if (key == Zscii.Escape)
+            if (key == Zscii.Newline || key == Zscii.Escape)
             {
                 screen.EchoNewLine();
-                return null;
+                display.InputEnded(new LineInput([.. typed.ToString().Select(c => (ushort)c)], Zscii.Newline));
+                if (key == Zscii.Escape)
+                {
+                    return null;
+                }
+
+                break;
             }
 
             if (key == Zscii.Delete)
@@ -124,15 +136,18 @@ internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, ISav
         return name.Length == 0 ? null : name;
     }
 
-    private TextAttributes Plain => new(TextStyle.Roman, screen.DefaultForeground, screen.DefaultBackground, TextAttributes.NormalFont);
-
     private void Say(string text, bool newLine = true)
     {
-        screen.NewLine();
-        screen.Print(text, Plain);
+        var display = model();
+        display.NewLine();
+        foreach (var character in text)
+        {
+            display.Print(character);
+        }
+
         if (newLine)
         {
-            screen.NewLine();
+            display.NewLine();
         }
     }
 

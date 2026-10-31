@@ -50,7 +50,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE resources | Archive index, pictures, animations, fonts, menus, sounds, music, `.red` unpacking; every resource in the RTZ archive decodes. | Nothing. |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
-| Z-MACHINE | ZM0 to ZM2 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected, versions 1 to 5 played in the window with saves, Beyond Zork with its title, map, colours and mouse, and a text-only transcript. | Zork Zero (ZM3). |
+| Z-MACHINE | ZM0 to ZM3 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected and played in the window with saves: versions 1 to 5, Beyond Zork with its title, map, colours and mouse, and Zork Zero with its pictures, windows and mouse; and a text-only transcript. | Nothing known. |
 
 ## Game data
 
@@ -718,10 +718,36 @@ Two decisions, made before ZM0:
     new text, since Beyond Zork erases only the upper window. The library does what the game
     asks.
 
-### ZM3. Zork Zero
+### ZM3. Zork Zero: done
 
 - Version 6: the eight windows, pictures from the Blorb, the mouse, the screen model's other
   calls. The largest stage, and the last.
+- Done: smaller than planned, because the copied library already holds version 6's eight-window
+  model (`WindowedScreenModel`), its picture placement and its scaling by the Blorb's standard
+  window.
+  - The screen: as Rezrov's graphical program sets up a Blorb release, a unit is a pixel. The
+    80 by 25 grid of 11 by 22 cells is 880 by 550 units, and the font is the cell's size in them.
+  - The pictures: `ScreenPainter` paints each picture at the unit rectangle it was placed in,
+    decoded from the Blorb once per palette and smoothed as it is scaled. They go over the cell
+    backgrounds and under the text, the order `Board` uses. A transparent background leaves the
+    picture beneath it showing.
+  - The cursor takes the ink of the cell it is on, since Zork Zero's page is light.
+  - [MORE] in a version 6 window was printed at the text buffer's own cursor, column 0, over
+    the pillars. The model now scrolls first and then pauses, putting [MORE] on the line the
+    scroll cleared, at the window's left margin (`IScreen.MorePrompt(row, column)`, placed by the
+    model's own `RowOf` and `ColumnOf`).
+  - Clicks are reported in pixels, as version 6 measures.
+  - The save and restore questions are printed through the game's screen model, so they go in
+    the window in use at its margins. Before, they went into the buffer behind the model's back,
+    which in version 6 scrolled the text out from under the pictures. The answer is handed to the
+    model as the read opcode hands it a command.
+  - Typing is echoed in the current window's colours.
+  - Checked (`EngineTests`):
+    - The banner, compass rose, pillars, capital and room picture are placed from the Blorb, with
+      the banner's text over them and [MORE] at the text's margin.
+    - A click on the rose's E walks east to the Kitchen, the rose redrawn for its exits.
+    - A save made at the prompt restores, the banner where it was.
+    - HINT opens the InvisiClues menu in its own windows, over its backdrop of question marks.
 
 ## Later
 

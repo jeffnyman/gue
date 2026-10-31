@@ -347,6 +347,111 @@ public class EngineTests
     }
 
     [Fact]
+    public void ZorkZeroDrawsItsScreenFromTheBlorbAndPausesAtItsMargin()
+    {
+        var host = new HeadlessHost();
+        using var engine = Start("zorkzero-r393", host);
+        if (engine is null)
+        {
+            return;
+        }
+
+        // [zm 8.8] the banner, the compass rose, the pillars, the illuminated capital and the
+        // room's picture, all placed in pixels; the banner's text over its picture
+        engine.Tick(TimeSpan.Zero);
+        var screen = engine.Screen!;
+        Assert.Equal((11, 22), (screen.FontWidth, screen.FontHeight));
+        Assert.True(screen.Pictures.Count >= 5, $"{screen.Pictures.Count} pictures");
+        var rows = engine.ScreenText();
+        Assert.Matches(@"^\s+Banquet Hall\s+Flatheadia$", rows[1]);
+
+        // [zm 8.8.3.2.6] a screenful in, [MORE] on the line the scroll cleared, where the text's
+        // lines begin rather than at the screen's edge
+        Assert.True(screen.IsShowingMore);
+        int margin = rows.First(row => row.TrimStart().StartsWith("Banquet Hall", StringComparison.Ordinal) && !row.Contains("Flatheadia")).IndexOf('B');
+        Assert.Equal(margin, rows[^1].IndexOf("[MORE]", StringComparison.Ordinal));
+
+        // the pillar's picture is painted in the margin of the frame, where no text is
+        var frame = host.Graphics.LastTrueColorFrame!;
+        uint pillar = frame[ScreenPainter.Padding + 40, 300];
+        Assert.NotEqual(0u, pillar);
+        Assert.NotEqual(0xDCDCDCu, pillar);
+    }
+
+    [Fact]
+    public void AClickOnZorkZerosCompassRoseWalksThere()
+    {
+        var host = new HeadlessHost();
+        using var engine = Start("zorkzero-r393", host);
+        if (engine is null)
+        {
+            return;
+        }
+
+        // the rose's E, clicked in pixels at the prompt
+        engine.Type("");
+        engine.Tick(TimeSpan.Zero);
+        host.Input.Push(InputEvent.MouseDown(MouseButton.Left, 476, 57));
+        host.Input.Push(InputEvent.MouseUp(MouseButton.Left, 476, 57));
+        engine.Tick(TimeSpan.FromSeconds(1));
+        var rows = engine.ScreenText();
+        Assert.Contains(">east", rows.Select(row => row.Trim()));
+        Assert.Matches(@"^\s+Kitchen\s+Flatheadia$", rows[1]);
+    }
+
+    [Fact]
+    public void ZorkZeroSavesAtItsPromptAndRestores()
+    {
+        var host = new HeadlessHost();
+        using var engine = Start("zorkzero-r393", host);
+        if (engine is null)
+        {
+            return;
+        }
+
+        // the question goes in the game's window at its margin, the banner left where it was
+        foreach (var command in new[] { "", "save", "" })
+        {
+            engine.Type(command);
+        }
+
+        engine.Tick(TimeSpan.Zero);
+        var rows = engine.ScreenText();
+        Assert.Contains("Save the game as: save", rows.Select(row => row.Trim()));
+        Assert.Matches(@"^\s+Banquet Hall\s+Flatheadia$", rows[1]);
+        Assert.Equal(["zorkzero-r393-save.sav"], host.Saves.List("zorkzero-r393-"));
+
+        engine.Type("east");
+        engine.Type("restore");
+        engine.Type("");
+        engine.Tick(TimeSpan.Zero);
+        rows = engine.ScreenText();
+        Assert.Contains("Okay, restored.", rows.Select(row => row.Trim()));
+        Assert.Matches(@"^\s+Banquet Hall\s+Flatheadia$", rows[1]);
+    }
+
+    [Fact]
+    public void ZorkZerosHintsOpenInTheirOwnWindows()
+    {
+        using var engine = Start("zorkzero-r393", new HeadlessHost());
+        if (engine is null)
+        {
+            return;
+        }
+
+        foreach (var command in new[] { "", "hint", "y" })
+        {
+            engine.Type(command);
+        }
+
+        engine.Tick(TimeSpan.Zero);
+        var rows = engine.ScreenText();
+        Assert.Equal("InvisiClues (tm)", rows[0].Trim());
+        Assert.Contains(rows, row => row.Trim().StartsWith("PROLOGUE", StringComparison.Ordinal));
+        Assert.Null(engine.Failure);
+    }
+
+    [Fact]
     public void QuittingEndsTheEngineAndTheThread()
     {
         using var engine = Start("zork1-r88", new HeadlessHost());
