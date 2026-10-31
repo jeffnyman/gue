@@ -49,7 +49,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, `.red` unpacking; every resource in the RTZ archive decodes. | Sounds (raw until M4). |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | A longer walkthrough. |
-| ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | The walkthrough grown further. |
+| ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
 
 ## Game data
 
@@ -550,6 +550,11 @@ its data is already on disk.
   dragged across the canvas, which shows the hidden picture only where it goes; the flooding
   room at vw3j, its hot movie clicked in time to escape to vw3l, and let run out to drown.
   Every kind of control in the two games is now used in real play.
+- `SweepTests` visit every location of both games (1,028 in Nemesis, 394 in Grand Inquisitor),
+  two thirds of a second each with any video skipped, and fail on a crash, a warning, a file
+  that cannot be opened or a script line not understood. It found nothing beyond the games'
+  own slips that ScummVM warns about too (two push toggles with no hotspot, at mq10, mq20 and
+  tv10); a run of four seconds a location found the same. About 60 s for both games.
 - Each run is about 10 s.
 
 ## Later
