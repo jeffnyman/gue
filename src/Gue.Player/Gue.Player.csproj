@@ -8,7 +8,7 @@
     <ToolCommandName>gue</ToolCommandName>
     <!-- a tool installed under a newer runtime should still start -->
     <RollForward>Major</RollForward>
-    <Description>Command line player for Return to Zork, Zork Nemesis and Zork: Grand Inquisitor: dotnet tool install -g Gue.Player, then gue &lt;game folder&gt;.</Description>
+    <Description>Command line player for Return to Zork, Zork Nemesis, Zork: Grand Inquisitor and Infocom's Z-machine games: dotnet tool install -g Gue.Player, then gue &lt;game folder or story file&gt;.</Description>
   </PropertyGroup>
 
   <!-- SDL3 ships native libraries for every platform; a desktop tool does not need the Android
@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Gue.Made\Gue.Made.csproj" />
     <ProjectReference Include="..\Gue.ZVision\Gue.ZVision.csproj" />
+    <ProjectReference Include="..\Gue.ZMachine\Gue.ZMachine.csproj" />
     <ProjectReference Include="..\Gue.Host.Sdl\Gue.Host.Sdl.csproj" />
   </ItemGroup>
 </Project>

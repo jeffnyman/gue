@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>The Z-Machine engine for Infocom's text games: a C# interpreter for story files of versions 1 to 8.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gue.ZMachine.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gue.Core\Gue.Core.csproj" />
+    <ProjectReference Include="..\Gue.Audio\Gue.Audio.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="LICENSE" Pack="true" PackagePath="licenses/Gue.ZMachine/" />
+  </ItemGroup>
+</Project>

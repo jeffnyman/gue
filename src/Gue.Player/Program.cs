@@ -6,6 +6,8 @@ using Gue.Core.Storage;
 using Gue.Host.Sdl;
 using Gue.Made;
 using Gue.Made.Script;
+using Gue.ZMachine;
+using Gue.ZMachine.Detection;
 using Gue.ZVision;
 
 namespace Gue.Player;
@@ -55,6 +57,12 @@ internal static class Program
         public string? Mt32Roms { get; set; }
 
         public Mt32Model Mt32Model { get; set; } = Mt32Model.Auto;
+
+        /// <summary>A Z-machine game: type the commands in this file, one a line.</summary>
+        public string? Commands { get; set; }
+
+        /// <summary>Headless, a Z-machine game: write what it printed here, or to the console with "-".</summary>
+        public string? Transcript { get; set; }
     }
 
     private static int Main(string[] args)
@@ -68,9 +76,10 @@ internal static class Program
         var log = new TextWriterLog(Console.Error, options.Verbose || options.Trace ? LogLevel.Debug : LogLevel.Info);
         var registry = new EngineRegistry()
             .Add(new MadeEngineProvider { Log = log })
-            .Add(new ZVisionEngineProvider { Log = log });
+            .Add(new ZVisionEngineProvider { Log = log })
+            .Add(new ZMachineEngineProvider { Log = log });
 
-        var found = registry.DetectAt(options.GamePath!);
+        var found = DetectAt(registry, options.GamePath!);
         if (found.Count == 0)
         {
             Console.Error.WriteLine($"No supported game found in {options.GamePath}.");
@@ -133,6 +142,21 @@ internal static class Program
         return 0;
     }
 
+    /// <summary>The games at a path: a folder or disc as the registry finds them, or one story file.</summary>
+    private static IReadOnlyList<(IGameContainer Container, IReadOnlyList<DetectedGame> Games)> DetectAt(EngineRegistry registry, string path)
+    {
+        if (!File.Exists(path) || path.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
+        {
+            return registry.DetectAt(path);
+        }
+
+        // a Z-code story is a file of its own, found among the others in its folder
+        var name = Path.GetFileName(path);
+        return [.. registry.DetectAt(Path.GetDirectoryName(Path.GetFullPath(path))!)
+            .Select(f => (f.Container, Games: (IReadOnlyList<DetectedGame>)[.. f.Games.Where(g => g is ZMachineDetectedGame z && z.StoryFile.Equals(name, StringComparison.OrdinalIgnoreCase))]))
+            .Where(f => f.Games.Count > 0)];
+    }
+
     private static Engine Create(EngineRegistry registry, IHost host, IGameContainer container, DetectedGame detected, Options options, ILog log, Mt32RomSet? mt32Roms)
     {
         if (detected is Gue.ZVision.Detection.ZVisionDetectedGame zvision)
@@ -143,6 +167,20 @@ internal static class Program
                 PuzzleTrace = options.Trace ? puzzle => log.Debug("trace", $"puzzle {puzzle.Key}: {string.Join("; ", puzzle.ResultActions)}") : null,
                 LocationTrace = location => log.Debug("zvision", $"location {location}"),
             };
+        }
+
+        if (detected is ZMachineDetectedGame story)
+        {
+            var zmachine = new ZMachineEngine(host, container, story);
+            if (options.Commands is not null)
+            {
+                foreach (var command in File.ReadLines(options.Commands))
+                {
+                    zmachine.Type(command);
+                }
+            }
+
+            return zmachine;
         }
 
         if (detected is not Gue.Made.Detection.MadeDetectedGame)
@@ -228,6 +266,18 @@ internal static class Program
         }
 
         log.Info("player", engine is MadeEngine made ? $"Stopped after {tick} ticks, {made.Script.OpcodeCount} opcodes." : $"Stopped after {tick} ticks.");
+        if (options.Transcript is not null && engine is ZMachineEngine zmachine)
+        {
+            if (options.Transcript == "-")
+            {
+                Console.Write(zmachine.Transcript);
+            }
+            else
+            {
+                File.WriteAllText(options.Transcript, zmachine.Transcript);
+            }
+        }
+
         if (options.Wav is not null)
         {
             File.WriteAllBytes(options.Wav, Gue.Audio.WavWriter.Encode(recording.ToArray(), host.Audio.SampleRate, 2));
@@ -362,6 +412,12 @@ internal static class Program
                     }
 
                     break;
+                case "--commands" when Next() is { } commands:
+                    options.Commands = commands;
+                    break;
+                case "--transcript" when Next() is { } transcript:
+                    options.Transcript = transcript;
+                    break;
                 case "-v" or "--verbose":
                     options.Verbose = true;
                     break;
@@ -383,9 +439,9 @@ internal static class Program
     private static void PrintUsage()
     {
         Console.Error.WriteLine("""
-            usage: gue <game folder or .iso> [options]
+            usage: gue <game folder, .iso or Z-code story file> [options]
               --list                  show the games found and stop
-              --game ID               run this game when there are several (rtz, znemesis, zgi)
+              --game ID               run this game when there are several (rtz, znemesis, zgi, zork1-r88)
               --scale N               window scale (default 3)
               --headless TICKS        run without a window for TICKS ticks of 1/60 s
               --screenshot FILE       headless: write the last frame to FILE
@@ -393,6 +449,8 @@ internal static class Program
               --click T:X,Y;...       headless: click the left button at tick T
               --key T:KEY;...         headless: press KEY (F2, Escape, Return, or a character) at tick T
               --wav FILE              headless: record the game's audio to FILE
+              --commands FILE         a Z-machine game: type the commands in FILE, one a line
+              --transcript FILE       headless, a Z-machine game: write its text to FILE (- for the console)
               --saves FOLDER          keep saves in FOLDER (default: the user's GUE save folder)
               --mt32-roms FOLDER      play the music on the MT-32 emulator with the ROMs in FOLDER
               --mt32-model NAME       cm32l or mt32 when FOLDER has both (default: CM-32L, as ScummVM)

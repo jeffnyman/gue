@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gue.ZMachine\Gue.ZMachine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- transcripts Rezrov itself gave, which the engine's must equal -->
+    <None Include="Oracle\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

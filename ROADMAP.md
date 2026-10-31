@@ -45,11 +45,12 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 
 | Area | Where it stands | Main open items |
 |---|---|---|
-| Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. | CI, packaging. |
+| Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.ZMachine`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. | CI, packaging. |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, sounds, music, `.red` unpacking; every resource in the RTZ archive decodes. | Nothing. |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
+| Z-MACHINE | ZM0 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected and run headless to a transcript. | The screen (ZM1), Beyond Zork (ZM2), Zork Zero (ZM3). |
 
 ## Game data
 
@@ -595,7 +596,7 @@ Two decisions, made before ZM0:
   Beyond Zork's map), through GUE's TrueType renderer, as Rezrov's graphical program sets text in
   a proportional typeface. Not the DOS text mode's 8 by 16 cells.
 
-### ZM0. The interpreter, headless
+### ZM0. The interpreter, headless: done
 
 - Copy the interpreter and what it uses; detection of story files and Blorbs (by the header's
   version, release and serial, and Rezrov's catalog of Infocom's games); an engine that runs the
@@ -603,6 +604,37 @@ Two decisions, made before ZM0:
 - Checked: Rezrov's Z-Machine tests pass in GUE; every story file in `_zcode` is detected and
   runs to its first prompt; Zork I's opening, played by commands, gives the transcript Rezrov
   itself gives (`rezrov --run`), which can be run here as the oracle.
+- Done:
+  - The copy: `Rezrov.ZMachine` and the parts of `Rezrov.Core` named above, in the namespaces
+    `Gue.ZMachine.*`. The audio engine no longer opens Windows, Linux or macOS devices itself; the
+    host will give it one.
+  - 669 of Rezrov's tests come along and pass. Their corpus (`Corpus`) is `_gue/_zcode`, or the
+    folder named by `GUE_ZCODE`; the tests return early without it. Tests of things GUE leaves
+    out, or of files only Rezrov's corpus has, were dropped:
+    - the acceptance scripts;
+    - Glulx, Arcturus and the Inform fixtures;
+    - the DOS graphics files and the standard's own text;
+    - the platform sound devices;
+    - the graphical program's screen-reader narration.
+  - Thresholds measured on Rezrov's larger corpus were set to GUE's 14 stories. For example,
+    The Undiscovered Underground stands in for Adventure as the Inform game whose status line is
+    checked.
+  - Detection (`Detection/ZMachineDetector`): every `.z1` to `.z8` file whose header is a
+    Z-machine's, named from the IFID the header works out to through the catalog of Infocom's
+    games, plus The Undiscovered Underground, which is Activision's. IDs carry the release
+    (`zork1-r88`, `zork1-r2`), since one folder holds four Zork Is. A Blorb of the same name goes
+    with its story.
+  - The engine (`ZMachineEngine`, `InterpreterThread`): the interpreter on its own thread as a
+    coroutine, as decided above. `Type` queues commands and the keyboard edits one. A game reading
+    keys gets them one at a time. Disposing an engine waiting for input unwinds its thread.
+    Headless, the text goes to `Transcript` through Rezrov's `TextWriterScreen`, with each command
+    echoed after its prompt as `rezrov --run` echoes piped input.
+  - `gue` takes a story file as well as a folder. `--commands FILE` types commands and
+    `--transcript FILE` (or `-`) writes the text out, headless.
+  - Checked (`EngineTests`): all 14 stories are detected, and each runs to its first prompt with
+    no error, Zork Zero (version 6) taking its text path. Zork I's 16-command opening, through the
+    cellar to the chasm and the score, is byte for byte the transcript of
+    `rezrov --run --seed 1`, recorded in `tests/Gue.ZMachine.Tests/Oracle`.
 
 ### ZM1. The screen, versions 1 to 5
 
