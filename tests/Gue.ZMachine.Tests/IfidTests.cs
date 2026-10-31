@@ -92,11 +92,12 @@ public class IfidTests
         var missed = new List<string>();
         var named = 0;
 
-        // The Undiscovered Underground is Activision's, written in Inform
-        // long after Infocom, and is not in the catalog.
-        foreach (var path in stories.Where(p => !Path.GetFileName(p).StartsWith("ztuu", StringComparison.Ordinal)))
+        foreach (var path in stories)
         {
-            if (Ifid.Of(File.ReadAllBytes(path)) is not { } ifid)
+            // The Undiscovered Underground and the InvisiClues were written in Inform long after
+            // Infocom, and are not in the catalog; their IFIDs carry the checksum, as Babel gives
+            // it for a story whose serial is not Infocom's
+            if (Ifid.Of(File.ReadAllBytes(path)) is not { } ifid || ifid.Count(c => c == '-') > 2)
             {
                 continue;
             }

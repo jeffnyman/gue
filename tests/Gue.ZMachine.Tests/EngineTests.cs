@@ -14,20 +14,27 @@ namespace Gue.ZMachine.Tests;
 /// </summary>
 public class EngineTests
 {
-    private static (DirectoryGameContainer Container, IReadOnlyList<DetectedGame> Games)? Stories()
+    // every story, each detected in its own folder, as the player finds it; empty without them
+    private static List<(DirectoryGameContainer Container, ZMachineDetectedGame Game)> Stories()
     {
-        var first = Corpus.StoryFiles().FirstOrDefault();
-        return first is null ? null : new EngineRegistry().Add(new ZMachineEngineProvider()).DetectInDirectory(Path.GetDirectoryName(first)!, maxDepth: 0);
+        var registry = new EngineRegistry().Add(new ZMachineEngineProvider());
+        return [.. Corpus.StoryFiles()
+            .Select(f => Path.GetDirectoryName(f)!)
+            .Distinct()
+            .Select(folder => registry.DetectInDirectory(folder, maxDepth: 0))
+            .OfType<(DirectoryGameContainer Container, IReadOnlyList<DetectedGame> Games)>()
+            .SelectMany(f => f.Games.Select(g => (f.Container, (ZMachineDetectedGame)g)))];
     }
 
     private static ZMachineEngine? Start(string gameId, HeadlessHost host, bool textOnly = false)
     {
-        if (Stories() is not var (container, games))
+        if (Stories() is not { Count: > 0 } stories)
         {
             return null;
         }
 
-        var engine = new ZMachineEngine(host, container, (ZMachineDetectedGame)games.Single(g => g.GameId == gameId)) { TextOnly = textOnly };
+        var (container, game) = stories.Single(s => s.Game.GameId == gameId);
+        var engine = new ZMachineEngine(host, container, game) { TextOnly = textOnly };
         engine.Initialize();
         return engine;
     }
@@ -38,23 +45,32 @@ public class EngineTests
     [Fact]
     public void EveryStoryIsDetectedByItsHeader()
     {
-        if (Stories() is not var (_, games))
+        var stories = Stories().Select(s => s.Game).ToList();
+        if (stories.Count == 0)
         {
             return;
         }
 
-        // named from the catalog of Infocom's games, told apart by release; the two with
-        // pictures carry the Blorb beside them
+        // named from the catalog of Infocom's games, told apart by release, and by the file's
+        // name where two have the same; the InvisiClues are stories of their own, a game's
+        // hints as menus; the two with pictures carry the Blorb beside them
         Assert.Equal(
             [
-                "beyondzork-r57", "enchanter-r29", "sorcerer-r15", "spellbreaker-r87", "wishbringer-r23",
-                "wishbringer-r69", "zorkzero-r393", "zork1-r52", "zork1-r15", "zork1-r2", "zork1-r88",
-                "zork2-r48", "zork3-r17", "ztuu-r16",
+                "beyondzork-invisiclues-r1", "beyondzork-r57",
+                "enchanter-invisiclues-r1", "enchanter-r29",
+                "sorcerer-invisiclues-r1", "sorcerer-r15", "sorcerer-r18-original", "sorcerer-r18-patched",
+                "spellbreaker-invisiclues-r1", "spellbreaker-r87-patched", "spellbreaker-r87",
+                "wishbringer-r23", "wishbringer-invisiclues-r1", "wishbringer-r69",
+                "zorkzero-invisiclues-r1", "zorkzero-r393",
+                "zork1-r52", "zork1-invisiclues-r1", "zork1-r88",
+                "zork2-invisiclues-r1", "zork2-r48",
+                "zork3-invisiclues-r1", "zork3-r17",
+                "ztuu-invisiclues-r1", "ztuu-r16",
             ],
-            games.Select(g => g.GameId));
-        var stories = games.Cast<ZMachineDetectedGame>().ToList();
+            stories.Select(g => g.GameId));
         Assert.Equal(["beyondzork-r57", "zorkzero-r393"], stories.Where(g => g.BlorbFile is not null).Select(g => g.GameId));
-        Assert.Equal(ZMachineVersion.V1, stories.Single(g => g.GameId == "zork1-r2").Version);
+        Assert.Equal("Sorcerer (patched)", stories.Single(g => g.GameId == "sorcerer-r18-patched").Title);
+        Assert.Equal("Zork I InvisiClues", stories.Single(g => g.GameId == "zork1-invisiclues-r1").Title);
         Assert.Equal("Zork: The Undiscovered Underground", stories.Single(g => g.GameId == "ztuu-r16").Title);
     }
 
@@ -63,15 +79,10 @@ public class EngineTests
     [InlineData(true)]
     public void EveryStoryRunsToItsFirstPrompt(bool textOnly)
     {
-        if (Stories() is not var (container, games))
-        {
-            return;
-        }
-
         var problems = new List<string>();
-        foreach (var game in games)
+        foreach (var (container, game) in Stories())
         {
-            using var engine = new ZMachineEngine(new HeadlessHost(), container, (ZMachineDetectedGame)game) { TextOnly = textOnly };
+            using var engine = new ZMachineEngine(new HeadlessHost(), container, game) { TextOnly = textOnly };
             engine.Initialize();
             var result = engine.Tick(TimeSpan.Zero);
 
