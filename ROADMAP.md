@@ -536,8 +536,13 @@ its data is already on disk.
   lever along its own paths, frame by frame (the mandala goes round, not straight).
 - Where they stop: Nemesis at tv30, past the dome's fists; Grand Inquisitor underground
   at uc10, through the door the spell opened.
-- Not yet in a walk: Nemesis's slot and safe controls, which are in the other worlds (the
-  monastery's me1e to me1q and vb4e, the asylum's ac4g), and its paint control (ch4g).
+- `PuzzleTests` solve, where they are, the Nemesis puzzles of the controls the walks do not
+  reach yet: the asylum's safe (ac4g) opened to its combination, each number aimed for on the
+  dial's ring and counted by its own puzzle, and the safe opened onto ac4h; the masks in
+  me1e's two slots taken out, swapped and put back; the painting at ch4g, the brush taken and
+  dragged across the canvas, which shows the hidden picture only where it goes; the flooding
+  room at vw3j, its hot movie clicked in time to escape to vw3l, and let run out to drown.
+  Every kind of control in the two games is now used in real play.
 - Each run is about 10 s.
 
 ## Later

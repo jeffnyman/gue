@@ -133,18 +133,27 @@ public sealed class SafeControl : Control
         }
 
         SetVenus();
+        short tmp2 = StateAfterClick(backgroundImageSpacePos);
+        _animation?.SeekToFrame((_curState + _statesCount - _startPointer) % _statesCount);
+        _curState = (short)((_statesCount * 2 + tmp2) % _statesCount);
+        _targetFrame = (short)((_curState + _statesCount - _startPointer) % _statesCount);
+        return true;
+    }
+
+    /// <summary>Where the dial turns to for a click on the ring at the point.</summary>
+    internal short StateAfterClick((int X, int Y) backgroundImageSpacePos)
+    {
         var tmp = (X: backgroundImageSpacePos.X - _center.X, Y: backgroundImageSpacePos.Y - _center.Y);
 
         // the arguments in this order, which Coverity questions, are what makes the puzzle work
         double dd = Math.Atan2(tmp.X, tmp.Y) * 57.29578;
         short dpState = (short)(360 / _statesCount);
         short mState = (short)((_statesCount - ((((short)dd + 540) % 360) / dpState)) % _statesCount);
-        short tmp2 = (short)((mState + _curState - _zeroPointer + _statesCount - 1) % _statesCount);
-        _animation?.SeekToFrame((_curState + _statesCount - _startPointer) % _statesCount);
-        _curState = (short)((_statesCount * 2 + tmp2) % _statesCount);
-        _targetFrame = (short)((_curState + _statesCount - _startPointer) % _statesCount);
-        return true;
+        return (short)((mState + _curState - _zeroPointer + _statesCount - 1) % _statesCount);
     }
+
+    /// <summary>The ring's middle, in the background image.</summary>
+    internal (int X, int Y) Center => _center;
 
     private bool InDial((int X, int Y) point)
     {

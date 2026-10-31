@@ -117,6 +117,9 @@ public sealed class HotMovieControl : Control
     }
 
     /// <summary>The point is in the hotspot of the frame showing, while the cycles last.</summary>
+    /// <summary>The hotspot of the frame on show, or an empty one, for tests.</summary>
+    internal ZRect CurrentHotspot => _animation is { CurFrame: >= 0 } a && a.CurFrame < _frames.Length && _cycle < _cyclesCount ? _frames[a.CurFrame] : ZRect.Empty;
+
     private bool InHotspot((int X, int Y) point)
     {
         if (_animation is null || _cycle >= _cyclesCount)
