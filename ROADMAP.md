@@ -573,23 +573,27 @@ with a Blorb of pictures) and Zork: The Undiscovered Underground (version 5).
 The source is Rezrov, an MIT-licensed C# interpreter for versions 1 to 8 (`F:\Apostle\rezrov`).
 Its Z-Machine library is copied in and becomes GUE's, as Daventry's host was: no project or
 package reference, the copied files keep their MIT notice, and a fix in one does not reach the
-other. Left out: Glulx, the Å-machine, Rezrov's four front ends, its debugger and its acceptance
-runner. Copied: `Rezrov.ZMachine` (84 files, about 17,000 lines) and the parts of `Rezrov.Core`
-it uses (Blorb, picture readers, AIFF sound, story format detection), with their tests.
+other. Copied: `Rezrov.ZMachine` (84 files, about 17,000 lines) and the parts of `Rezrov.Core`
+it uses (Blorb, picture readers, AIFF sound, story format detection), with their tests. For the
+screen, the model is Rezrov's graphical program (`Rezrov.Gui`): the interpreter library already
+lays out the windows, the version 6 screen, the pictures and the colours, and the graphical
+program paints that layout and wraps proportional text (`Board`, `BufferText`). GUE ports that
+painting onto its own surfaces and TrueType renderer; the Avalonia toolkit it is written for does
+not come along. Left out: Glulx, the Å-machine, Rezrov's terminal programs (`rezrov-tui`,
+`rezrov-gtui`), the graphical program's Glulx, Å-machine and debugger parts, the debugger and the
+acceptance runner.
 
 Two decisions, made before ZM0:
 
 - **How it runs.** Rezrov's interpreter blocks when it reads a line or a key; GUE's engines are
-  stepped by the host and never block. Recommended: run the interpreter on its own thread as a
-  coroutine, handing control back and forth, so that only one side ever runs at a time: `Tick`
-  passes the player's input in and waits until the interpreter asks for more, or ends. That keeps
-  the copied interpreter as it is and the engine deterministic headless. (Rezrov's own pixel front
-  end runs it on a worker thread too.) The alternative, making the interpreter's input path async
-  as MADE's kernel calls are, would change copied code throughout the instruction loop.
-- **How the text looks.** Infocom's PC interpreters drew in the DOS text mode, 80 columns of 8 by
-  16 cells on a 640 by 400 screen. Recommended: Rezrov's own 8 by 16 font, drawn by hand for its
-  pixel front end, which is close to that and needs no font renderer. The alternative is
-  Liberation Mono through GUE's TrueType renderer, which would look modern.
+  stepped by the host and never block. The interpreter runs on its own thread as a coroutine,
+  handing control back and forth, so that only one side ever runs at a time: `Tick` passes the
+  player's input in and waits until the interpreter asks for more, or ends. That keeps the copied
+  interpreter as it is and the engine deterministic headless.
+- **How the text looks.** Modern: proportional text in the Liberation fonts (Serif or Sans for
+  the game's normal text, Mono for its fixed-pitch text: the status line, the upper window,
+  Beyond Zork's map), through GUE's TrueType renderer, as Rezrov's graphical program sets text in
+  a proportional typeface. Not the DOS text mode's 8 by 16 cells.
 
 ### ZM0. The interpreter, headless
 
@@ -602,8 +606,9 @@ Two decisions, made before ZM0:
 
 ### ZM1. The screen, versions 1 to 5
 
-- The window drawn by GUE: the status line, the upper and lower windows, styles and colours,
-  scrolling, the cursor and line input with editing, "[MORE]" where the text overflows; saves and
+- The window drawn by GUE after Rezrov's graphical program: the status line, the upper and lower
+  windows, styles and colours, proportional text wrapped as `BufferText` wraps it, scrolling, the
+  cursor and line input with editing, "[MORE]" where the text overflows; saves and
   restores as Quetzal files in GUE's save store, with a way to name or pick them inside the game's
   own prompts.
 - Checked: each version 1 to 5 game played a few turns in the window and headless; a save made
