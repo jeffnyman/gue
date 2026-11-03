@@ -1,1 +1,9 @@
 #nullable enable
+Gue.ZVision.ZVisionEngineProvider
+Gue.ZVision.ZVisionEngineProvider.Create(Gue.Core.Hosting.IHost! host, Gue.Core.Storage.IGameContainer! game, Gue.Core.Hosting.DetectedGame! detected) -> Gue.Core.Hosting.Engine!
+Gue.ZVision.ZVisionEngineProvider.Detect(Gue.Core.Storage.IGameContainer! game) -> System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>!
+Gue.ZVision.ZVisionEngineProvider.Id.get -> string!
+Gue.ZVision.ZVisionEngineProvider.Log.get -> Gue.Core.Hosting.ILog!
+Gue.ZVision.ZVisionEngineProvider.Log.init -> void
+Gue.ZVision.ZVisionEngineProvider.ZVisionEngineProvider() -> void
+const Gue.ZVision.ZVisionEngineProvider.EngineId = "zvision" -> string!

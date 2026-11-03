@@ -1,11 +1,1 @@
 #nullable enable
-Gue.Made.MadeEngineProvider
-Gue.Made.MadeEngineProvider.Create(Gue.Core.Hosting.IHost! host, Gue.Core.Storage.IGameContainer! game, Gue.Core.Hosting.DetectedGame! detected) -> Gue.Core.Hosting.Engine!
-Gue.Made.MadeEngineProvider.Detect(Gue.Core.Storage.IGameContainer! game) -> System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>!
-Gue.Made.MadeEngineProvider.Id.get -> string!
-Gue.Made.MadeEngineProvider.Log.get -> Gue.Core.Hosting.ILog!
-Gue.Made.MadeEngineProvider.Log.init -> void
-Gue.Made.MadeEngineProvider.MadeEngineProvider() -> void
-Gue.Made.MadeEngineProvider.Mt32Roms.get -> Gue.Audio.Mt32.Mt32RomSet?
-Gue.Made.MadeEngineProvider.Mt32Roms.init -> void
-const Gue.Made.MadeEngineProvider.EngineId = "made" -> string!

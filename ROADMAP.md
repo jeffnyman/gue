@@ -781,9 +781,10 @@ Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the sh
 - Tests whose theories took an internal enum (`ZMachineVersion`, `TextAlign`, `MadeFeatures`,
   `InterpreterNumber`) take its name, as xUnit's public test methods cannot take internal types: 34
   of them.
-- Package validation has no baseline for 0.2.0, whose narrowing is on purpose; once 0.2.0-alpha is
-  published, each release is compared with the one before, and `PublicAPI.Unshipped.txt` moves to
-  `PublicAPI.Shipped.txt`.
+- Package validation had no baseline for 0.2.0, whose narrowing is on purpose. 0.2.0-alpha was
+  published on 2026-11-03, the packages with their nuget.org README and icon; since, each library
+  is compared with it when packed (`PackageValidationBaselineVersion` in `Directory.Build.targets`,
+  as Daventry's), and its API is in `PublicAPI.Shipped.txt`.
 
 ## Later
 

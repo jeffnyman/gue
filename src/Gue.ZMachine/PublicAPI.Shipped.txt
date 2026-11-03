@@ -1,1 +1,9 @@
 #nullable enable
+Gue.ZMachine.ZMachineEngineProvider
+Gue.ZMachine.ZMachineEngineProvider.Create(Gue.Core.Hosting.IHost! host, Gue.Core.Storage.IGameContainer! game, Gue.Core.Hosting.DetectedGame! detected) -> Gue.Core.Hosting.Engine!
+Gue.ZMachine.ZMachineEngineProvider.Detect(Gue.Core.Storage.IGameContainer! game) -> System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>!
+Gue.ZMachine.ZMachineEngineProvider.Id.get -> string!
+Gue.ZMachine.ZMachineEngineProvider.Log.get -> Gue.Core.Hosting.ILog!
+Gue.ZMachine.ZMachineEngineProvider.Log.init -> void
+Gue.ZMachine.ZMachineEngineProvider.ZMachineEngineProvider() -> void
+const Gue.ZMachine.ZMachineEngineProvider.EngineId = "zmachine" -> string!

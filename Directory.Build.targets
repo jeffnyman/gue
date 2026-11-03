@@ -11,6 +11,14 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
+
+  <!-- each library is compared with the last release on nuget.org when it is packed: a public
+       member that was there and is not now fails the pack. Move it to each release once that is
+       published; a break meant on purpose goes in a CompatibilitySuppressions.xml beside the
+       project, for review, until the baseline moves past it -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true' And '$(PackAsTool)' != 'true'">
+    <PackageValidationBaselineVersion>0.2.0-alpha</PackageValidationBaselineVersion>
+  </PropertyGroup>
   <!-- GUE's libraries share their internals with one another (InternalsVisibleTo), so a package
        must be used with the very release of the GUE packages it was built with: each dependency on
        another GUE project is to that version exactly, [1.2.3], not "1.2.3 or later". -->

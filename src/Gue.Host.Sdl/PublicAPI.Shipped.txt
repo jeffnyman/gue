@@ -1,1 +1,32 @@
 #nullable enable
+Gue.Host.Sdl.SdlHost
+Gue.Host.Sdl.SdlHost.Audio.get -> Gue.Core.Hosting.IAudioDriver!
+Gue.Host.Sdl.SdlHost.Dispose() -> void
+Gue.Host.Sdl.SdlHost.Graphics.get -> Gue.Core.Graphics.IGraphicsDriver!
+Gue.Host.Sdl.SdlHost.Input.get -> Gue.Core.Input.IInputDriver!
+Gue.Host.Sdl.SdlHost.Log.get -> Gue.Core.Hosting.ILog!
+Gue.Host.Sdl.SdlHost.MaxSleep.get -> System.TimeSpan
+Gue.Host.Sdl.SdlHost.MaxSleep.set -> void
+Gue.Host.Sdl.SdlHost.Run(Gue.Core.Hosting.Engine! engine, int? maxTicks = null) -> long
+Gue.Host.Sdl.SdlHost.Saves.get -> Gue.Core.Storage.ISaveStore!
+Gue.Host.Sdl.SdlHost.SdlHost(Gue.Host.Sdl.SdlHostOptions? options = null) -> void
+Gue.Host.Sdl.SdlHostOptions
+Gue.Host.Sdl.SdlHostOptions.AspectRatioCorrection.get -> bool
+Gue.Host.Sdl.SdlHostOptions.AspectRatioCorrection.init -> void
+Gue.Host.Sdl.SdlHostOptions.Fullscreen.get -> bool
+Gue.Host.Sdl.SdlHostOptions.Fullscreen.init -> void
+Gue.Host.Sdl.SdlHostOptions.Icon.get -> Gue.Core.Graphics.WindowIcon?
+Gue.Host.Sdl.SdlHostOptions.Icon.init -> void
+Gue.Host.Sdl.SdlHostOptions.Log.get -> Gue.Core.Hosting.ILog!
+Gue.Host.Sdl.SdlHostOptions.Log.init -> void
+Gue.Host.Sdl.SdlHostOptions.SampleRate.get -> int
+Gue.Host.Sdl.SdlHostOptions.SampleRate.init -> void
+Gue.Host.Sdl.SdlHostOptions.Saves.get -> Gue.Core.Storage.ISaveStore!
+Gue.Host.Sdl.SdlHostOptions.Saves.init -> void
+Gue.Host.Sdl.SdlHostOptions.Scale.get -> int
+Gue.Host.Sdl.SdlHostOptions.Scale.init -> void
+Gue.Host.Sdl.SdlHostOptions.SdlHostOptions() -> void
+Gue.Host.Sdl.SdlHostOptions.Title.get -> string!
+Gue.Host.Sdl.SdlHostOptions.Title.init -> void
+Gue.Host.Sdl.SdlHostOptions.Volume.get -> int
+Gue.Host.Sdl.SdlHostOptions.Volume.init -> void
