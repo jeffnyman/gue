@@ -14,9 +14,6 @@
     <ProjectReference Include="..\Gue.Audio\Gue.Audio.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="LICENSE" Pack="true" PackagePath="licenses/Gue.ZMachine/" />
-  </ItemGroup>
-  <ItemGroup>
     <!-- Liberation Mono, the face the screen is set in; see Fonts/LICENSE -->
     <EmbeddedResource Include="Fonts\*.ttf" LogicalName="Gue.ZMachine.Fonts.%(Filename)%(Extension)" />
     <None Include="Fonts\LICENSE" Pack="true" PackagePath="fonts/" />

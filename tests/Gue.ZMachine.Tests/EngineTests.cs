@@ -14,6 +14,33 @@ namespace Gue.ZMachine.Tests;
 /// </summary>
 public class EngineTests
 {
+    /// <summary>
+    /// The registry finds a story by its file as well as by its folder: given the file, the one
+    /// story it is, by its <see cref="DetectedGame.GameFile"/>; given the folder, every story there.
+    /// </summary>
+    [Fact]
+    public void DetectAtFindsAStoryByItsFile()
+    {
+        if (Corpus.StoryFile("zork1-r88-s840726.z3") is not { } story)
+        {
+            return;
+        }
+
+        var registry = new EngineRegistry().Add(new ZMachineEngineProvider());
+        var found = Assert.Single(registry.DetectAt(story));
+        var game = Assert.Single(found.Games);
+        Assert.Equal("zork1-r88-s840726.z3", game.GameFile);
+        Assert.Equal("zork1-r88", game.GameId);
+
+        var inFolder = Assert.Single(registry.DetectAt(Path.GetDirectoryName(story)!));
+        Assert.True(inFolder.Games.Count > 1);
+        Assert.Contains(inFolder.Games, g => g.GameFile == "zork1-r88-s840726.z3");
+
+        // a file of the folder that is no story is no game
+        string other = Directory.GetFiles(Path.GetDirectoryName(story)!).First(f => !Corpus.StoryFiles().Contains(f));
+        Assert.Empty(registry.DetectAt(other));
+    }
+
     // every story, each detected in its own folder, as the player finds it; empty without them
     private static List<(DirectoryGameContainer Container, ZMachineDetectedGame Game)> Stories()
     {

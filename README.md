@@ -85,6 +85,7 @@ picks one (`rtz`, `znemesis`, `zgi`, `zork1-r88`).
 | `--saves FOLDER` | Where saves are kept, instead of the user's GUE save folder. |
 | `--commands FILE` | For a Z-machine game: types the commands in the file, one a line. |
 | `-v`, `--verbose` | Debug logging. |
+| `--version` | Prints the player's version. |
 
 Each game saves the way it did: Return to Zork and the Z-Vision games through their own screens,
 and the Infocom games with SAVE and RESTORE, which ask for a name in the game's own window.
@@ -115,9 +116,9 @@ dotnet add package Gue.ZVision --prerelease
 dotnet add package Gue.ZMachine --prerelease
 ```
 
-Each engine is a provider. An `EngineRegistry` of them finds the games in a folder (or a disc
-image; for the Infocom games, the folder their stories are in) and creates the engine for one,
-which a host then runs: the `HeadlessHost` here, or `Gue.Host.Sdl`'s `SdlHost` for a window.
+Each engine is a provider. An `EngineRegistry` of them finds the games at a path (a game's folder,
+a disc image, or a story file) and creates the engine for one, which a host then runs: the
+`HeadlessHost` here, or `Gue.Host.Sdl`'s `SdlHost` for a window.
 
 ```csharp
 using Gue.Core.Hosting;
@@ -232,6 +233,6 @@ Copyright (C) 2026 [Jeff Nyman][owner]
 [owner]: https://github.com/jeffnyman
 [GNU General Public License]: https://www.gnu.org/licenses/gpl-3.0.en.html
 
-Portions derived from ScummVM, copyright the ScummVM Team. The Z-Machine interpreter is copied
-from [Rezrov](https://github.com/jeffnyman/rezrov), under the MIT license (`src/Gue.ZMachine/LICENSE`).
-The Liberation fonts are under the SIL Open Font License.
+Portions derived from ScummVM, copyright the ScummVM Team. The Z-Machine interpreter began as
+[Rezrov](https://github.com/jeffnyman/rezrov), by the same author, and is under the GPL with the
+rest of GUE. The Liberation fonts are under the SIL Open Font License.

@@ -574,7 +574,8 @@ with a Blorb of pictures) and Zork: The Undiscovered Underground (version 5).
 The source is Rezrov, an MIT-licensed C# interpreter for versions 1 to 8 (`F:\Apostle\rezrov`).
 Its Z-Machine library is copied in and becomes GUE's, as Daventry's host was: no project or
 package reference, the copied files keep their MIT notice, and a fix in one does not reach the
-other. Copied: `Rezrov.ZMachine` (84 files, about 17,000 lines) and the parts of `Rezrov.Core`
+other. (Since 2026-11-03 the interpreter is under the GPL with the rest of GUE: its author,
+Rezrov's, relicensed it, and `src/Gue.ZMachine/LICENSE`, the MIT text, is gone.) Copied: `Rezrov.ZMachine` (84 files, about 17,000 lines) and the parts of `Rezrov.Core`
 it uses (Blorb, picture readers, AIFF sound, story format detection), with their tests. For the
 screen, the model is Rezrov's graphical program (`Rezrov.Gui`): the interpreter library already
 lays out the windows, the version 6 screen, the pictures and the colours in a grid of character
@@ -785,6 +786,31 @@ Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the sh
   published on 2026-11-03, the packages with their nuget.org README and icon; since, each library
   is compared with it when packed (`PackageValidationBaselineVersion` in `Directory.Build.targets`,
   as Daventry's), and its API is in `PublicAPI.Shipped.txt`.
+
+## Toward 1.0
+
+- The README (2026-11-03): the title, badges, author and GPL notice of the other projects; a
+  screenshot of each game, taken headless, three to a row as Daventry's; installing, running, the
+  game data each game needs, headless runs, the library, and the known limitations. Its library
+  example was built and run against the 0.2.0-alpha packages from nuget.org, outside the
+  repository, on Return to Zork's folder and on Zork I's.
+- `EngineRegistry.DetectAt` takes a story file too: given a file that is no `.iso`, it detects
+  the file's folder and keeps the games whose new `DetectedGame.GameFile` is that file (a Z-code
+  story's, null for a game made of a folder). The player had done this with the Z-machine's
+  internal detection type; it calls `DetectAt` now (`DetectAtFindsAStoryByItsFile`).
+- `gue --version` prints the player's version, as Distaff's and Maniacal's do.
+- The Z-Machine interpreter is under the GPL with the rest of GUE, relicensed by Rezrov's author:
+  the MIT `LICENSE` beside it, which the `Gue.ZMachine` package carried, is removed, and the
+  README says so. The packages' licence was `GPL-3.0-or-later` already.
+- The test assemblies fail when they run at once, and pass one at a time: 17 tests on
+  2026-11-03, each `UnauthorizedAccessException: Access to the path '...\_zcode\...' is denied`
+  on a plain read of a story file. The game files are read only, with `FileShare.Read`
+  (`DirectoryGameContainer`, `IsoGameContainer`) or `File.ReadAllBytes`; nothing writes under the
+  game folders; a sharing conflict would be an `IOException`. The machine's real-time antivirus
+  is Norton 360 (Windows Defender is off), which refuses a read while it scans the same file for
+  another process: Daventry's suite meets the same on its game library. The fix is an exclusion
+  for the game folders in the antivirus, not a retry in the code; until then the test projects
+  are run one at a time.
 
 ## Later
 

@@ -33,6 +33,13 @@ public record DetectedGame(
         }
     }
 
+    /// <summary>
+    /// The one file the game is, when it is one: a Z-code story, which shares its folder with
+    /// others; null for a game made of its folder's files. <see cref="EngineRegistry.DetectAt"/>
+    /// given such a file finds this game by it.
+    /// </summary>
+    public virtual string? GameFile => null;
+
     /// <inheritdoc/>
     public sealed override string ToString()
         => Variant.Length == 0 ? $"{Title} [{EngineId}:{GameId}]" : $"{Title} ({Variant}) [{EngineId}:{GameId}]";
@@ -111,14 +118,25 @@ public sealed class EngineRegistry
         => DetectInFolder(tree, string.Empty, maxDepth);
 
     /// <summary>
-    /// The games at a path: in a folder as <see cref="DetectInDirectory"/> finds them, or every game
-    /// on an ISO 9660 disc image (a file ending in ".iso"). Empty when there are none.
+    /// The games at a path: in a folder as <see cref="DetectInDirectory"/> finds them; every game
+    /// on an ISO 9660 disc image (a file ending in ".iso"); or the game a file is, such as a Z-code
+    /// story, found in its folder by its <see cref="DetectedGame.GameFile"/>. Empty when there are
+    /// none.
     /// </summary>
     public IReadOnlyList<(IGameContainer Container, IReadOnlyList<DetectedGame> Games)> DetectAt(string path)
     {
         if (File.Exists(path) && path.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
         {
             return [.. DetectAllInContainer(new IsoGameContainer(path)).Select(f => ((IGameContainer)f.Container, f.Games))];
+        }
+
+        if (File.Exists(path))
+        {
+            // a game that is one file, found among the others in its folder
+            string name = Path.GetFileName(path);
+            return [.. DetectAt(Path.GetDirectoryName(Path.GetFullPath(path))!)
+                .Select(f => (f.Container, Games: (IReadOnlyList<DetectedGame>)[.. f.Games.Where(g => string.Equals(g.GameFile, name, StringComparison.OrdinalIgnoreCase))]))
+                .Where(f => f.Games.Count > 0)];
         }
 
         return DetectInDirectory(path) is var (container, games) ? [(container, games)] : [];

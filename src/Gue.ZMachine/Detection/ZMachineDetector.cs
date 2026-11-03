@@ -20,7 +20,11 @@ internal sealed record ZMachineDetectedGame(
     ZMachineVersion Version,
     int Release,
     string Serial)
-    : DetectedGame(ZMachineEngineProvider.EngineId, GameId, Title, $"release {Release} / {Serial}, version {(int)Version}");
+    : DetectedGame(ZMachineEngineProvider.EngineId, GameId, Title, $"release {Release} / {Serial}, version {(int)Version}")
+{
+    /// <inheritdoc/>
+    public override string? GameFile => StoryFile;
+}
 
 /// <summary>
 /// Finds the Z-code story files in a container: every file named <c>.z1</c> to <c>.z8</c> whose
