@@ -21,6 +21,38 @@ but GUE depends on neither project and each evolves separately.
 
 GUE is not a ScummVM fork.
 
+## Screenshots
+
+Taken by the headless player from the games' own data, at their native sizes: Return to Zork's
+320×200, the Z-Vision games' 640×480, and the Z-machine's window.
+
+<table>
+<tr><th colspan="3">Return to Zork (MADE, 1993)</th></tr>
+<tr>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/rtz-west-of-house.png" width="280" alt="West of House, as the opening recalls it"><br>West of House, as the opening recalls it</td>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/rtz-arch.png" width="280" alt="The opening, in live action"><br>The opening, in live action</td>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/rtz-path.png" width="280" alt="The Valley of the Vultures"><br>The Valley of the Vultures</td>
+</tr>
+<tr><th colspan="3">Zork Nemesis (Z-Vision, 1996)</th></tr>
+<tr>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/znemesis-title.png" width="280" alt="The title"><br>The title</td>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/znemesis-stone.png" width="280" alt="The opening"><br>The opening</td>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/znemesis-temple.png" width="280" alt="The Temple"><br>The Temple</td>
+</tr>
+<tr><th colspan="3">Zork: Grand Inquisitor (Z-Vision, 1997)</th></tr>
+<tr>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zgi-newspaper.png" width="280" alt="The opening's newsreel"><br>The opening's newsreel</td>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zgi-white-house.png" width="280" alt="The condemned White House"><br>The condemned White House</td>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zgi-dusk.png" width="280" alt="Port Foozle at curfew"><br>Port Foozle at curfew</td>
+</tr>
+<tr><th colspan="3">Infocom's Z-machine games</th></tr>
+<tr>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zork1-west-of-house.png" width="280" alt="Zork I (1980)"><br>Zork I (1980)</td>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/beyondzork-hilltop.png" width="280" alt="Beyond Zork (1987)"><br>Beyond Zork (1987)</td>
+<td align="center" valign="top"><img src="https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zork0-banquet-hall.png" width="280" alt="Zork Zero (1988)"><br>Zork Zero (1988)</td>
+</tr>
+</table>
+
 ## Status
 
 The three graphical games play in the window, with their saves. The Z-machine games play in the

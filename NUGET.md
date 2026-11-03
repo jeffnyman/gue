@@ -15,6 +15,35 @@ but GUE depends on neither project and each evolves separately.
 
 GUE is not a ScummVM fork.
 
+## Screenshots
+
+Taken by the headless player from the games' own data, at their native sizes: Return to Zork's
+320×200, the Z-Vision games' 640×480, and the Z-machine's window.
+
+**Return to Zork (MADE, 1993)**
+
+| West of House, as the opening recalls it | The opening, in live action | The Valley of the Vultures |
+|---|---|---|
+| ![West of House, as the opening recalls it](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/rtz-west-of-house.png) | ![The opening, in live action](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/rtz-arch.png) | ![The Valley of the Vultures](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/rtz-path.png) |
+
+**Zork Nemesis (Z-Vision, 1996)**
+
+| The title | The opening | The Temple |
+|---|---|---|
+| ![The title](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/znemesis-title.png) | ![The opening](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/znemesis-stone.png) | ![The Temple](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/znemesis-temple.png) |
+
+**Zork: Grand Inquisitor (Z-Vision, 1997)**
+
+| The opening's newsreel | The condemned White House | Port Foozle at curfew |
+|---|---|---|
+| ![The opening's newsreel](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zgi-newspaper.png) | ![The condemned White House](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zgi-white-house.png) | ![Port Foozle at curfew](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zgi-dusk.png) |
+
+**Infocom's Z-machine games**
+
+| Zork I (1980) | Beyond Zork (1987) | Zork Zero (1988) |
+|---|---|---|
+| ![Zork I (1980)](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zork1-west-of-house.png) | ![Beyond Zork (1987)](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/beyondzork-hilltop.png) | ![Zork Zero (1988)](https://raw.githubusercontent.com/jeffnyman/gue/main/assets/screenshots/zork0-banquet-hall.png) |
+
 ## Status
 
 The three graphical games play in the window, with their saves. The Z-machine games play in the
@@ -70,6 +99,6 @@ Copyright (C) 2026 [Jeff Nyman][owner]
 [owner]: https://github.com/jeffnyman
 [GNU General Public License]: https://www.gnu.org/licenses/gpl-3.0.en.html
 
-Portions derived from ScummVM, copyright the ScummVM Team. The Z-machine interpreter is copied
-from Rezrov, under the MIT license (`src/Gue.ZMachine/LICENSE`). The Liberation fonts are under
-the SIL Open Font License.
+Portions derived from ScummVM, copyright the ScummVM Team. The Z-Machine interpreter is copied
+from [Rezrov](https://github.com/jeffnyman/rezrov), under the MIT license (`src/Gue.ZMachine/LICENSE`).
+The Liberation fonts are under the SIL Open Font License.
