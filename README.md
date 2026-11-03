@@ -53,11 +53,115 @@ Taken by the headless player from the games' own data, at their native sizes: Re
 </tr>
 </table>
 
+## Getting started
+
+### Game data
+
+GUE ships no game data: point it at a game as it came on its disc, or as ScummVM keeps it.
+
+| Game | What GUE needs |
+|---|---|
+| Return to Zork | The CD's `RTZCD.DAT` and `RTZCD.PRJ` (or the V1.0 `RTZCD.RED`), its `.PMV` movies, and its CD audio as `Track01.flac` and on, as ScummVM wants them. Every DOS release in ScummVM's table is recognised. |
+| Zork Nemesis | The game's data and art: `znemscr` with `medium.zix`, `zassets`, `Disc2` and `Disc3`, as the Grand Inquisitor DVD carries it, with the Liberation TrueType fonts ScummVM uses in place of the Windows fonts. |
+| Zork: Grand Inquisitor | The game's folder from its CD or DVD, or the DVD's `.iso` itself, read in place (the DVD carries Zork Nemesis too). |
+| Infocom's games | The story files (`.z3`, `.z5`, `.z6`); Beyond Zork's and Zork Zero's pictures from their Blorb file beside the story, with the same name (`zork0-r393-s890714.blb`). |
+
+### Running
+
+With the [.NET 10 runtime](https://dotnet.microsoft.com/download), install the player from NuGet:
+
+```
+dotnet tool install -g Gue.Player --prerelease
+gue <game folder, .iso or story file>
+```
+
+`gue <folder> --list` lists the games a folder holds; when it holds more than one, `--game ID`
+picks one (`rtz`, `znemesis`, `zgi`, `zork1-r88`).
+
+| Option | What it does |
+|---|---|
+| `--scale N` | The window's size: 3 times the game's by default, 1 for a Z-machine game. |
+| `--mt32-roms FOLDER`, `--mt32-model NAME` | Return to Zork's music on an emulated MT-32, from a folder holding a control and a PCM ROM; `cm32l` or `mt32` when it holds both (the CM-32L by default, as ScummVM). |
+| `--saves FOLDER` | Where saves are kept, instead of the user's GUE save folder. |
+| `--commands FILE` | For a Z-machine game: types the commands in the file, one a line. |
+| `-v`, `--verbose` | Debug logging. |
+
+Each game saves the way it did: Return to Zork and the Z-Vision games through their own screens,
+and the Infocom games with SAVE and RESTORE, which ask for a name in the game's own window.
+Return to Zork's and the Z-Vision games' saves are in ScummVM's format. Alt+Enter or F11 switches
+to the full screen and back; Ctrl+Alt+Up and Ctrl+Alt+Down change the volume, and Ctrl+Alt+M
+mutes it.
+
+### Headless
+
+The same engines run without a window, for a number of ticks of 1/60 s, from scripted clicks and
+keys, and write what they show and play:
+
+```
+gue <game> --headless 3600 --click 3000:320,352 --screenshot end.png --wav sound.wav
+```
+
+`--shots FOLDER` writes a frame every `--shot-every` ticks (60 by default), and `--key T:KEY`
+presses a key at a tick (`F2`, `Escape`, `Return`, or a character). For a Z-machine game,
+`--transcript FILE` runs it with no screen at all and writes its text (`-` for the console).
+
+### As a library
+
+The engines are libraries on nuget.org too, behind the same host contract:
+
+```
+dotnet add package Gue.Made --prerelease
+dotnet add package Gue.ZVision --prerelease
+dotnet add package Gue.ZMachine --prerelease
+```
+
+Each engine is a provider. An `EngineRegistry` of them finds the games in a folder (or a disc
+image; for the Infocom games, the folder their stories are in) and creates the engine for one,
+which a host then runs: the `HeadlessHost` here, or `Gue.Host.Sdl`'s `SdlHost` for a window.
+
+```csharp
+using Gue.Core.Hosting;
+using Gue.Made;
+using Gue.ZMachine;
+using Gue.ZVision;
+
+var registry = new EngineRegistry()
+    .Add(new MadeEngineProvider())
+    .Add(new ZVisionEngineProvider())
+    .Add(new ZMachineEngineProvider());
+
+var (container, games) = registry.DetectAt(path)[0];
+Console.WriteLine(games[0]);                  // Return to Zork (V1.1, 12/7/93, installed, CD) [made:rtz]
+
+var host = new HeadlessHost();
+using var engine = registry.Create(host, container, games[0]);
+host.Run(engine, 600);                        // ten seconds of 1/60 s ticks
+File.WriteAllBytes("screen.png", host.Graphics.EncodePng());
+```
+
+`MadeEngineProvider.Mt32Roms` plays Return to Zork's music on the MT-32 (`Mt32RomSet.FromDirectory`
+reads the ROMs). Every public member is documented, and the public API is kept in each library's
+`PublicAPI.*.txt`: a change to it fails the build until it is written there, and packing compares
+each library with the last release on nuget.org. GUE's packages share their internals with one
+another, so each depends on the others at its own version exactly.
+
 ## Status
 
 The three graphical games play in the window, with their saves. The Z-machine games play in the
 window too, versions 1 to 6, with Beyond Zork's and Zork Zero's pictures and the mouse.
 [ROADMAP.md](ROADMAP.md) has the stages, what is in scope and what is not.
+
+## Known limitations
+
+- **Grand Inquisitor's DVD movies** play in their low resolution: the DVD's high-resolution MPEG-2
+  movies need an MPEG-2 and AC-3 decoder, which ScummVM itself takes from libraries and goes
+  without when they are absent.
+- **The other MADE games** (The Manhole, Leather Goddesses of Phobos 2, Rodney's Funscreen, the
+  Richard Scarry discs) are not played: GUE is for the Zork games.
+- **Return to Zork's floppy release and demo** are recognised, but have not been played: only its
+  CD releases have.
+- **Played on Windows.** GUE is built and tested on Linux and macOS on every push, but its window
+  has not yet been played there.
 
 ## Building
 
