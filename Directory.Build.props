@@ -17,20 +17,25 @@
 
   <PropertyGroup>
     <Product>GUE</Product>
-    <Authors>GUE contributors</Authors>
-    <Copyright>Copyright (c) GUE contributors. Portions derived from ScummVM, copyright the ScummVM Team.</Copyright>
+    <Authors>Jeff Nyman</Authors>
+    <Copyright>Copyright (c) Jeff Nyman. Portions derived from ScummVM, copyright the ScummVM Team; the Z-machine interpreter from Rezrov, copyright Jeff Nyman.</Copyright>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <VersionPrefix>0.1.0</VersionPrefix>
     <VersionSuffix>alpha</VersionSuffix>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/jeffnyman/gue</RepositoryUrl>
     <PackageProjectUrl>https://github.com/jeffnyman/gue</PackageProjectUrl>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- nuget.org renders a package's README as Markdown alone, without the HTML the GitHub one
+         uses: the packages carry NUGET.md, the same in Markdown, with links that work there -->
+    <PackageReadmeFile>NUGET.md</PackageReadmeFile>
+    <!-- the title's emblem at 128 pixels, for the packages' listing on nuget.org -->
+    <PackageIcon>icon.png</PackageIcon>
     <PackageTags>zork;made;zvision;z-machine;infocom;activision;adventure;interpreter;scummvm;retro;games</PackageTags>
     <PackageReleaseNotes>First prerelease. Return to Zork on the MADE engine, Zork Nemesis and Zork: Grand Inquisitor on the Z-Vision engine, and Infocom's Z-machine games of versions 1 to 6, Beyond Zork's and Zork Zero's pictures included: each plays in the window, with its saves.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
-    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)NUGET.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)assets/icon.png" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
 </Project>
