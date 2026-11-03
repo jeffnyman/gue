@@ -9,7 +9,7 @@ namespace Gue.ZMachine.Instructions;
 /// is extended form, and anything else is long form. The form decides
 /// where the operand count and the operand types come from.
 /// </remarks>
-public enum InstructionForm
+internal enum InstructionForm
 {
     LongForm,
     ShortForm,

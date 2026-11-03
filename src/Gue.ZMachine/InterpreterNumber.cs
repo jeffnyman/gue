@@ -14,7 +14,7 @@ namespace Gue.ZMachine;
 /// [zm 11.1.3.1] Modern games are strongly discouraged from testing this
 /// value for anything that changes gameplay.
 /// </remarks>
-public enum InterpreterNumber : byte
+internal enum InterpreterNumber : byte
 {
     Unspecified = 0,
 

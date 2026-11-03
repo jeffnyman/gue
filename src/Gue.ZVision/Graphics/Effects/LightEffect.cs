@@ -6,7 +6,7 @@ namespace Gue.ZVision.Graphics.Effects;
 /// map, those near the colour of one point of the background, go up or down by the same amount in
 /// each component, a step a time between the limits the map leaves room for.
 /// </summary>
-public sealed class LightEffect : GraphicsEffect
+internal sealed class LightEffect : GraphicsEffect
 {
     private readonly List<EffectMapUnit>? _map;
     private readonly int _minD;

@@ -5,7 +5,7 @@ using Gue.ZVision.Scripting;
 namespace Gue.ZVision.Graphics;
 
 /// <summary>Where things go on the 640x480 screen: ScummVM's <c>ScreenLayout</c>.</summary>
-public sealed record ScreenLayout(ZRect ScreenArea, ZRect MenuArea, ZRect WorkingArea, ZRect TextArea)
+internal sealed record ScreenLayout(ZRect ScreenArea, ZRect MenuArea, ZRect WorkingArea, ZRect TextArea)
 {
     /// <summary>Nemesis: the playfield in the middle, as the released game had it.</summary>
     public static ScreenLayout Nemesis { get; } = new(ZRect.FromSize(640, 480), ZRect.At(64, 0, 512, 32), ZRect.At(64, 80, 512, 320), ZRect.At(64, 420, 512, 60));
@@ -23,7 +23,7 @@ public sealed record ScreenLayout(ZRect ScreenArea, ZRect MenuArea, ZRect Workin
 /// Left out: the DVD's high-resolution mode and the wide-screen option, which need the MPEG-2
 /// movies; the frame limiter and "can render" check, which the engine's loop does.
 /// </remarks>
-public sealed class RenderManager
+internal sealed class RenderManager
 {
     private readonly ZVisionEngine _engine;
     private readonly ScreenLayout _layout;

@@ -43,17 +43,22 @@ public sealed class IsoGameContainer : IGameContainer
         ReadTree(image);
     }
 
+    /// <inheritdoc />
     public string Name { get; }
 
     /// <summary>The volume identifier from the primary volume descriptor, e.g. "ZGI_DVD".</summary>
     public string VolumeId { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
     public IEnumerable<string> EnumerateFiles() => _files.Keys;
 
+    /// <inheritdoc />
     public bool Exists(string name) => _files.ContainsKey(Normalize(name));
 
+    /// <inheritdoc />
     public long GetLength(string name) => Resolve(name).Length;
 
+    /// <inheritdoc />
     public Stream Open(string name)
     {
         var (offset, length) = Resolve(name);

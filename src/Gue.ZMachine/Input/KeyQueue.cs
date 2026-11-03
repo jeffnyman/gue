@@ -9,13 +9,13 @@ namespace Gue.ZMachine.Input;
 /// <param name="Zscii">The key, or for a click its click character; 0 for a command.</param>
 /// <param name="Click">Where a click was, or null.</param>
 /// <param name="Command">A command to enter whole, or null.</param>
-public readonly record struct KeyPress(ushort Zscii, MouseClick? Click, string? Command);
+internal readonly record struct KeyPress(ushort Zscii, MouseClick? Click, string? Command);
 
 /// <summary>
 /// Where <see cref="BufferedInput"/> waits for keys: filled by the frontend and drained on the
 /// interpreter's thread.
 /// </summary>
-public interface IKeyQueue
+internal interface IKeyQueue
 {
     /// <summary>Adds a key, from the frontend.</summary>
     void Add(KeyPress key);
@@ -31,7 +31,7 @@ public interface IKeyQueue
 /// The queue Rezrov's frontends use: the interpreter's thread blocks on it while the frontend's
 /// thread runs on.
 /// </summary>
-public sealed class BlockingKeyQueue : IKeyQueue
+internal sealed class BlockingKeyQueue : IKeyQueue
 {
     private readonly BlockingCollection<KeyPress> _keys = [];
 

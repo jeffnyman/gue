@@ -10,7 +10,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// screen with its Restore and Exit buttons: lines of text from a strings file, one of which the
 /// display_message action draws, wrapped, onto the background in a black rectangle.
 /// </summary>
-public sealed class TitlerControl : Control
+internal sealed class TitlerControl : Control
 {
     private readonly List<string> _strings = [];
     private readonly ZRect _rectangle;

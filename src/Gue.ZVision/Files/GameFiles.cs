@@ -18,7 +18,7 @@ namespace Gue.ZVision.Files;
 /// of the tree the game was found in, which is where it is on the Grand Inquisitor DVD image, for
 /// both games on it. Folders found in neither place are listed in <see cref="MissingDirectories"/>.
 /// </remarks>
-public sealed class GameFiles
+internal sealed class GameFiles
 {
     /// <summary>How deep a folder on disk is read when the game was found in it directly.</summary>
     public const int DirectoryScanDepth = 6;

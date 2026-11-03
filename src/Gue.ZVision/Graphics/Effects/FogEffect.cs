@@ -10,7 +10,7 @@ namespace Gue.ZVision.Graphics.Effects;
 /// update towards the one the scripts set in the EF9 R, G and B keys, the scroll moves by the EF9
 /// speed key, and each cloud pixel's intensity pulses up and down by one an update.
 /// </summary>
-public sealed class FogEffect : GraphicsEffect
+internal sealed class FogEffect : GraphicsEffect
 {
     private readonly List<EffectMapUnit> _map;
     private readonly Surface555 _fog;

@@ -21,7 +21,7 @@ namespace Gue.ZMachine.Objects;
 /// is encoded. Each difference is resolved once, in the constructor, so
 /// the rest of the class reads the same way for every version.
 /// </remarks>
-public sealed class ObjectTable
+internal sealed class ObjectTable
 {
     private readonly ZMemory _memory;
     private readonly ZTextDecoder _text;

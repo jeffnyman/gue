@@ -5,7 +5,7 @@ namespace Gue.ZVision.Graphics;
 /// bottom are exclusive, a rectangle is empty when it has no area, and clipping pins each edge
 /// inside the other rectangle rather than leaving an inverted one.
 /// </summary>
-public readonly record struct ZRect(int Left, int Top, int Right, int Bottom)
+internal readonly record struct ZRect(int Left, int Top, int Right, int Bottom)
 {
     public static ZRect Empty => default;
 

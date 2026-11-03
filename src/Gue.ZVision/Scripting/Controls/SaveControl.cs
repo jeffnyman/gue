@@ -9,7 +9,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// slot's save name. Enter on the save screen saves there (asking first over a save, and saying
 /// so after) and goes back; on the restore screen it restores.
 /// </summary>
-public sealed class SaveControl : Control
+internal sealed class SaveControl : Control
 {
     private readonly List<SaveElement> _inputs = [];
     private readonly bool _saveControl;

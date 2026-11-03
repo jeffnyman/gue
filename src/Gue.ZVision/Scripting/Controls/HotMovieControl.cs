@@ -11,7 +11,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// frame; clicking it while the animation plays sets the key to 1, and the key is 2 once the
 /// animation has played its cycles.
 /// </summary>
-public sealed class HotMovieControl : Control
+internal sealed class HotMovieControl : Control
 {
     private readonly int _framesCount;
     private readonly int _cyclesCount;

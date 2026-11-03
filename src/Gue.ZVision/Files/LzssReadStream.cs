@@ -6,7 +6,7 @@ namespace Gue.ZVision.Files;
 /// its cursor at 0xFEE, a flag byte per eight items (a set bit is a literal), and back references
 /// of 3 to 18 bytes with a 12-bit window offset.
 /// </summary>
-public sealed class LzssReadStream
+internal sealed class LzssReadStream
 {
     private const int BlockSize = 0x1000;
 

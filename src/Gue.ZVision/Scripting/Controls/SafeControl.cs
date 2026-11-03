@@ -11,7 +11,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// and outer radius turns the dial to that number; the animation runs to its frame, and when it
 /// gets there the key is set to the number.
 /// </summary>
-public sealed class SafeControl : Control
+internal sealed class SafeControl : Control
 {
     private readonly short _statesCount;
     private readonly VideoDecoder? _animation;

@@ -1,13 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>true</IsPackable>
+    <!-- every public member is documented: a missing comment fails the build -->
+    <NoWarn>$(NoWarn.Replace('CS1591', ''))</NoWarn>
     <Description>The MADE interpreter for Return to Zork, ported from ScummVM.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="gue" />
+    <InternalsVisibleTo Include="MadeDump" />
     <InternalsVisibleTo Include="Gue.Made.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Gue.Core\Gue.Core.csproj" />
     <ProjectReference Include="..\Gue.Audio\Gue.Audio.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>
 </Project>

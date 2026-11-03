@@ -21,7 +21,7 @@ namespace Gue.ZMachine.Text;
 /// re-encoded to exactly its original bytes, which is how the encoder is
 /// tested against real story files.
 /// </remarks>
-public sealed class ZTextEncoder
+internal sealed class ZTextEncoder
 {
     private readonly ZMachineVersion _version;
     private readonly AlphabetTable _alphabets;

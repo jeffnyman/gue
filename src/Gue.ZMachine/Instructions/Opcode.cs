@@ -18,7 +18,7 @@ namespace Gue.ZMachine.Instructions;
 /// <see cref="Unknown"/> is for [zm 14.2.1] extended opcodes from EXT:30
 /// upward, which an interpreter is to ignore rather than reject.
 /// </remarks>
-public enum Opcode
+internal enum Opcode
 {
     Unknown,
 

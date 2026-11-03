@@ -22,7 +22,7 @@ namespace Gue.ZMachine.Saves;
 /// </param>
 /// <param name="Frames">The call chain, oldest first.</param>
 /// <param name="Stack">The whole value stack, oldest word first.</param>
-public sealed record SavedState(
+internal sealed record SavedState(
     byte[] DynamicMemory,
     int ProgramCounter,
     IReadOnlyList<SavedFrame> Frames,
@@ -43,7 +43,7 @@ public sealed record SavedState(
 /// <param name="StackBase">
 /// How many words of the stack belong to older frames.
 /// </param>
-public sealed record SavedFrame(
+internal sealed record SavedFrame(
     int ReturnAddress,
     byte? StoreVariable,
     ushort[] Locals,

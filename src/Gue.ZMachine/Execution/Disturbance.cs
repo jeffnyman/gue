@@ -13,4 +13,4 @@ namespace Gue.ZMachine.Execution;
 /// <param name="Address">The word that changed.</param>
 /// <param name="Was">What it held.</param>
 /// <param name="Now">What it holds.</param>
-public readonly record struct Disturbance(int Address, ushort Was, ushort Now);
+internal readonly record struct Disturbance(int Address, ushort Was, ushort Now);

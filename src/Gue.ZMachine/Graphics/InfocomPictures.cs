@@ -16,7 +16,7 @@ namespace Gue.ZMachine.Graphics;
 /// The color index the picture is see-through at, or null where it is
 /// opaque.
 /// </param>
-public sealed record InfocomPicture(int Number, int Width, int Height, int? Transparent)
+internal sealed record InfocomPicture(int Number, int Width, int Height, int? Transparent)
 {
     /// <summary>
     /// Whether the file keeps any pixels for this picture. A game may
@@ -49,7 +49,7 @@ public sealed record InfocomPicture(int Number, int Width, int Height, int? Tran
 /// one states no license at all and the other is under the GPL, and
 /// this program is under the MIT license.
 /// </remarks>
-public sealed class InfocomPictures
+internal sealed class InfocomPictures
 {
     // The clear and stop codes sit just above the 256 single byte
     // values, so the first code a picture defines for itself is 258.

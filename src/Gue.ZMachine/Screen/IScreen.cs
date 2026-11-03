@@ -16,7 +16,7 @@ namespace Gue.ZMachine.Screen;
 /// and its os_ layer, with one difference: the upper window's cells are
 /// kept here in the model, so no frontend has to keep its own copy.
 /// </remarks>
-public interface IScreen
+internal interface IScreen
 {
     /// <summary>[zm 8.4] Width in characters.</summary>
     int Width { get; }

@@ -9,7 +9,7 @@ using Gue.ZVision.Scripting;
 namespace Gue.ZVision.Files;
 
 /// <summary>SaveGameHeader: what a save says about itself.</summary>
-public sealed record SaveGameHeader(byte Version, string SaveName, short Year, short Month, short Day, short Hour, short Minutes, uint PlayTime);
+internal sealed record SaveGameHeader(byte Version, string SaveName, short Year, short Month, short Day, short Hour, short Minutes, uint PlayTime);
 
 /// <summary>
 /// Port of ScummVM's <c>SaveManager</c> (<c>file/save_manager.cpp</c>), in ScummVM's own save
@@ -18,7 +18,7 @@ public sealed record SaveGameHeader(byte Version, string SaveName, short Year, s
 /// location of its own, so what is saved is the state on the way into it. The original games'
 /// own saves (<c>nemsav1.sav</c> and so on, among the game's files) can be restored too.
 /// </summary>
-public sealed class SaveManager(ZVisionEngine engine)
+internal sealed class SaveManager(ZVisionEngine engine)
 {
     private const uint SaveGameId = 0x5A454E47; // 'ZENG'
     private const byte SaveOriginal = 0;

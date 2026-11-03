@@ -27,7 +27,7 @@ namespace Gue.ZMachine.Screen;
 /// </param>
 /// <param name="First">The second global: score, or hours.</param>
 /// <param name="Second">The third global: turns, or minutes.</param>
-public readonly record struct StatusValues(string Name, bool TimeGame, short First, short Second);
+internal readonly record struct StatusValues(string Name, bool TimeGame, short First, short Second);
 
 internal static class StatusBar
 {

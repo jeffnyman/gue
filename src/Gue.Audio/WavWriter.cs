@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 namespace Gue.Audio;
 
 /// <summary>Writes interleaved 16-bit PCM as a RIFF WAVE file, for tests and offline rendering.</summary>
-public static class WavWriter
+internal static class WavWriter
 {
     public static byte[] Encode(ReadOnlySpan<short> samples, int sampleRate, int channels)
     {

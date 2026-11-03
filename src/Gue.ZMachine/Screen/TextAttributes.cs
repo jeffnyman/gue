@@ -13,7 +13,7 @@ namespace Gue.ZMachine.Screen;
 /// <param name="Foreground">An actual color, never 0 or 1.</param>
 /// <param name="Background">An actual color, never 0 or 1.</param>
 /// <param name="Font">[zm 8.1.2] The font number: 1, 3, or 4.</param>
-public readonly record struct TextAttributes(TextStyle Style, ScreenColor Foreground, ScreenColor Background, int Font)
+internal readonly record struct TextAttributes(TextStyle Style, ScreenColor Foreground, ScreenColor Background, int Font)
 {
     /// <summary>[zm 8.1.2] The normal font.</summary>
     public const int NormalFont = 1;

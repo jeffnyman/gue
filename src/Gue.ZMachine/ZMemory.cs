@@ -17,7 +17,7 @@ namespace Gue.ZMachine;
 /// [zm 2.1] Numbers are stored in two bytes, most significant byte first,
 /// so every word access here is big-endian.
 /// </remarks>
-public sealed class ZMemory
+internal sealed class ZMemory
 {
     /// <summary>
     /// The size of the header, which is also the smallest possible story

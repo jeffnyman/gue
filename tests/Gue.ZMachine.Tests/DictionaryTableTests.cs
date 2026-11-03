@@ -81,10 +81,11 @@ public class DictionaryTableTests
     private static readonly string[] Words = ["lantern", "xyzzy", "an", "anaconda", "mailbox", "open"];
 
     [Theory]
-    [InlineData(ZMachineVersion.V3, 7)]
-    [InlineData(ZMachineVersion.V5, 9)]
-    public void ReadsTheHeader(ZMachineVersion version, int entryLength)
+    [InlineData(nameof(ZMachineVersion.V3), 7)]
+    [InlineData(nameof(ZMachineVersion.V5), 9)]
+    public void ReadsTheHeader(string versionName, int entryLength)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var story = new Story(version, Words);
         var dictionary = story.Dictionary();
 
@@ -119,10 +120,11 @@ public class DictionaryTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void LooksUpWordsBySearchingTheSortedEntries(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void LooksUpWordsBySearchingTheSortedEntries(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var story = new Story(version, Words);
         var dictionary = story.Dictionary();
 

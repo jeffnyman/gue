@@ -7,7 +7,7 @@ namespace Gue.Made.Resources;
 /// Unpacks a file from a <c>.red</c> archive, the format the compressed CD releases ship
 /// rtzcd.dat in. Port of ScummVM's <c>RedReader</c> (<c>made/redreader.cpp</c>).
 /// </summary>
-public static class RedReader
+internal static class RedReader
 {
     /// <summary>Returns the unpacked file, or null when the archive does not hold it.</summary>
     public static byte[]? Load(Stream red, string fileName)

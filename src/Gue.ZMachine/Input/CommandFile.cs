@@ -33,7 +33,7 @@ namespace Gue.ZMachine.Input;
 /// interpreter is free to play a whole game from a file, which is what
 /// the interpreter's command-line option for a script does.
 /// </remarks>
-public sealed class CommandFile
+internal sealed class CommandFile
 {
     private readonly TextReader _reader;
     private readonly UnicodeTranslationTable _extraCharacters;

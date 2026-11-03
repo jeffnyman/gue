@@ -13,4 +13,4 @@ namespace Gue.ZMachine.Input;
 /// [zm op:read_mouse] The buttons held, the primary button as bit 0,
 /// the secondary as bit 1, and so on.
 /// </param>
-public sealed record MouseClick(int X, int Y, int Buttons);
+internal sealed record MouseClick(int X, int Y, int Buttons);

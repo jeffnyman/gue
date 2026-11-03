@@ -8,7 +8,7 @@ namespace Gue.Made.Graphics;
 /// 4x4 blocks: a 2-bit command per block picks one colour, two colours and a 16-bit mask, four
 /// colours and a 32-bit mask, or (for pictures) 16 literal pixels and (for delta frames) a skip.
 /// </summary>
-public static class ImageDecoder
+internal static class ImageDecoder
 {
     private static readonly int[] BlockOffsets =
     [

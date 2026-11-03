@@ -18,7 +18,7 @@ namespace Gue.ZMachine;
 /// releases are the ones Frotz lists, with the version checked as well
 /// so that another game's release one cannot be taken for this one.
 /// </remarks>
-public static class TitleScreen
+internal static class TitleScreen
 {
     // [blorb 2] Resource numbers begin at zero, but Beyond Zork's
     // artwork is the single picture one.

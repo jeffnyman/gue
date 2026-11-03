@@ -25,7 +25,7 @@ namespace Gue.ZMachine.Screen;
 /// different model, [zm 8.8], which <see cref="WindowedScreenModel"/>
 /// is.
 /// </remarks>
-public sealed class ScreenModel : IScreenModel
+internal sealed class ScreenModel : IScreenModel
 {
     /// <summary>[zm 8.7.2] The lower window's number.</summary>
     public const int Lower = 0;

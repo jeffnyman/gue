@@ -12,7 +12,7 @@ namespace Gue.ZVision.Scripting;
 /// world, the room, and the node and view), which puzzles a state change queues, the effects the
 /// scripts started, and the move from one location to the next.
 /// </summary>
-public sealed partial class ScriptManager(ZVisionEngine engine)
+internal sealed partial class ScriptManager(ZVisionEngine engine)
 {
     // the extra cycles the scripts get when a location change is pending
     private const int ChangeLocationExtraCycles = 16;

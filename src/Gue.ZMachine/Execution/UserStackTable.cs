@@ -13,7 +13,7 @@ namespace Gue.ZMachine.Execution;
 /// Nothing checks for underflow; pulling more than was pushed walks the
 /// count past its starting value and writes over whatever follows.
 /// </remarks>
-public static class UserStackTable
+internal static class UserStackTable
 {
     /// <summary>
     /// Pushes a value, returning false if the stack is full.

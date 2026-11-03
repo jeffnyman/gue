@@ -6,7 +6,7 @@ namespace Gue.ZMachine;
 /// The version the programs report, taken from the assembly so that it
 /// is the one Directory.Build.props gave the build and nothing else.
 /// </summary>
-public static class ProgramVersion
+internal static class ProgramVersion
 {
     /// <summary>
     /// The version as written in Directory.Build.props, without the

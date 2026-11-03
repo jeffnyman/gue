@@ -12,7 +12,7 @@ namespace Gue.ZMachine;
 /// [zm 11.1.4] Bits 0 and 7 are unused in these versions.
 /// </remarks>
 [Flags]
-public enum Flags1Versions1To3 : byte
+internal enum Flags1Versions1To3 : byte
 {
     None = 0,
 

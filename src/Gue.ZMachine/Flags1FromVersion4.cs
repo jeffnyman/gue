@@ -17,7 +17,7 @@ namespace Gue.ZMachine;
 /// restore. [zm 11.1.4] Bit 6 is unused.
 /// </remarks>
 [Flags]
-public enum Flags1FromVersion4 : byte
+internal enum Flags1FromVersion4 : byte
 {
     None = 0,
 

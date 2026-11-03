@@ -3,7 +3,7 @@ using Gue.Core.Hosting;
 namespace Gue.ZVision.Detection;
 
 /// <summary>ScummVM's <c>ZVisionGameId</c>.</summary>
-public enum ZVisionGameId
+internal enum ZVisionGameId
 {
     None = 0,
     Nemesis = 1,
@@ -12,7 +12,7 @@ public enum ZVisionGameId
 
 /// <summary>The release flags of a detection row that the engine acts on.</summary>
 [Flags]
-public enum ZVisionFeatures
+internal enum ZVisionFeatures
 {
     None = 0,
     Demo = 1 << 0,
@@ -22,10 +22,10 @@ public enum ZVisionFeatures
 }
 
 /// <summary>One file a detection entry checks: the MD5 of its first 5,000 bytes and its size.</summary>
-public sealed record ZVisionFileEntry(string Name, string Md5, long Size);
+internal sealed record ZVisionFileEntry(string Name, string Md5, long Size);
 
 /// <summary>A row of ScummVM's Z-Vision detection table (<c>detection_tables.h</c>).</summary>
-public sealed record ZVisionGameDescription(
+internal sealed record ZVisionGameDescription(
     string GameId,
     string Extra,
     IReadOnlyList<ZVisionFileEntry> Files,
@@ -35,5 +35,5 @@ public sealed record ZVisionGameDescription(
     ZVisionGameId Game);
 
 /// <summary>A detection result that carries the table row it matched.</summary>
-public sealed record ZVisionDetectedGame(ZVisionGameDescription Description, string Title)
+internal sealed record ZVisionDetectedGame(ZVisionGameDescription Description, string Title)
     : DetectedGame(ZVisionEngineProvider.EngineId, Description.GameId, Title, Description.Extra, Description.Language, Description.Platform);

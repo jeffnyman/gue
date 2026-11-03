@@ -10,7 +10,7 @@ namespace Gue.ZVision.Sound;
 /// channels interleaved byte by byte. The state carries from one call to the next, as the AVI
 /// movies' audio chunks need.
 /// </summary>
-public sealed class RawChunkDecoder
+internal sealed class RawChunkDecoder
 {
     private static readonly short[] StepAdjustmentTable = [-1, -1, -1, 1, 4, 7, 10, 12];
 
@@ -115,7 +115,7 @@ public sealed class RawChunkDecoder
 /// stereo, ADPCM or plain PCM, and 8 or 16 bits. The whole file is decoded at once; a looped
 /// sound plays it again from the start, as ScummVM's rewind resets the ADPCM state.
 /// </summary>
-public static class ZorkRaw
+internal static class ZorkRaw
 {
     public readonly record struct SoundParams(char Identifier, int Rate, bool Stereo, bool Packed, bool Bits16);
 

@@ -14,7 +14,7 @@ namespace Gue.ZVision.Text;
 /// stop count, from a <c>.sub</c> file (a rectangle, the file of lines and their counts), or a
 /// single message. The counts are milliseconds for sounds and frames for videos.
 /// </summary>
-public class Subtitle
+internal class Subtitle
 {
     private readonly List<Line> _lines = [];
 
@@ -161,7 +161,7 @@ public class Subtitle
 }
 
 /// <summary>AutomaticSubtitle: a sound's subtitles, which follow its playing time in tenths of a second while the subtitles setting is on.</summary>
-public sealed class AutomaticSubtitle : Subtitle
+internal sealed class AutomaticSubtitle : Subtitle
 {
     private readonly ZVisionEngine _engine;
     private readonly AudioChannel _channel;
@@ -201,7 +201,7 @@ public sealed class AutomaticSubtitle : Subtitle
 /// recently created is drawn in the text area below the working window, and the game's
 /// questions and messages that wait for the player.
 /// </summary>
-public sealed class SubtitleManager(ZVisionEngine engine, ScreenLayout layout)
+internal sealed class SubtitleManager(ZVisionEngine engine, ScreenLayout layout)
 {
     private readonly Dictionary<ushort, Subtitle> _subsList = [];
     private readonly FocusList<ushort> _subsFocus = [];

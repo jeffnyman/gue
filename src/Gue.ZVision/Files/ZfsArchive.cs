@@ -4,14 +4,14 @@ using System.Text;
 namespace Gue.ZVision.Files;
 
 /// <summary>One file in a ZFS archive: ScummVM's <c>ZfsEntryHeader</c>.</summary>
-public sealed record ZfsEntry(string Name, uint Offset, uint Id, uint Size, uint Time, uint Unknown);
+internal sealed record ZfsEntry(string Name, uint Offset, uint Id, uint Size, uint Time, uint Unknown);
 
 /// <summary>
 /// A ZFS archive, port of ScummVM's <c>ZfsArchive</c> (<c>zvision/file/zfs_archive.cpp</c>): a
 /// header, then blocks of fixed-size entry headers chained by offsets, and the files, optionally
 /// XORed with a four-byte key. Names are matched without regard to case.
 /// </summary>
-public sealed class ZfsArchive
+internal sealed class ZfsArchive
 {
     private const int HeaderSize = 28;
     private const int NameLength = 16;

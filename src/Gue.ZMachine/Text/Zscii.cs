@@ -11,7 +11,7 @@ namespace Gue.ZMachine.Text;
 /// and both sides are here: what a code prints as, for text decoding,
 /// and which codes a keyboard may produce, for the read opcodes.
 /// </remarks>
-public static class Zscii
+internal static class Zscii
 {
     /// <summary>
     /// [zm 3.8.2.1] Output only, and has no effect on any stream.

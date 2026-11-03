@@ -16,7 +16,7 @@ namespace Gue.ZMachine.Graphics;
 /// Four bytes for every pixel, width times height of them, with an
 /// alpha of 255 where the picture is opaque.
 /// </param>
-public sealed record Pixels(int Width, int Height, byte[] Rgba)
+internal sealed record Pixels(int Width, int Height, byte[] Rgba)
 {
     /// <summary>
     /// One pixel, as red, green, blue, and alpha. A point outside the

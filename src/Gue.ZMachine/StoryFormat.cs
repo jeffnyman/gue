@@ -3,7 +3,7 @@ namespace Gue.ZMachine;
 /// <summary>
 /// The container or virtual machine format a story file is written in.
 /// </summary>
-public enum StoryFormat
+internal enum StoryFormat
 {
     /// <summary>
     /// The leading bytes match no format this recognizes.

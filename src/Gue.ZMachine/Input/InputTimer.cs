@@ -12,7 +12,7 @@ namespace Gue.ZMachine.Input;
 /// with the routine call inside it, so that an input source only has to
 /// keep time and ask.
 /// </remarks>
-public sealed class InputTimer
+internal sealed class InputTimer
 {
     private readonly Func<bool> _interrupt;
 

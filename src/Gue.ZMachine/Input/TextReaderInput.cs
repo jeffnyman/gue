@@ -20,7 +20,7 @@ namespace Gue.ZMachine.Input;
 /// so that a caller driving a game from a script finds out the script
 /// was too short.
 /// </remarks>
-public sealed class TextReaderInput : IInput
+internal sealed class TextReaderInput : IInput
 {
     private readonly TextReader _reader;
     private readonly UnicodeTranslationTable _extraCharacters;

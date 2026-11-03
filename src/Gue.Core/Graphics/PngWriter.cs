@@ -10,10 +10,15 @@ namespace Gue.Core.Graphics;
 /// With aspect ratio correction a 16:10 frame (320x200, 640x400) is stretched to 4:3 by repeating
 /// rows, as the SDL window shows it.
 /// </summary>
+// RS0026 warns against overloads that each take optional parameters, as an optional parameter
+// added to one later can change which overload a call binds to. These differ by the picture they
+// take, 8-bit with its palette or 32-bit, and take the same optional scales, as Daventry's do.
+#pragma warning disable RS0026
 public static class PngWriter
 {
     private static readonly uint[] CrcTable = BuildCrcTable();
 
+    /// <summary>An indexed surface as a PNG, scaled by whole pixels, with 4:3 aspect ratio correction if asked.</summary>
     public static byte[] Encode(Surface8 surface, ReadOnlySpan<Rgb> palette, int scaleX = 1, int scaleY = 1, bool aspectRatioCorrection = false)
     {
         using var stream = new MemoryStream();
@@ -21,6 +26,7 @@ public static class PngWriter
         return stream.ToArray();
     }
 
+    /// <summary>Writes an indexed surface to a stream as a PNG, as <see cref="Encode(Surface8, ReadOnlySpan{Rgb}, int, int, bool)"/> makes it.</summary>
     public static void Write(Stream stream, Surface8 surface, ReadOnlySpan<Rgb> palette, int scaleX = 1, int scaleY = 1, bool aspectRatioCorrection = false)
     {
         var plte = new byte[256 * 3];
@@ -49,6 +55,7 @@ public static class PngWriter
         return stream.ToArray();
     }
 
+    /// <summary>Writes a true-colour surface to a stream as a PNG, as <see cref="Encode(Surface32, int, int, bool)"/> makes it.</summary>
     public static void Write(Stream stream, Surface32 surface, int scaleX = 1, int scaleY = 1, bool aspectRatioCorrection = false)
     {
         WriteImage(stream, surface.Width, surface.Height, scaleX, scaleY, aspectRatioCorrection, colorType: 2, bytesPerPixel: 3, null, (y, row) =>
@@ -167,3 +174,4 @@ public static class PngWriter
         return table;
     }
 }
+#pragma warning restore RS0026

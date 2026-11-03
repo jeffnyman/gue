@@ -5,7 +5,7 @@ using Gue.ZVision.Scripting;
 namespace Gue.ZVision.Text;
 
 /// <summary>TextJustification.</summary>
-public enum TextJustification
+internal enum TextJustification
 {
     Center = 0,
     Left = 1,
@@ -14,7 +14,7 @@ public enum TextJustification
 
 /// <summary>TextChange: what a style tag changed.</summary>
 [Flags]
-public enum TextChange
+internal enum TextChange
 {
     None = 0x0,
     FontType = 0x1,
@@ -27,7 +27,7 @@ public enum TextChange
 /// TextStyleState (<c>text/text.cpp</c>): the font, size, colour, styles and justification the
 /// games' text tags set, such as <c>&lt;FONT "Times New Roman" BOLD on POINT 22 RED 75&gt;</c>.
 /// </summary>
-public sealed class TextStyleState
+internal sealed class TextStyleState
 {
     public string FontName { get; set; } = "Arial";
 

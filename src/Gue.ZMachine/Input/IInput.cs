@@ -21,7 +21,7 @@ namespace Gue.ZMachine.Input;
 /// by itself and a screen model does deliberately, and the interpreter
 /// does not print it again.
 /// </remarks>
-public interface IInput
+internal interface IInput
 {
     /// <summary>
     /// [zm 10.5.3] and [zm 10.6] Whether this source can time input and

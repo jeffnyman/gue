@@ -27,7 +27,7 @@ namespace Gue.ZMachine.Graphics;
 /// frame whose height arrives in a DNL marker. Each is refused rather
 /// than guessed at.
 /// </remarks>
-public static class JpegReader
+internal static class JpegReader
 {
     // [jpeg A.3.6] Where each coefficient of the zig-zag sequence
     // belongs in the 8 by 8 block, so that a coefficient can be put in

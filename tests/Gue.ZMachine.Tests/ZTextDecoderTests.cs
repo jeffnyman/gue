@@ -120,10 +120,11 @@ public class ZTextDecoderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V1)]
-    [InlineData(ZMachineVersion.V2)]
-    public void EarlyShiftsAreRelativeToTheCurrentAlphabet(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V1))]
+    [InlineData(nameof(ZMachineVersion.V2))]
+    public void EarlyShiftsAreRelativeToTheCurrentAlphabet(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 3.2.2] From A0, Z-character 2 reaches A1 and 3 reaches A2,
         // for one character. Z-character 28 in A2 is '-' in every
         // version, which matters because [zm 3.5.4] the Version 1 row is
@@ -133,10 +134,11 @@ public class ZTextDecoderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V1)]
-    [InlineData(ZMachineVersion.V2)]
-    public void EarlyShiftLocksStayInForce(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V1))]
+    [InlineData(nameof(ZMachineVersion.V2))]
+    public void EarlyShiftLocksStayInForce(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 3.2.2] 4 locks one alphabet forward and 5 locks two forward,
         // measured from the alphabet already locked. So from A0, 4 locks
         // A1; then from A1, 5 wraps around to A0.
@@ -146,10 +148,11 @@ public class ZTextDecoderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V1)]
-    [InlineData(ZMachineVersion.V2)]
-    public void EarlyTemporaryShiftsMeasureFromTheLockedAlphabet(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V1))]
+    [InlineData(nameof(ZMachineVersion.V2))]
+    public void EarlyTemporaryShiftsMeasureFromTheLockedAlphabet(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // With A1 locked, a temporary 2 goes one forward from the lock to
         // A2, prints one character there, and falls back to the lock.
         Assert.Equal("-B", Decode(version, 4, 2, 28, L('b')));
@@ -190,11 +193,12 @@ public class ZTextDecoderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V1)]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V8)]
-    public void ZsciiEscapeBuildsATenBitCode(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V1))]
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V8))]
+    public void ZsciiEscapeBuildsATenBitCode(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 3.4] The example from the standard's editor's note: '@' is
         // ZSCII 64, which appears in no alphabet, so shift to A2, escape,
         // then 64 >> 5 and 64 & 31.

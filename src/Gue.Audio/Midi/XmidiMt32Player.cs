@@ -18,7 +18,7 @@ namespace Gue.Audio.Midi;
 /// buffers. <see cref="Read"/> runs on the host's audio thread and everything else on the engine
 /// thread; one lock covers the parser, the driver and the synth.
 /// </remarks>
-public sealed class XmidiMt32Player : IXmidiPlayer
+internal sealed class XmidiMt32Player : IXmidiPlayer
 {
     /// <summary>MT32_GOODBYE_MSG: what DOSMusicPlayer::close puts on the LCD for Return to Zork (DOS).</summary>
     public const string ReturnToZorkGoodbyeMessage = "Return To Zork Soon!";

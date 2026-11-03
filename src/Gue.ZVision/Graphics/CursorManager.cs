@@ -8,7 +8,7 @@ namespace Gue.ZVision.Graphics;
 /// A cursor image: ScummVM's <c>ZorkCursor</c> (<c>zvision/graphics/cursors/cursor.cpp</c>), a
 /// "ZCR1" file with a hotspot, a size and RGB 555 pixels; colour 0 is see-through.
 /// </summary>
-public sealed class ZorkCursor
+internal sealed class ZorkCursor
 {
     public static ZorkCursor Empty { get; } = new(0, 0, new Surface555(0, 0));
 
@@ -52,7 +52,7 @@ public sealed class ZorkCursor
 }
 
 /// <summary>ScummVM's CursorIndex: the cursors the engine itself picks.</summary>
-public static class CursorIndex
+internal static class CursorIndex
 {
     public const int Active = 0;
     public const int DownArr = 3;
@@ -70,7 +70,7 @@ public static class CursorIndex
 /// eighteen named cursors, each up and pushed, and two for the item in hand. The cursor is drawn
 /// by the engine over the screen it presents, where ScummVM hands it to its backend.
 /// </summary>
-public sealed class CursorManager
+internal sealed class CursorManager
 {
     private const int NumCursors = 18;
 

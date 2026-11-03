@@ -12,4 +12,4 @@ namespace Gue.ZMachine.Input;
 /// however the keyboard produced it, a function key from the terminating
 /// characters table, or 0 when the timer's interrupt stopped the read.
 /// </param>
-public sealed record LineInput(IReadOnlyList<ushort> Text, ushort Terminator);
+internal sealed record LineInput(IReadOnlyList<ushort> Text, ushort Terminator);

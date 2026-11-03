@@ -24,7 +24,7 @@ namespace Gue.ZMachine.Sound;
 /// rather than repeating until stopped, which the resource file says
 /// because the opcode cannot.
 /// </param>
-public sealed record SoundResource(int Number, string Format, ReadOnlyMemory<byte> Data, bool PlaysOnce = true)
+internal sealed record SoundResource(int Number, string Format, ReadOnlyMemory<byte> Data, bool PlaysOnce = true)
 {
     /// <summary>
     /// [blorb 14.3] Music, which has its own channel: MOD and SONG.

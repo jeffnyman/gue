@@ -749,6 +749,42 @@ Two decisions, made before ZM0:
     - A save made at the prompt restores, the banner where it was.
     - HINT opens the InvisiClues menu in its own windows, over its backdrop of question marks.
 
+## The libraries' public API (0.2.0)
+
+0.1.0-alpha published the libraries with nearly every type public (about 370: Gue.Core 49,
+Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the shape Daventry's
+1.0 took, as GUE's host contract came from Daventry:
+
+- Measured first, in a throwaway worktree: every library type internal, then public again only as
+  the player, the dump tools and the libraries' use of one another needed. What the player uses
+  directly was small (the registry, the hosts, each engine's entry point); most of the 231 types
+  that stayed public were dragged in by the engines' public members.
+- The engines show only their providers: `MadeEngineProvider`, `ZVisionEngineProvider` and
+  `ZMachineEngineProvider` (as Daventry's engines show only `AgiEngineProvider` and
+  `SciEngineProvider`). `MadeEngineProvider.Mt32Roms` is new, as `SciEngineProvider.Mt32Roms`, so
+  a host can play Return to Zork's music on the MT-32; the player had set it on the engine.
+- Public: Gue.Core's host contract, the same types Daventry.Core keeps public, with
+  `IsoGameContainer` (a game read in place from a disc image) and `WindowIcon` (a window's icon,
+  `SdlHostOptions.Icon`); `SdlHost` and `SdlHostOptions`; the MT-32 ROM types in Gue.Audio.
+  Internal: everything else, `FrameScheduler`, `Md5`, `Sha1`, `Palette`, `SaveCompression`,
+  `WindowStream` among them.
+- GUE's own libraries, the player, the dump tools and the tests see the internals through
+  `InternalsVisibleTo`, as Daventry's do. A package is therefore used only with the GUE packages
+  of its own release: each dependency on another GUE project is to that version exactly,
+  `[0.2.0-alpha]` (`Directory.Build.targets`, `ExactProjectReferenceVersions`).
+- Every public member is documented (CS1591 is an error in the libraries): the host contract's
+  comments came from Daventry's and Distaff's copies of the same files where the code is the same;
+  the providers' and `IsoGameContainer`'s are new. `PublicAPI.*.txt`
+  (`Microsoft.CodeAnalysis.PublicApiAnalyzers`) keeps the surface: 636 symbols, Gue.Core 527. RS0026
+  is suppressed for `PngWriter`, whose overloads differ by the picture they take (8-bit with its
+  palette, or 32-bit) and take the same optional scales.
+- Tests whose theories took an internal enum (`ZMachineVersion`, `TextAlign`, `MadeFeatures`,
+  `InterpreterNumber`) take its name, as xUnit's public test methods cannot take internal types: 34
+  of them.
+- Package validation has no baseline for 0.2.0, whose narrowing is on purpose; once 0.2.0-alpha is
+  published, each release is compared with the one before, and `PublicAPI.Unshipped.txt` moves to
+  `PublicAPI.Shipped.txt`.
+
 ## Later
 
 - A browser host, modelled on Daventry's `Host.Browser`, once the SDL player is solid.

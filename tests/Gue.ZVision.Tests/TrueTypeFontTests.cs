@@ -283,10 +283,11 @@ public class TrueTypeFontTests
     }
 
     [Theory]
-    [InlineData(TextAlign.Center)]
-    [InlineData(TextAlign.Right)]
-    public void AlignmentShiftsTheStartWithinTheWidth(TextAlign align)
+    [InlineData(nameof(TextAlign.Center))]
+    [InlineData(nameof(TextAlign.Right))]
+    public void AlignmentShiftsTheStartWithinTheWidth(string alignName)
     {
+        var align = Enum.Parse<TextAlign>(alignName);
         var font = Font("LiberationSerif-Regular.ttf", 22);
         const string text = "Grand Inquisitor";
         const int x = 20, w = 250;

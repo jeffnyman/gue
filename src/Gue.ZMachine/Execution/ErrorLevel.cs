@@ -12,7 +12,7 @@ namespace Gue.ZMachine.Execution;
 /// standard's answer is four levels the player can choose between, and
 /// these are those four.
 /// </remarks>
-public enum ErrorLevel
+internal enum ErrorLevel
 {
     /// <summary>Never report the bug.</summary>
     Never,

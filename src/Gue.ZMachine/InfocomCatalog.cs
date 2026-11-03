@@ -26,7 +26,7 @@ namespace Gue.ZMachine;
 /// a date and the treaty gives such a file a checksum to tell it from
 /// its siblings.
 /// </remarks>
-public static class InfocomCatalog
+internal static class InfocomCatalog
 {
     /// <summary>
     /// The title of the game a story file is, or null where it is not

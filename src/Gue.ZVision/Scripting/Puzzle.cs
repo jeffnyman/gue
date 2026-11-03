@@ -1,7 +1,7 @@
 namespace Gue.ZVision.Scripting;
 
 /// <summary>How a criterion compares a state value: ScummVM's <c>Puzzle::CriteriaOperator</c>.</summary>
-public enum CriteriaOperator
+internal enum CriteriaOperator
 {
     EqualTo,
     NotEqualTo,
@@ -11,7 +11,7 @@ public enum CriteriaOperator
 
 /// <summary>Puzzle::StateFlags, kept per state key.</summary>
 [Flags]
-public enum PuzzleFlags : uint
+internal enum PuzzleFlags : uint
 {
     None = 0,
     OncePerInst = 0x01,
@@ -23,13 +23,13 @@ public enum PuzzleFlags : uint
 /// One comparison of a puzzle's criteria: a state value against a number or another state value
 /// (Puzzle::CriteriaEntry).
 /// </summary>
-public sealed record CriteriaEntry(uint Key, CriteriaOperator Operator, uint Argument, bool ArgumentIsAKey);
+internal sealed record CriteriaEntry(uint Key, CriteriaOperator Operator, uint Argument, bool ArgumentIsAKey);
 
 /// <summary>
 /// A puzzle, port of ScummVM's <c>Puzzle</c> (<c>zvision/scripting/puzzle.h</c>): when any of its
 /// criteria lists is wholly met (or it has none), its state is set to 1 and its results run.
 /// </summary>
-public sealed class Puzzle
+internal sealed class Puzzle
 {
     public uint Key { get; set; }
 

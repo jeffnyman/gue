@@ -7,7 +7,7 @@ namespace Gue.ZMachine.Fonts;
 /// Graphics::TTFSizeMode: whether the size is the cell height in pixels (the point size then
 /// comes from the VDMX table or the font's ascent and descent) or the point size itself.
 /// </summary>
-public enum TtfSizeMode
+internal enum TtfSizeMode
 {
     Cell,
     Character,
@@ -29,7 +29,7 @@ public enum TtfSizeMode
 /// metrics, advances and kerning do not depend on the bytecode and match FreeType exactly (except
 /// monochrome advances, which full hinting may widen or narrow by a pixel).
 /// </remarks>
-public sealed class TrueTypeFont
+internal sealed class TrueTypeFont
 {
     private readonly TrueTypeFontFile _file;
     private readonly bool _monochrome;

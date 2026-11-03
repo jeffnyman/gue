@@ -8,7 +8,7 @@ namespace Gue.ZVision.Video;
 /// (<c>video/video_decoder.cpp</c>). Frame times are in milliseconds, rounded down as
 /// <c>Audio::Timestamp::msecs</c> rounds them.
 /// </summary>
-public abstract class FixedRateVideoTrack
+internal abstract class FixedRateVideoTrack
 {
     public abstract int Width { get; }
 
@@ -51,7 +51,7 @@ public abstract class FixedRateVideoTrack
 /// ScummVM's <c>VideoDecoder::AudioTrack</c>: a video's sound, played on its own channel of the
 /// engine's mixer from when the video starts. While it plays, the video keeps time by it.
 /// </summary>
-public abstract class VideoAudioTrack(Mixer mixer) : IDisposable
+internal abstract class VideoAudioTrack(Mixer mixer) : IDisposable
 {
     private readonly AudioChannel _channel = AddChannel(mixer);
 
@@ -147,7 +147,7 @@ public abstract class VideoAudioTrack(Mixer mixer) : IDisposable
 /// while a sound track plays, when it is how far the sound has played. Pausing, reverse play and
 /// other playback rates are not needed by the Z-Vision engine.
 /// </summary>
-public class VideoDecoder(Func<uint> millis)
+internal class VideoDecoder(Func<uint> millis)
 {
     private readonly List<VideoAudioTrack> _audioTracks = [];
     private FixedRateVideoTrack? _track;

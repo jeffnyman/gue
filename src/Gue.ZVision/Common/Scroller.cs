@@ -6,7 +6,7 @@ namespace Gue.ZVision.Common;
 /// back from wherever it is when it is switched. The menus slide with it, and step through their
 /// buttons' frames.
 /// </summary>
-public sealed class LinearScroller
+internal sealed class LinearScroller
 {
     private readonly short _activePos;
     private readonly short _idlePos;
@@ -79,7 +79,7 @@ public sealed class LinearScroller
 }
 
 /// <summary>Scroller: the same in two dimensions.</summary>
-public sealed class Scroller((int X, int Y) activePos, (int X, int Y) idlePos, short period = 500)
+internal sealed class Scroller((int X, int Y) activePos, (int X, int Y) idlePos, short period = 500)
 {
     private readonly LinearScroller _xScroller = new((short)activePos.X, (short)idlePos.X, period);
     private readonly LinearScroller _yScroller = new((short)activePos.Y, (short)idlePos.Y, period);

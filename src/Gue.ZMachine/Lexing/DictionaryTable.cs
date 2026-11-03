@@ -14,7 +14,7 @@ namespace Gue.ZMachine.Lexing;
 /// The entries are read from memory on demand rather than copied, which
 /// matters for the user dictionaries a game can build during play.
 /// </remarks>
-public sealed class DictionaryTable
+internal sealed class DictionaryTable
 {
     private readonly ZMemory _memory;
     private readonly ZTextDecoder _decoder;

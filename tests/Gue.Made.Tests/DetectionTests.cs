@@ -18,12 +18,13 @@ public class DetectionTests
     }
 
     [Theory]
-    [InlineData(MadeFeatures.Cd, "rtzcd.dat", "rtzcd.prj")]
-    [InlineData(MadeFeatures.CdCompressed, "rtzcd.red", "rtzcd.prj")]
-    [InlineData(MadeFeatures.Floppy, "rtz.dat", "rtz.prj")]
-    [InlineData(MadeFeatures.Demo, "demo.dat", "demo.prj")]
-    public void EachReleaseOpensTheFilesScummVmOpens(MadeFeatures features, string database, string resources)
+    [InlineData(nameof(MadeFeatures.Cd), "rtzcd.dat", "rtzcd.prj")]
+    [InlineData(nameof(MadeFeatures.CdCompressed), "rtzcd.red", "rtzcd.prj")]
+    [InlineData(nameof(MadeFeatures.Floppy), "rtz.dat", "rtz.prj")]
+    [InlineData(nameof(MadeFeatures.Demo), "demo.dat", "demo.prj")]
+    public void EachReleaseOpensTheFilesScummVmOpens(string featuresName, string database, string resources)
     {
+        var features = Enum.Parse<MadeFeatures>(featuresName);
         Assert.Equal((database, resources), MadeEngine.DataFiles(features));
     }
 

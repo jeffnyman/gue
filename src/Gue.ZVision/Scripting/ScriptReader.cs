@@ -7,7 +7,7 @@ namespace Gue.ZVision.Scripting;
 /// last, empty line, and one that does not sets <see cref="Eos"/> with its last line, which the
 /// block parsers then never look at.
 /// </summary>
-public sealed class ScriptReader(byte[] data)
+internal sealed class ScriptReader(byte[] data)
 {
     private int _pos;
 

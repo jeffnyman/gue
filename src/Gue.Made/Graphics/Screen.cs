@@ -4,7 +4,7 @@ using Gue.Made.Resources;
 namespace Gue.Made.Graphics;
 
 /// <summary>A clip rectangle and the surface it draws to, ScummVM's <c>ClipInfo</c>.</summary>
-public sealed class ClipInfo(Rect clipRect, Surface8 destSurface)
+internal sealed class ClipInfo(Rect clipRect, Surface8 destSurface)
 {
     public Rect ClipRect { get; set; } = clipRect;
 
@@ -31,7 +31,7 @@ internal struct SpriteChannel
 /// its palette stand in for ScummVM's system screen and go to the host on every update.
 /// </summary>
 /// <remarks>The screen mask and sprite list of the version 2 games are not ported. Text to speech is not ported.</remarks>
-public sealed class Screen
+internal sealed class Screen
 {
     public const int Width = 320;
     public const int Height = 200;

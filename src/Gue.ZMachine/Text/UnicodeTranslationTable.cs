@@ -11,7 +11,7 @@ namespace Gue.ZMachine.Text;
 /// Multilingual Plane is reachable. [zm 3.8.5.2] Versions 1 to 4 always
 /// use the default table; from Version 5 a story file may supply its own.
 /// </remarks>
-public sealed class UnicodeTranslationTable
+internal sealed class UnicodeTranslationTable
 {
     /// <summary>The first ZSCII code the table can define.</summary>
     public const int FirstZscii = 155;

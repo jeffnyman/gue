@@ -5,7 +5,7 @@ namespace Gue.ZMachine.Audio;
 /// channel per frame with the channels interleaved. Everything the
 /// buffer already held is replaced, silence included.
 /// </summary>
-public delegate void AudioFill(Span<short> buffer);
+internal delegate void AudioFill(Span<short> buffer);
 
 /// <summary>
 /// Somewhere for mixed samples to go: the machine's audio output.
@@ -18,7 +18,7 @@ public delegate void AudioFill(Span<short> buffer);
 /// through the header bit the Z-machine standard defines and the
 /// gestalt answers Glk defines.
 /// </remarks>
-public interface IAudioDevice : IDisposable
+internal interface IAudioDevice : IDisposable
 {
     /// <summary>Samples of one channel a second.</summary>
     int SampleRate { get; }

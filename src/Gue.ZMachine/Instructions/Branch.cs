@@ -19,7 +19,7 @@ namespace Gue.ZMachine.Instructions;
 /// The offset as stored: 0 to 63 from the one-byte form, or a signed
 /// 14-bit value from the two-byte form.
 /// </param>
-public readonly record struct Branch(bool OnTrue, short Offset)
+internal readonly record struct Branch(bool OnTrue, short Offset)
 {
     /// <summary>
     /// [zm 4.7.1] The branch returns false rather than jumping.

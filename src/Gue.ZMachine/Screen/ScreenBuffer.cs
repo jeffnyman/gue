@@ -14,7 +14,7 @@ namespace Gue.ZMachine.Screen;
 /// scrolling upward when text reaches the bottom. It knows nothing of
 /// any toolkit, so it can be tested without a terminal.
 /// </remarks>
-public sealed class ScreenBuffer
+internal sealed class ScreenBuffer
 {
     /// <summary>
     /// How many of the lower window's paragraphs are kept so that the

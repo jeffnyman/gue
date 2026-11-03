@@ -11,7 +11,7 @@ namespace Gue.ZMachine;
 /// must also clear every bit that is unused.
 /// </remarks>
 [Flags]
-public enum Flags3 : ushort
+internal enum Flags3 : ushort
 {
     None = 0,
 

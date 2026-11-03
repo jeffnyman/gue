@@ -16,7 +16,7 @@ namespace Gue.Audio.Midi;
 /// sizes its buffers. <see cref="Read"/> runs on the host's audio thread and
 /// <see cref="Send(uint)"/> on the engine thread; one lock covers the driver and the chip.
 /// </remarks>
-public sealed class AdLibMidiPlayer : IAudioSource
+internal sealed class AdLibMidiPlayer : IAudioSource
 {
     private readonly Lock _lock = new();
     private readonly AdLibMidiDriver _driver;

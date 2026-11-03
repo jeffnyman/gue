@@ -5,7 +5,7 @@ namespace Gue.Made.Script;
 /// down from <see cref="Size"/>; the top is the slot at <see cref="Position"/>, which the
 /// arithmetic opcodes overwrite in place.
 /// </summary>
-public sealed class ScriptStack
+internal sealed class ScriptStack
 {
     public const int Size = 1000;
     public const int Limit = Size + 1;

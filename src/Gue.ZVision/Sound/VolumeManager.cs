@@ -1,7 +1,7 @@
 namespace Gue.ZVision.Sound;
 
 /// <summary>ScummVM's volumeScaling: how a script's volume from 0 to 100 becomes the mixer's.</summary>
-public enum VolumeScaling
+internal enum VolumeScaling
 {
     Linear,
     PowerLaw,
@@ -18,7 +18,7 @@ public enum VolumeScaling
 /// logarithmic one for Grand Inquisitor, and for a sound with a direction, the few decibels the
 /// ear takes off a sound from behind.
 /// </summary>
-public sealed class VolumeManager(VolumeScaling mode)
+internal sealed class VolumeManager(VolumeScaling mode)
 {
     // Z-Vision scripts use a volume scale of 0 to 100; ScummVM's is 0 to 255
     private const int ScriptScale = 100;

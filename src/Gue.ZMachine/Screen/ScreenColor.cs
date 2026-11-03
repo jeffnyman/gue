@@ -10,7 +10,7 @@ namespace Gue.ZMachine.Screen;
 /// spelled the American way; only the opcode names keep the standard's
 /// British spelling.
 /// </remarks>
-public enum ScreenColor : short
+internal enum ScreenColor : short
 {
     UnderCursor = -1,
 
@@ -48,7 +48,7 @@ public enum ScreenColor : short
 /// of [zm 8.3.7], and the nearest-color matching a minimal
 /// implementation needs.
 /// </summary>
-public static class ScreenColors
+internal static class ScreenColors
 {
     /// <summary>
     /// [zm 8.3.7] The special true color values: default, current, under

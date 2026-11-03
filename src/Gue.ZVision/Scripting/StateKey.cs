@@ -1,7 +1,7 @@
 namespace Gue.ZVision.Scripting;
 
 /// <summary>The state keys the engine itself reads or writes: ScummVM's <c>StateKey</c> enum.</summary>
-public static class StateKey
+internal static class StateKey
 {
     public const uint World = 3;
     public const uint Room = 4;

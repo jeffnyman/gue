@@ -4,7 +4,7 @@ namespace Gue.Audio;
 /// A source of signed 16-bit samples at its own rate, mono or interleaved stereo: ScummVM's
 /// <c>AudioStream</c>. Read on the host's audio thread through an <see cref="AudioChannel"/>.
 /// </summary>
-public abstract class SampleStream
+internal abstract class SampleStream
 {
     public abstract int Rate { get; }
 
@@ -16,7 +16,7 @@ public abstract class SampleStream
 }
 
 /// <summary>Samples held in memory, optionally played again and again.</summary>
-public sealed class PcmStream : SampleStream
+internal sealed class PcmStream : SampleStream
 {
     private readonly short[] _samples;
     private readonly bool _loop;
@@ -77,7 +77,7 @@ public sealed class PcmStream : SampleStream
 /// frame's sound. Plays silence when it runs dry before <see cref="Finish"/>, so the channel stays
 /// open; after <see cref="Finish"/> it ends with its last buffer.
 /// </summary>
-public sealed class QueuingStream(int rate, int channels = 1) : SampleStream
+internal sealed class QueuingStream(int rate, int channels = 1) : SampleStream
 {
     private readonly Lock _lock = new();
     private readonly Queue<short[]> _buffers = new();

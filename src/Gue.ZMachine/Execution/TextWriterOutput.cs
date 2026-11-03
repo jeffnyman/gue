@@ -11,7 +11,7 @@ namespace Gue.ZMachine.Execution;
 /// Enough for a transcript, a test, or a terminal. It has no notion of
 /// windows, styles, or a status line; those are the screen model's.
 /// </remarks>
-public sealed class TextWriterOutput : IOutput
+internal sealed class TextWriterOutput : IOutput
 {
     private readonly TextWriter _writer;
     private readonly ZMachineVersion _version;

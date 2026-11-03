@@ -6,7 +6,7 @@ namespace Gue.Audio;
 /// stereo decorrelation modes. Decodes as it is read, a frame at a time, and gives 16-bit samples
 /// whatever the file's depth. Checksums are not verified.
 /// </summary>
-public sealed class FlacStream : SampleStream, IDisposable
+internal sealed class FlacStream : SampleStream, IDisposable
 {
     private readonly BitReader _bits;
     private readonly int _channels;

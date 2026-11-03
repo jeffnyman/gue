@@ -6,7 +6,7 @@ namespace Gue.ZVision.Graphics.Effects;
 /// for a quarter of the region, and each quarter of it is drawn from the source moved by them:
 /// right and down by the same amount, clamped to the region.
 /// </summary>
-public sealed class WaveEffect : GraphicsEffect
+internal sealed class WaveEffect : GraphicsEffect
 {
     private readonly int _frameCount;
     private readonly int _halfWidth;

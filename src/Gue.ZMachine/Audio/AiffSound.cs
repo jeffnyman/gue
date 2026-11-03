@@ -18,7 +18,7 @@ namespace Gue.ZMachine.Audio;
 /// How many channels are interleaved, 1 or 2.
 /// </param>
 /// <param name="SampleRate">Samples of one channel per second.</param>
-public sealed record AiffSound(float[] Samples, int Channels, double SampleRate)
+internal sealed record AiffSound(float[] Samples, int Channels, double SampleRate)
 {
     /// <summary>How many samples of one channel there are.</summary>
     public int Frames => Samples.Length / Channels;

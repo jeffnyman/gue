@@ -9,7 +9,7 @@ namespace Gue.ZVision.Scripting.Effects;
 /// and back, faster for a higher speed; they are put back as they were when it ends. Its key is 1
 /// while it lasts.
 /// </summary>
-public sealed class DistortEffect : ScriptingEffect
+internal sealed class DistortEffect : ScriptingEffect
 {
     private readonly float _angle;
     private readonly float _linScale;

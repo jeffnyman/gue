@@ -22,7 +22,7 @@ namespace Gue.ZVision;
 /// views, the cursors and turning with the mouse and arrow keys, the controls, the sound, the
 /// RLF and AVI animations and videos, the text and subtitles, the menus, and saves.
 /// </summary>
-public sealed class ZVisionEngine : Engine
+internal sealed class ZVisionEngine : Engine
 {
     /// <summary>ScummVM's working window and screen size for both games.</summary>
     public const int ScreenWidth = 640;

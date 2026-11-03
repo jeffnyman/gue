@@ -12,7 +12,7 @@ namespace Gue.ZVision.Scripting.Effects;
 /// (0 to 100) goes through the game's volume curve, and with QSound on, the sound's direction
 /// sets its balance and takes a little off it from behind.
 /// </summary>
-public abstract class MusicEffectBase(ZVisionEngine engine, uint key) : ScriptingEffect(engine, key, ScriptingEffectType.Audio)
+internal abstract class MusicEffectBase(ZVisionEngine engine, uint key) : ScriptingEffect(engine, key, ScriptingEffectType.Audio)
 {
     private float _azimuth;
     private byte _directionality = 255;
@@ -71,7 +71,7 @@ public abstract class MusicEffectBase(ZVisionEngine engine, uint key) : Scriptin
 /// it plays and 2 once it is removed; a file that gives nothing to play never sets it to 1 and
 /// stops on its first cycle. Fades move the volume a step each cycle.
 /// </summary>
-public class MusicEffect : MusicEffectBase
+internal class MusicEffect : MusicEffectBase
 {
     private readonly AudioChannel? _channel;
     private readonly ushort _sub;
@@ -207,7 +207,7 @@ public class MusicEffect : MusicEffectBase
 }
 
 /// <summary>SyncSoundNode (<c>syncsound_effect.cpp</c>): a sound at full volume that ends when the animation it goes with does.</summary>
-public sealed class SyncSoundEffect(ZVisionEngine engine, uint key, string fileName, int syncTo)
+internal sealed class SyncSoundEffect(ZVisionEngine engine, uint key, string fileName, int syncTo)
     : MusicEffect(engine, key, fileName, false, AudioChannel.MaxVolume)
 {
     public override bool Process(uint deltaTimeInMillis)
@@ -218,7 +218,7 @@ public sealed class SyncSoundEffect(ZVisionEngine engine, uint key, string fileN
 /// MusicMidiNode: a note held on a free MIDI channel (Nemesis's flute and piano puzzles, tj4e,
 /// ve6f and vr), its key 1 while it lasts. With no channel free the note is not played.
 /// </summary>
-public sealed class MusicMidiEffect : MusicEffectBase
+internal sealed class MusicMidiEffect : MusicEffectBase
 {
     private readonly int _channel;
 
@@ -293,7 +293,7 @@ public sealed class MusicMidiEffect : MusicEffectBase
 /// PanTrackNode: points the sound in a slot at a place in the panorama, so it moves round the
 /// player as the view turns. Its key is 1 while it lasts and 2 once removed.
 /// </summary>
-public sealed class PanTrackEffect : ScriptingEffect
+internal sealed class PanTrackEffect : ScriptingEffect
 {
     private readonly bool _resetMixerOnDelete;
 

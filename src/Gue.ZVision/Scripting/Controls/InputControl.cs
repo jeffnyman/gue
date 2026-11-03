@@ -14,7 +14,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// Enter. Tab moves to the next slot. The text is drawn onto the background in the styles the
 /// string_init and chooser_init_string lines name from the game's strings.
 /// </summary>
-public sealed class InputControl : Control
+internal sealed class InputControl : Control
 {
     private readonly TextStyleState _stringInit = new();
     private readonly TextStyleState _stringChooserInit = new();

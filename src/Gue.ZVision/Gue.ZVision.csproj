@@ -1,9 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>true</IsPackable>
+    <!-- every public member is documented: a missing comment fails the build -->
+    <NoWarn>$(NoWarn.Replace('CS1591', ''))</NoWarn>
     <Description>The Z-Vision engine for Zork Nemesis and Zork: Grand Inquisitor, ported from ScummVM.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="gue" />
+    <InternalsVisibleTo Include="ZVisionDump" />
     <InternalsVisibleTo Include="Gue.ZVision.Tests" />
   </ItemGroup>
   <ItemGroup>
@@ -14,5 +18,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Gue.Core\Gue.Core.csproj" />
     <ProjectReference Include="..\Gue.Audio\Gue.Audio.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>
 </Project>

@@ -17,7 +17,7 @@ namespace Gue.ZMachine.Graphics;
 /// is what gestalt_GraphicsTransparency promises when it answers one.
 /// The canvas itself stays opaque, since it begins as a solid color.
 /// </remarks>
-public sealed class Canvas
+internal sealed class Canvas
 {
     /// <summary>
     /// [glk #graphics_graphics] The color a window starts out as.

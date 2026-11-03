@@ -29,7 +29,7 @@ namespace Gue.ZMachine.Execution;
 /// that is the natural arrangement: a branch or jump is then simply an
 /// adjustment to where execution was already going to continue.
 /// </remarks>
-public sealed class Interpreter
+internal sealed class Interpreter
 {
     public Interpreter(
         ZMemory memory,

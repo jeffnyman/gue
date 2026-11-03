@@ -31,7 +31,7 @@ namespace Gue.ZMachine.Instructions;
 /// The first byte after the instruction, which is where execution
 /// continues unless the instruction says otherwise.
 /// </param>
-public sealed record Instruction(
+internal sealed record Instruction(
     int Address,
     InstructionForm Form,
     OperandCount OperandCount,

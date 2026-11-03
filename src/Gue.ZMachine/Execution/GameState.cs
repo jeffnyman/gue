@@ -19,7 +19,7 @@ namespace Gue.ZMachine.Execution;
 /// nothing about opcodes; the interpreter loop applies these operations
 /// as the instructions it decodes require.
 /// </remarks>
-public sealed class GameState
+internal sealed class GameState
 {
     /// <summary>
     /// [zm 6.3.3] The standard's minimum is 1024 words, but it advises

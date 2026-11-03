@@ -6,7 +6,7 @@ namespace Gue.ZVision.Text;
 
 /// <summary>StyledTTFont's styles.</summary>
 [Flags]
-public enum FontStyles
+internal enum FontStyles
 {
     None = 0x00,
     Bold = 0x01,
@@ -25,7 +25,7 @@ public enum FontStyles
 /// with underline and strikethrough drawn over the text. The Liberation fonts come with GUE, as
 /// they come with ScummVM in its <c>fonts.dat</c>.
 /// </summary>
-public sealed class StyledTtfFont(ZVisionEngine engine)
+internal sealed class StyledTtfFont(ZVisionEngine engine)
 {
     // the fonts the games name, the original's file and the Liberation one
     private static readonly (string ZorkFont, string FontBase, string LiberationFontBase)[] SystemFonts =
@@ -191,7 +191,7 @@ public sealed class StyledTtfFont(ZVisionEngine engine)
 /// The fonts the text has loaded, by file and size, so that each is read and rasterized once; ScummVM
 /// loads the font again for each piece of text it draws.
 /// </summary>
-public sealed class FontCache(ZVisionEngine engine)
+internal sealed class FontCache(ZVisionEngine engine)
 {
     private readonly Dictionary<(string File, int Point, bool Sharp), TrueTypeFont?> _fonts = [];
     private readonly Dictionary<string, byte[]?> _files = new(StringComparer.OrdinalIgnoreCase);

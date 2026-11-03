@@ -8,7 +8,7 @@ namespace Gue.ZMachine;
 /// because deciding which machine should run a file necessarily happens
 /// before either one is involved.
 /// </remarks>
-public static class StoryFormatDetector
+internal static class StoryFormatDetector
 {
     /// <summary>
     /// Identifies <paramref name="story"/> from its leading bytes. Only the

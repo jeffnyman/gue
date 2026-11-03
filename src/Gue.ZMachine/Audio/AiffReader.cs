@@ -21,7 +21,7 @@ namespace Gue.ZMachine.Audio;
 /// no samples in it, is refused, which a frontend reports as a sound
 /// it cannot play.
 /// </remarks>
-public static class AiffReader
+internal static class AiffReader
 {
     /// <summary>
     /// Decodes an AIFF, or returns null if the bytes are not one, or

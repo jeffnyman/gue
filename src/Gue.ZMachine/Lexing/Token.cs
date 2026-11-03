@@ -16,4 +16,4 @@ namespace Gue.ZMachine.Lexing;
 /// <param name="DictionaryAddress">
 /// The byte address of the matching dictionary entry, or 0.
 /// </param>
-public readonly record struct Token(int Start, int Length, int DictionaryAddress);
+internal readonly record struct Token(int Start, int Length, int DictionaryAddress);

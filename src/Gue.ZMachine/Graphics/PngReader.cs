@@ -25,7 +25,7 @@ namespace Gue.ZMachine.Graphics;
 /// shown than refused, which is what the reference decoder does with a
 /// warning it has nowhere to put here.
 /// </remarks>
-public static class PngReader
+internal static class PngReader
 {
     private static ReadOnlySpan<byte> Signature => [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A];
 

@@ -5,7 +5,7 @@ using Gue.ZMachine.Text;
 namespace Gue.ZMachine;
 
 /// <summary>What the interpreter is waiting for when it hands control back.</summary>
-public enum InterpreterWait
+internal enum InterpreterWait
 {
     /// <summary>Not started yet.</summary>
     None,

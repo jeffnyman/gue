@@ -6,7 +6,7 @@ namespace Gue.ZMachine.Blorb;
 /// <summary>
 /// What kind of picture a resource holds.
 /// </summary>
-public enum PictureKind
+internal enum PictureKind
 {
     /// <summary>[blorb 2.1] A PNG file.</summary>
     Png,
@@ -33,14 +33,14 @@ public enum PictureKind
 /// A picture as the catalog knows it: its number, kind, and size in
 /// its own pixels.
 /// </summary>
-public sealed record PictureInfo(int Number, PictureKind Kind, int Width, int Height, ReadOnlyMemory<byte> Data);
+internal sealed record PictureInfo(int Number, PictureKind Kind, int Width, int Height, ReadOnlyMemory<byte> Data);
 
 /// <summary>
 /// [blorb 11.2] How a picture scales with the window: a standard ratio
 /// and the least and greatest ratios allowed, each as a fraction. A
 /// zero fraction means no limit in that direction.
 /// </summary>
-public sealed record PictureScaling(
+internal sealed record PictureScaling(
     int StandardNumerator, int StandardDenominator,
     int MinimumNumerator, int MinimumDenominator,
     int MaximumNumerator, int MaximumDenominator);
@@ -61,7 +61,7 @@ public sealed record PictureScaling(
 /// out the scaled size and reports that to the game, which lays its
 /// display out from what it is told.
 /// </remarks>
-public sealed class BlorbPictures
+internal sealed class BlorbPictures
 {
     private readonly Dictionary<int, PictureInfo> _pictures = [];
     private readonly Dictionary<int, PictureScaling> _scaling = [];

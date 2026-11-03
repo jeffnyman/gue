@@ -33,7 +33,7 @@ namespace Gue.ZMachine.Execution;
 /// guessing. A game whose rooms have no objects behind them at all has
 /// nothing here to find.
 /// </remarks>
-public sealed class RoomSense
+internal sealed class RoomSense
 {
     /// <summary>
     /// How many turns must have named a room before the scores are worth

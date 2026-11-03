@@ -15,7 +15,7 @@ namespace Gue.ZMachine.Screen;
 /// shrinking and regrowing the window in Version 5 (which does not
 /// clear on split) shows what was there before, as a real screen would.
 /// </remarks>
-public sealed class UpperWindow
+internal sealed class UpperWindow
 {
     private Cell[][] _rows;
 

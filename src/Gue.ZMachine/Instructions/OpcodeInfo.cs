@@ -17,7 +17,7 @@ namespace Gue.ZMachine.Instructions;
 /// <param name="Store">[zm 4.6] A store variable byte follows.</param>
 /// <param name="Branch">[zm 4.7] Branch data follows.</param>
 /// <param name="Text">[zm 4.8] An encoded string follows.</param>
-public sealed record OpcodeInfo(
+internal sealed record OpcodeInfo(
     Opcode Opcode,
     string Name,
     bool Store = false,

@@ -22,4 +22,4 @@ namespace Gue.ZMachine.Blorb;
 /// the authority, so a game that declares 0 here, or changes its mind
 /// along the way, still draws correctly.
 /// </param>
-public sealed record ArcImageDeclaration(int Version, int Mode);
+internal sealed record ArcImageDeclaration(int Version, int Mode);

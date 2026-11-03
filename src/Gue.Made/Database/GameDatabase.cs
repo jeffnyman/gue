@@ -14,7 +14,7 @@ namespace Gue.Made.Database;
 /// Classes: 0x7FFF is a byte array (strings and script code), 0x7FFE a word array, and anything
 /// lower an object whose class is the index of its parent.
 /// </remarks>
-public sealed class MadeObject
+internal sealed class MadeObject
 {
     public const ushort ByteArrayClass = 0x7FFF;
     public const ushort WordArrayClass = 0x7FFE;
@@ -146,7 +146,7 @@ internal readonly record struct PropertyRef(byte[] Buffer, int Offset)
 /// <c>GameDatabase</c> and <c>GameDatabaseV3</c>. It holds the objects, which include the script
 /// code, and the game state: the variables and the variable objects, which is all a save stores.
 /// </summary>
-public sealed class GameDatabase
+internal sealed class GameDatabase
 {
     private const uint SaveTag = 'S' << 24 | 'G' << 16 | 'A' << 8 | 'M';
     private const int DescriptionSize = 64;

@@ -18,7 +18,7 @@ namespace Gue.ZMachine.Streams;
 /// so that the interpreter prints to one place and the streams decide
 /// where it goes. Frotz's stream.c is the same arrangement.
 /// </remarks>
-public sealed class OutputStreams : IOutput
+internal sealed class OutputStreams : IOutput
 {
     /// <summary>
     /// [zm 7.1.2.1.1] Stream 3 may be selected while already selected,
@@ -492,7 +492,7 @@ public sealed class OutputStreams : IOutput
 }
 
 /// <summary>The outcome of selecting an output stream.</summary>
-public enum StreamSelection
+internal enum StreamSelection
 {
     /// <summary>The stream is now as asked.</summary>
     Selected,

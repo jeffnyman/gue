@@ -20,7 +20,7 @@
     <Authors>Jeff Nyman</Authors>
     <Copyright>Copyright (c) Jeff Nyman. Portions derived from ScummVM, copyright the ScummVM Team; the Z-machine interpreter from Rezrov, copyright Jeff Nyman.</Copyright>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionPrefix>0.2.0</VersionPrefix>
     <VersionSuffix>alpha</VersionSuffix>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/jeffnyman/gue</RepositoryUrl>
@@ -31,7 +31,7 @@
     <!-- the title's emblem at 128 pixels, for the packages' listing on nuget.org -->
     <PackageIcon>icon.png</PackageIcon>
     <PackageTags>zork;made;zvision;z-machine;infocom;activision;adventure;interpreter;scummvm;retro;games</PackageTags>
-    <PackageReleaseNotes>First prerelease. Return to Zork on the MADE engine, Zork Nemesis and Zork: Grand Inquisitor on the Z-Vision engine, and Infocom's Z-machine games of versions 1 to 6, Beyond Zork's and Zork Zero's pictures included: each plays in the window, with its saves.</PackageReleaseNotes>
+    <PackageReleaseNotes>Second prerelease: the libraries' public API, chosen and documented, on the way to 1.0, in the shape Daventry's took. Breaking for code written against 0.1.0-alpha, whose libraries made nearly every type public: the engines now show only their providers (MadeEngineProvider, ZVisionEngineProvider, ZMachineEngineProvider), and their internals are internal. The public API is Gue.Core's host contract (the engine base, the host and its drivers, input, logs, game containers, save stores, surfaces, PNG writing, the headless host), the SDL host, the MT-32 ROM types in Gue.Audio, and the providers. New: MadeEngineProvider.Mt32Roms, so a host plays Return to Zork's music on the MT-32. GUE's packages depend on one another at the exact version, as they share internals. Every public member is documented, and the surface is kept in PublicAPI.*.txt. The packages carry a README for nuget.org and GUE's icon. The player plays as before.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsPackable)' == 'true'">

@@ -16,7 +16,7 @@ namespace Gue.ZMachine.Instructions;
 /// case that matters: a Version 5 opcode that The Lurking Horror, a
 /// Version 3 game, uses, so it is accepted from Version 3.
 /// </remarks>
-public static class OpcodeTable
+internal static class OpcodeTable
 {
     /// <summary>
     /// The two VAR opcodes that carry a second byte of operand types.

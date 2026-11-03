@@ -7,7 +7,7 @@ namespace Gue.ZMachine.Screen;
 /// The character shown, or a space where nothing has been printed.
 /// </param>
 /// <param name="Attributes">How it is shown.</param>
-public readonly record struct Cell(char Character, TextAttributes Attributes)
+internal readonly record struct Cell(char Character, TextAttributes Attributes)
 {
     /// <summary>
     /// A blank cell in the given attributes, as erasing leaves behind.

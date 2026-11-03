@@ -6,13 +6,13 @@ using Gue.Made.Graphics;
 namespace Gue.Made.Resources;
 
 /// <summary>A resource decoded from its bytes. Port of the resource classes in <c>made/resource.cpp</c>.</summary>
-public abstract class Resource
+internal abstract class Resource
 {
     public abstract void Load(ReadOnlySpan<byte> source);
 }
 
 /// <summary>A picture (<c>FLEX</c>): an 8-bit image and, for backgrounds, the palette that goes with it.</summary>
-public sealed class PictureResource : Resource
+internal sealed class PictureResource : Resource
 {
     private const int RawHeaderSize = 18;
 
@@ -127,7 +127,7 @@ public sealed class PictureResource : Resource
 }
 
 /// <summary>An animation (<c>ANIM</c>): frames of one size, each a delta over a blank surface.</summary>
-public sealed class AnimationResource : Resource
+internal sealed class AnimationResource : Resource
 {
     private readonly List<Surface8> _frames = [];
 
@@ -169,7 +169,7 @@ public sealed class AnimationResource : Resource
 }
 
 /// <summary>A string table (<c>MENU</c>). Strings keep their DOS bytes, one char per byte.</summary>
-public sealed class MenuResource : Resource
+internal sealed class MenuResource : Resource
 {
     private readonly List<string> _strings = [];
 
@@ -199,7 +199,7 @@ public sealed class MenuResource : Resource
 /// A bitmap font (<c>FONT</c>): a height byte, then characters 28 to 255, each a width byte and
 /// one byte of pixels (high bit leftmost) per row.
 /// </summary>
-public sealed class FontResource : Resource
+internal sealed class FontResource : Resource
 {
     private byte[] _data = [];
 
@@ -243,7 +243,7 @@ public sealed class FontResource : Resource
 }
 
 /// <summary>Bytes kept as they are: XMIDI and MIDI music.</summary>
-public sealed class GenericResource : Resource
+internal sealed class GenericResource : Resource
 {
     public byte[] Data { get; private set; } = [];
 

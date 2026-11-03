@@ -7,7 +7,7 @@ namespace Gue.Audio;
 /// mixer's with linear interpolation, as ScummVM's rate converter does, applies a volume from 0
 /// to 255, and counts the stream's frames played, which is what games time their sounds by.
 /// </summary>
-public sealed class AudioChannel : IAudioSource
+internal sealed class AudioChannel : IAudioSource
 {
     public const int MaxVolume = 255;
 

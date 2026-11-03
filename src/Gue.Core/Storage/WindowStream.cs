@@ -4,7 +4,7 @@ namespace Gue.Core.Storage;
 /// A read-only, seekable view of part of another stream: one file inside a disc image or an
 /// archive. The view owns the stream it reads and disposes it.
 /// </summary>
-public sealed class WindowStream : Stream
+internal sealed class WindowStream : Stream
 {
     private readonly Stream _inner;
     private readonly long _start;

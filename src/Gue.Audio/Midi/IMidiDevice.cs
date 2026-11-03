@@ -5,7 +5,7 @@ namespace Gue.Audio.Midi;
 /// Channel messages are packed like ScummVM's MidiDriver::send (status | data1 &lt;&lt; 8 |
 /// data2 &lt;&lt; 16); system exclusive messages come without their F0 and F7.
 /// </summary>
-public interface IMidiDevice
+internal interface IMidiDevice
 {
     void Send(uint message);
 

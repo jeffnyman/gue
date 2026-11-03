@@ -8,7 +8,7 @@ namespace Gue.ZVision.Video;
 /// (<c>zvision/video/rlf_decoder.cpp</c>): RGB 555 frames, each either whole (ELRH) or the
 /// changes from the one before (ELHD), at a fixed frame time.
 /// </summary>
-public sealed class RlfDecoder(Func<uint> millis) : VideoDecoder(millis)
+internal sealed class RlfDecoder(Func<uint> millis) : VideoDecoder(millis)
 {
     /// <summary>loadStream: false (with nothing loaded) when the data does not start with "FELR".</summary>
     public bool Load(byte[] data)

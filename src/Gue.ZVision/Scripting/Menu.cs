@@ -7,7 +7,7 @@ namespace Gue.ZVision.Scripting;
 /// MenuParams (<c>scripting/menu.h</c>): where the main menu's four buttons (save, restore,
 /// preferences, quit) are and how wide, which button frames to show, and how the menu slides.
 /// </summary>
-public sealed record MenuParams(
+internal sealed record MenuParams(
     (short Width, short X)[] Buttons,
     short MainWidth,
     sbyte IdleFrame,
@@ -29,7 +29,7 @@ public sealed record MenuParams(
 /// screen, which slides down when the mouse comes to it, with the save, restore, preferences and
 /// quit buttons the scripts can disable. The scripts see whether the mouse is in it.
 /// </summary>
-public abstract class MenuManager
+internal abstract class MenuManager
 {
     // the menus, in setEnable's order
     public const int MainMenuSave = 0;
@@ -293,7 +293,7 @@ public abstract class MenuManager
 }
 
 /// <summary>MenuNemesis: the main menu only, which drops down over the top of the screen.</summary>
-public sealed class MenuNemesis : MenuManager
+internal sealed class MenuNemesis : MenuManager
 {
     public MenuNemesis(ZVisionEngine engine, ZRect menuArea)
         : base(engine, menuArea, MenuParams.Nemesis)
@@ -324,7 +324,7 @@ public sealed class MenuNemesis : MenuManager
 /// spell book from the right. Clicking an inventory slot swaps it with the item in hand;
 /// clicking a spell readies it when the hand is empty or holds a spell.
 /// </summary>
-public sealed class MenuZgi : MenuManager
+internal sealed class MenuZgi : MenuManager
 {
     private const int SideMenuHeight = 32;
     private const int SideMenuWidth = 600;

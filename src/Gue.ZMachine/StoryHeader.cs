@@ -24,7 +24,7 @@ namespace Gue.ZMachine;
 /// interpreter need not act on them. They are exposed here anyway, since
 /// they are useful for identifying a file.
 /// </remarks>
-public sealed class StoryHeader
+internal sealed class StoryHeader
 {
     private const int VersionOffset = 0x00;
     private const int Flags1Offset = 0x01;

@@ -15,7 +15,7 @@ namespace Gue.ZMachine.Screen;
 /// window that wraps and pages for itself.
 /// </remarks>
 [Flags]
-public enum ScreenCapabilities
+internal enum ScreenCapabilities
 {
     None = 0,
 

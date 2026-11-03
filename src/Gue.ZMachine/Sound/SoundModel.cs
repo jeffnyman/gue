@@ -22,7 +22,7 @@ namespace Gue.ZMachine.Sound;
 /// is queued and acted on when the interpreter asks, at a point where
 /// running a game routine is safe.
 /// </remarks>
-public sealed class SoundModel
+internal sealed class SoundModel
 {
     private readonly ISound _sound;
     private readonly ZMachineVersion _version;

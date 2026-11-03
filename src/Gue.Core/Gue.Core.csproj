@@ -1,6 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>true</IsPackable>
+    <!-- every public member is documented: a missing comment fails the build -->
+    <NoWarn>$(NoWarn.Replace('CS1591', ''))</NoWarn>
     <Description>Host contract and shared primitives for the GUE interpreters.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- the engine's internals, for GUE's own libraries, player, tools and tests: the public API is the host contract and the providers -->
+    <InternalsVisibleTo Include="Gue.Audio" />
+    <InternalsVisibleTo Include="Gue.Host.Sdl" />
+    <InternalsVisibleTo Include="Gue.Made" />
+    <InternalsVisibleTo Include="Gue.ZMachine" />
+    <InternalsVisibleTo Include="Gue.ZVision" />
+    <InternalsVisibleTo Include="gue" />
+    <InternalsVisibleTo Include="MadeDump" />
+    <InternalsVisibleTo Include="ZVisionDump" />
+    <InternalsVisibleTo Include="Gue.Audio.Tests" />
+    <InternalsVisibleTo Include="Gue.Made.Tests" />
+    <InternalsVisibleTo Include="Gue.ZMachine.Tests" />
+    <InternalsVisibleTo Include="Gue.ZVision.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

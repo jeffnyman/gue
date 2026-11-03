@@ -15,7 +15,7 @@ namespace Gue.ZMachine.Input;
 /// this, with cursor up and down as terminators, as the remarks on
 /// section 10 mention.
 /// </remarks>
-public sealed class TerminatingCharacters
+internal sealed class TerminatingCharacters
 {
     private readonly HashSet<ushort> _codes;
 

@@ -15,7 +15,7 @@ namespace Gue.ZMachine.Instructions;
 /// <param name="Value">
 /// The constant, or for a variable operand the variable number.
 /// </param>
-public readonly record struct Operand(OperandType Type, ushort Value)
+internal readonly record struct Operand(OperandType Type, ushort Value)
 {
     /// <summary>
     /// The conventional name for a variable number.

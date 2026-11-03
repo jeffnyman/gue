@@ -15,7 +15,7 @@ namespace Gue.ZMachine.Instructions;
 /// The initial value of each local, one per local the routine has.
 /// </param>
 /// <param name="CodeAddress">Where the first instruction begins.</param>
-public readonly record struct RoutineHeader(int Address, IReadOnlyList<ushort> InitialLocals, int CodeAddress)
+internal readonly record struct RoutineHeader(int Address, IReadOnlyList<ushort> InitialLocals, int CodeAddress)
 {
     /// <summary>[zm 5.2] The most locals a routine can have.</summary>
     public const int MaxLocals = 15;

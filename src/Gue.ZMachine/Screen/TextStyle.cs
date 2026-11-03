@@ -10,7 +10,7 @@ namespace Gue.ZMachine.Screen;
 /// turns every other style off.
 /// </remarks>
 [Flags]
-public enum TextStyle : byte
+internal enum TextStyle : byte
 {
     Roman = 0,
 

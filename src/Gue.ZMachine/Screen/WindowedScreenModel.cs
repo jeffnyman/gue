@@ -33,7 +33,7 @@ namespace Gue.ZMachine.Screen;
 /// is drawn, because which colors a picture gets depends on what was
 /// plotted before it and only the model knows that order.
 /// </param>
-public sealed record PicturePlacement(
+internal sealed record PicturePlacement(
     int Number,
     int Row,
     int Column,
@@ -72,7 +72,7 @@ public sealed record PicturePlacement(
 /// is told through the header that there are none, which the Infocom
 /// games answer by running in their text-only modes.
 /// </remarks>
-public sealed class WindowedScreenModel : IScreenModel
+internal sealed class WindowedScreenModel : IScreenModel
 {
     /// <summary>[zm 8.8.3] How many windows there are.</summary>
     public const int WindowCount = 8;

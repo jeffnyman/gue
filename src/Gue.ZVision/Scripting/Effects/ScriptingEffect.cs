@@ -2,7 +2,7 @@ namespace Gue.ZVision.Scripting.Effects;
 
 /// <summary>ScriptingEffect::ScriptingEffectType: bits, so the kill action can name several.</summary>
 [Flags]
-public enum ScriptingEffectType
+internal enum ScriptingEffectType
 {
     Anim = 1,
     Audio = 2,
@@ -22,7 +22,7 @@ public enum ScriptingEffectType
 /// returns true; <see cref="Dispose"/> is the C++ destructor, which is where most effects set
 /// their state key to 2, "finished".
 /// </summary>
-public abstract class ScriptingEffect(ZVisionEngine engine, uint key, ScriptingEffectType type) : IDisposable
+internal abstract class ScriptingEffect(ZVisionEngine engine, uint key, ScriptingEffectType type) : IDisposable
 {
     protected ZVisionEngine Engine { get; } = engine;
 

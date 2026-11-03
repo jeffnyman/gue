@@ -7,7 +7,7 @@ namespace Gue.Made.Detection;
 /// Matches a folder against <see cref="MadeDetectionTables"/> the way ScummVM's advanced detector
 /// does: the MD5 of each file's first 5,000 bytes and, where the table gives one, its size.
 /// </summary>
-public sealed class MadeDetector(IGameContainer game, ILog log)
+internal sealed class MadeDetector(IGameContainer game, ILog log)
 {
     /// <summary>ScummVM's default number of bytes hashed per file.</summary>
     public const int Md5Bytes = 5000;

@@ -10,7 +10,7 @@ namespace Gue.ZMachine.Audio;
 /// milliseconds keeps it from starting and ending with the click that
 /// a waveform cut off mid-swing makes.
 /// </remarks>
-public static class AudioTone
+internal static class AudioTone
 {
     /// <summary>A tone as a sound a mixer can play.</summary>
     /// <param name="frequency">Cycles a second.</param>

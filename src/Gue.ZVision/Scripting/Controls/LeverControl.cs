@@ -11,7 +11,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// Its .lev file gives each frame a hotspot and the directions that lead to the next frames; the
 /// key is the frame. Let go, it runs back along the frame's return route.
 /// </summary>
-public sealed class LeverControl : Control
+internal sealed class LeverControl : Control
 {
     // milliseconds a frame on the way back
     private const int ReturnFramePeriod = 60;

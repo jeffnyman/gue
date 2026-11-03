@@ -10,7 +10,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// key is the item in it. Clicking with an eligible item puts it there (taking back any item that
 /// was), clicking with none takes the item back; the item's picture is drawn in the rectangle.
 /// </summary>
-public sealed class SlotControl : Control
+internal sealed class SlotControl : Control
 {
     private readonly ZRect _rectangle;
     private readonly ZRect _hotspot;

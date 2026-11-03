@@ -10,7 +10,7 @@ namespace Gue.ZMachine.Execution;
 /// line. The output streams of section 7, the screen model of section 8,
 /// and a plain text writer are all things that can sit behind this.
 /// </remarks>
-public interface IOutput
+internal interface IOutput
 {
     /// <summary>Receives one ZSCII code to print.</summary>
     void Print(ushort zscii);

@@ -24,7 +24,7 @@ namespace Gue.ZMachine.Screen;
 /// video, and [zm 16.1] its characters are printed immediately next
 /// to each other, which cells do by nature.
 /// </remarks>
-public static class CharacterGraphics
+internal static class CharacterGraphics
 {
     // Codes 32 to 126, in order, from the bitmaps of [zm 16.1].
     private const string Glyphs =

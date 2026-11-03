@@ -10,7 +10,7 @@ namespace Gue.ZMachine.Instructions;
 /// assembled in variable form can carry up to four, which is how je
 /// compares one value against several.
 /// </remarks>
-public enum OperandCount
+internal enum OperandCount
 {
     ZeroOp,
     OneOp,

@@ -11,7 +11,7 @@ namespace Gue.ZVision.Scripting.Effects;
 /// anti-aliasing. Its key is 1 while it types and 2 once it is done. ScummVM also types
 /// right-to-left text from the right; the games' text is left to right.
 /// </summary>
-public sealed class TtyTextEffect : ScriptingEffect
+internal sealed class TtyTextEffect : ScriptingEffect
 {
     private readonly ZRect _r;
     private readonly TextStyleState _state = new() { Sharp = true };

@@ -6,7 +6,7 @@ using Gue.Made.Resources;
 namespace Gue.Made.Sound;
 
 /// <summary>What sfGetSynthType tells the scripts, ScummVM's <c>SynthType</c>.</summary>
-public enum SynthType
+internal enum SynthType
 {
     Default = 0,
     PCSpeaker = 1,
@@ -21,7 +21,7 @@ public enum SynthType
 /// prefers the MT-32 for this game) and otherwise on the AdLib with the game's instrument bank.
 /// With neither the game gets no music device, as ScummVM's null driver.
 /// </summary>
-public sealed class MusicPlayer
+internal sealed class MusicPlayer
 {
     private readonly MadeEngine _vm;
     private readonly IXmidiPlayer? _player;

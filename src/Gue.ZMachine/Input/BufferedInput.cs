@@ -21,7 +21,7 @@ namespace Gue.ZMachine.Input;
 /// takes the place of whatever the player had begun to type, and a wait
 /// for a single key passes over it, since a key is not what it is.
 /// </remarks>
-public sealed class BufferedInput : IInput
+internal sealed class BufferedInput : IInput
 {
     private readonly IKeyQueue _keys;
     private readonly BufferedScreen _screen;

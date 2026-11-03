@@ -5,7 +5,7 @@ using Gue.ZVision.Graphics;
 namespace Gue.ZVision.Scripting.Controls;
 
 /// <summary>Control::ControlType.</summary>
-public enum ControlType
+internal enum ControlType
 {
     Unknown,
     Input,
@@ -25,7 +25,7 @@ public enum ControlType
 /// (<c>zvision/scripting/control.cpp</c>). The mouse and key handlers return true to stop the
 /// controls after them from seeing the event.
 /// </summary>
-public class Control(ZVisionEngine engine, uint key, ControlType type) : IDisposable
+internal class Control(ZVisionEngine engine, uint key, ControlType type) : IDisposable
 {
     protected ZVisionEngine Engine { get; } = engine;
 

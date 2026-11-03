@@ -11,7 +11,7 @@ namespace Gue.Made.Script;
 /// <c>ScriptFunctions</c> (<c>made/scriptfuncs.cpp</c>), with the table Return to Zork uses.
 /// Functions that wait are async; the rest finish at once.
 /// </summary>
-public sealed class ScriptFunctions
+internal sealed class ScriptFunctions
 {
     private delegate ValueTask<short> ExternalFunc(ScriptArgs argv);
 

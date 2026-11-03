@@ -13,7 +13,7 @@ namespace Gue.ZMachine.Audio;
 /// over, and a sound that cannot be decoded is remembered as such so
 /// the attempt is made once.
 /// </remarks>
-public sealed class AudioEngine : IDisposable
+internal sealed class AudioEngine : IDisposable
 {
     private readonly IAudioDevice _device;
     private readonly Dictionary<int, AiffSound?> _sounds = [];

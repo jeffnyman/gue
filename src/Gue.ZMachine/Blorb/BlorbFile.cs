@@ -15,7 +15,7 @@ namespace Gue.ZMachine.Blorb;
 /// access by resource number. Both virtual machines use Blorb, which is
 /// why it lives in the core rather than beside either one.
 /// </remarks>
-public sealed class BlorbFile
+internal sealed class BlorbFile
 {
     private readonly Dictionary<(ResourceUsage Usage, int Number), BlorbResource> _resources;
     private readonly List<BlorbChunk> _chunks;
@@ -280,7 +280,7 @@ public sealed class BlorbFile
 }
 
 /// <summary>[blorb 1] What a resource is for.</summary>
-public enum ResourceUsage
+internal enum ResourceUsage
 {
     Unknown,
 
@@ -311,7 +311,7 @@ public enum ResourceUsage
 /// The resource's bytes: a complete file for an AIFF, the chunk's
 /// contents for everything else.
 /// </param>
-public sealed record BlorbResource(ResourceUsage Usage, int Number, string ChunkType, ReadOnlyMemory<byte> Data)
+internal sealed record BlorbResource(ResourceUsage Usage, int Number, string ChunkType, ReadOnlyMemory<byte> Data)
 {
     /// <summary>
     /// [blorb 3] and [blorb 14.3] Whether this sound is music, which
@@ -322,10 +322,10 @@ public sealed record BlorbResource(ResourceUsage Usage, int Number, string Chunk
 }
 
 /// <summary>Any chunk of the file, by id, offset, and contents.</summary>
-public sealed record BlorbChunk(string Id, int Offset, ReadOnlyMemory<byte> Data);
+internal sealed record BlorbChunk(string Id, int Offset, ReadOnlyMemory<byte> Data);
 
 /// <summary>
 /// [blorb 6] Which Z-code game a resource file belongs to: the release,
 /// serial, and checksum from the story's header.
 /// </summary>
-public sealed record GameIdentifier(ushort Release, string Serial, ushort Checksum);
+internal sealed record GameIdentifier(ushort Release, string Serial, ushort Checksum);

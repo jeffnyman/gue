@@ -4,14 +4,14 @@ namespace Gue.ZVision.Graphics;
 /// A run of pixels in or out of an effect, row after row across its region: ScummVM's
 /// <c>EffectMapUnit</c>.
 /// </summary>
-public readonly record struct EffectMapUnit(int Count, bool InEffect);
+internal readonly record struct EffectMapUnit(int Count, bool InEffect);
 
 /// <summary>
 /// A visual effect over a region of the view (waves, light, fog), port of ScummVM's
 /// <c>GraphicsEffect</c> (<c>zvision/graphics/graphics_effect.h</c>). A "ported" effect works on
 /// the background image before the panorama warp, the others on the working window after it.
 /// </summary>
-public abstract class GraphicsEffect(ZVisionEngine engine, uint key, ZRect region, bool ported)
+internal abstract class GraphicsEffect(ZVisionEngine engine, uint key, ZRect region, bool ported)
 {
     protected ZVisionEngine Engine { get; } = engine;
 

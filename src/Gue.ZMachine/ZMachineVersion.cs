@@ -12,7 +12,7 @@ namespace Gue.ZMachine;
 /// by Graham Nelson to allow larger story files for the Inform compiler,
 /// and no Infocom game uses them.
 /// </remarks>
-public enum ZMachineVersion : byte
+internal enum ZMachineVersion : byte
 {
     V1 = 1,
     V2 = 2,

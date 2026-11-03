@@ -6,7 +6,7 @@ namespace Gue.ZVision.Text;
 /// Port of ScummVM's <c>TextRenderer</c> (<c>text/text.cpp</c>): a line of text in a style, and
 /// text with style tags wrapped into a rectangle, each line justified as the tags say.
 /// </summary>
-public sealed class TextRenderer(ZVisionEngine engine)
+internal sealed class TextRenderer(ZVisionEngine engine)
 {
     public static void DrawTextWithJustification(string text, StyledTtfFont font, ushort color, Surface555 dest, int lineY, TextJustification justify)
     {

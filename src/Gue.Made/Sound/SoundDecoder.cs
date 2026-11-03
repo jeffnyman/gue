@@ -3,13 +3,13 @@ using System.Buffers.Binary;
 namespace Gue.Made.Sound;
 
 /// <summary>How loud a chunk of a sound is, 0 to 4, from where it ends: what moves the mouths.</summary>
-public readonly record struct SoundEnergyItem(uint Position, byte Energy);
+internal readonly record struct SoundEnergyItem(uint Position, byte Energy);
 
 /// <summary>
 /// Carries a decoder's state from one call to the next, for streams decoded in pieces (PMV
 /// movie audio): ScummVM's <c>SoundDecoderData</c>.
 /// </summary>
-public sealed class SoundDecoderData
+internal sealed class SoundDecoderData
 {
     internal byte[] SoundBuffer { get; } = CreateBuffer();
 
@@ -28,7 +28,7 @@ public sealed class SoundDecoderData
 /// unsigned 8-bit samples, each chunk silence, a repeat of the last, raw, or a delta code with 2,
 /// 4 or 16 steps; a chunk may also be stored at half or quarter length and stretched back.
 /// </summary>
-public static class SoundDecoder
+internal static class SoundDecoder
 {
     private static readonly int[,] ModeValues =
     {
@@ -164,7 +164,7 @@ public static class SoundDecoder
 }
 
 /// <summary>A sound (<c>SNDS</c>), decoded to unsigned 8-bit samples, with its energy table.</summary>
-public sealed class SoundResource : Resources.Resource
+internal sealed class SoundResource : Resources.Resource
 {
     public byte[] Samples { get; private set; } = [];
 

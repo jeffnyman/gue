@@ -9,7 +9,7 @@ namespace Gue.ZMachine.Execution;
 /// game rather than playing it needs to know the difference between
 /// having arrived somewhere and having run out of road.
 /// </remarks>
-public enum StopReason
+internal enum StopReason
 {
     /// <summary>[zm op:quit] The game ended.</summary>
     Quit,

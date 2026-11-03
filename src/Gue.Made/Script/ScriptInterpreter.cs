@@ -9,7 +9,7 @@ namespace Gue.Made.Script;
 /// The original runs the main script to the end in one call; here the loop is async and awaits
 /// whenever a kernel function has to wait, so the engine can return from its tick and resume later.
 /// </summary>
-public sealed class ScriptInterpreter
+internal sealed class ScriptInterpreter
 {
     private const byte OpExtend = 52;
     private const byte OpReturn = 31;
@@ -470,7 +470,7 @@ public sealed class ScriptInterpreter
 /// A kernel function's arguments, read in place from the stack: <c>argv[0]</c> is the last one
 /// the script pushed, as in ScummVM.
 /// </summary>
-public readonly struct ScriptArgs(short[] stack, int position, int count)
+internal readonly struct ScriptArgs(short[] stack, int position, int count)
 {
     public int Count { get; } = count;
 

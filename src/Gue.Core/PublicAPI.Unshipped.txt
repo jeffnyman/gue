@@ -1,0 +1,528 @@
+#nullable enable
+Gue.Core.Graphics.IGraphicsDriver
+Gue.Core.Graphics.IGraphicsDriver.Present(Gue.Core.Graphics.Surface8! frame) -> void
+Gue.Core.Graphics.IGraphicsDriver.SetMode(int width, int height) -> void
+Gue.Core.Graphics.IGraphicsDriver.SetPalette(System.ReadOnlySpan<Gue.Core.Graphics.Rgb> colors, int start = 0) -> void
+Gue.Core.Graphics.IGraphicsDriver.SetTitle(string! title) -> void
+Gue.Core.Graphics.ITrueColorGraphicsDriver
+Gue.Core.Graphics.ITrueColorGraphicsDriver.Present(Gue.Core.Graphics.Surface32! frame) -> void
+Gue.Core.Graphics.PngWriter
+Gue.Core.Graphics.Rect
+Gue.Core.Graphics.Rect.Bottom.get -> int
+Gue.Core.Graphics.Rect.Contains(int x, int y) -> bool
+Gue.Core.Graphics.Rect.Deconstruct(out int X, out int Y, out int Width, out int Height) -> void
+Gue.Core.Graphics.Rect.Equals(Gue.Core.Graphics.Rect other) -> bool
+Gue.Core.Graphics.Rect.Height.get -> int
+Gue.Core.Graphics.Rect.Height.init -> void
+Gue.Core.Graphics.Rect.Intersect(Gue.Core.Graphics.Rect other) -> Gue.Core.Graphics.Rect
+Gue.Core.Graphics.Rect.IsEmpty.get -> bool
+Gue.Core.Graphics.Rect.Left.get -> int
+Gue.Core.Graphics.Rect.Offset(int dx, int dy) -> Gue.Core.Graphics.Rect
+Gue.Core.Graphics.Rect.Rect() -> void
+Gue.Core.Graphics.Rect.Rect(int X, int Y, int Width, int Height) -> void
+Gue.Core.Graphics.Rect.Right.get -> int
+Gue.Core.Graphics.Rect.Top.get -> int
+Gue.Core.Graphics.Rect.Width.get -> int
+Gue.Core.Graphics.Rect.Width.init -> void
+Gue.Core.Graphics.Rect.X.get -> int
+Gue.Core.Graphics.Rect.X.init -> void
+Gue.Core.Graphics.Rect.Y.get -> int
+Gue.Core.Graphics.Rect.Y.init -> void
+Gue.Core.Graphics.Rgb
+Gue.Core.Graphics.Rgb.B.get -> byte
+Gue.Core.Graphics.Rgb.B.init -> void
+Gue.Core.Graphics.Rgb.Deconstruct(out byte R, out byte G, out byte B) -> void
+Gue.Core.Graphics.Rgb.Equals(Gue.Core.Graphics.Rgb other) -> bool
+Gue.Core.Graphics.Rgb.G.get -> byte
+Gue.Core.Graphics.Rgb.G.init -> void
+Gue.Core.Graphics.Rgb.R.get -> byte
+Gue.Core.Graphics.Rgb.R.init -> void
+Gue.Core.Graphics.Rgb.Rgb() -> void
+Gue.Core.Graphics.Rgb.Rgb(byte R, byte G, byte B) -> void
+Gue.Core.Graphics.Surface32
+Gue.Core.Graphics.Surface32.Bounds.get -> Gue.Core.Graphics.Rect
+Gue.Core.Graphics.Surface32.CopyFrom(Gue.Core.Graphics.Surface32! source) -> void
+Gue.Core.Graphics.Surface32.FromIndexed(Gue.Core.Graphics.Surface8! source, System.ReadOnlySpan<Gue.Core.Graphics.Rgb> palette) -> void
+Gue.Core.Graphics.Surface32.Height.get -> int
+Gue.Core.Graphics.Surface32.Pixels.get -> uint[]!
+Gue.Core.Graphics.Surface32.Row(int y) -> System.Span<uint>
+Gue.Core.Graphics.Surface32.Surface32(int width, int height) -> void
+Gue.Core.Graphics.Surface32.Width.get -> int
+Gue.Core.Graphics.Surface32.this[int x, int y].get -> uint
+Gue.Core.Graphics.Surface32.this[int x, int y].set -> void
+Gue.Core.Graphics.Surface8
+Gue.Core.Graphics.Surface8.Blit(Gue.Core.Graphics.Surface8! source, Gue.Core.Graphics.Rect sourceRect, int destX, int destY) -> void
+Gue.Core.Graphics.Surface8.Bounds.get -> Gue.Core.Graphics.Rect
+Gue.Core.Graphics.Surface8.CopyFrom(Gue.Core.Graphics.Surface8! other) -> void
+Gue.Core.Graphics.Surface8.CopyFromShifted(Gue.Core.Graphics.Surface8! source, int dx, int dy, byte fill = 0) -> void
+Gue.Core.Graphics.Surface8.Fill(byte color) -> void
+Gue.Core.Graphics.Surface8.FillRect(Gue.Core.Graphics.Rect rect, byte color) -> void
+Gue.Core.Graphics.Surface8.Height.get -> int
+Gue.Core.Graphics.Surface8.Pitch.get -> int
+Gue.Core.Graphics.Surface8.Pixels.get -> byte[]!
+Gue.Core.Graphics.Surface8.Row(int y) -> System.Span<byte>
+Gue.Core.Graphics.Surface8.Surface8(int width, int height) -> void
+Gue.Core.Graphics.Surface8.Width.get -> int
+Gue.Core.Graphics.Surface8.this[int x, int y].get -> byte
+Gue.Core.Graphics.Surface8.this[int x, int y].set -> void
+Gue.Core.Graphics.WindowIcon
+Gue.Core.Graphics.WindowIcon.<Clone>$() -> Gue.Core.Graphics.WindowIcon!
+Gue.Core.Graphics.WindowIcon.Argb.get -> uint[]!
+Gue.Core.Graphics.WindowIcon.Argb.init -> void
+Gue.Core.Graphics.WindowIcon.Deconstruct(out int Width, out int Height, out uint[]! Argb) -> void
+Gue.Core.Graphics.WindowIcon.Equals(Gue.Core.Graphics.WindowIcon? other) -> bool
+Gue.Core.Graphics.WindowIcon.Height.get -> int
+Gue.Core.Graphics.WindowIcon.Height.init -> void
+Gue.Core.Graphics.WindowIcon.Width.get -> int
+Gue.Core.Graphics.WindowIcon.Width.init -> void
+Gue.Core.Graphics.WindowIcon.WindowIcon(int Width, int Height, uint[]! Argb) -> void
+Gue.Core.Hosting.AudioVolume
+Gue.Core.Hosting.DetectedGame
+Gue.Core.Hosting.DetectedGame.Deconstruct(out string! EngineId, out string! GameId, out string! Title, out string? Extra, out string? Language, out string? PlatformName) -> void
+Gue.Core.Hosting.DetectedGame.DetectedGame(Gue.Core.Hosting.DetectedGame! original) -> void
+Gue.Core.Hosting.DetectedGame.DetectedGame(string! EngineId, string! GameId, string! Title, string? Extra = null, string? Language = null, string? PlatformName = null) -> void
+Gue.Core.Hosting.DetectedGame.EngineId.get -> string!
+Gue.Core.Hosting.DetectedGame.EngineId.init -> void
+Gue.Core.Hosting.DetectedGame.Extra.get -> string?
+Gue.Core.Hosting.DetectedGame.Extra.init -> void
+Gue.Core.Hosting.DetectedGame.GameId.get -> string!
+Gue.Core.Hosting.DetectedGame.GameId.init -> void
+Gue.Core.Hosting.DetectedGame.Language.get -> string?
+Gue.Core.Hosting.DetectedGame.Language.init -> void
+Gue.Core.Hosting.DetectedGame.PlatformName.get -> string?
+Gue.Core.Hosting.DetectedGame.PlatformName.init -> void
+Gue.Core.Hosting.DetectedGame.Title.get -> string!
+Gue.Core.Hosting.DetectedGame.Title.init -> void
+Gue.Core.Hosting.DetectedGame.Variant.get -> string!
+Gue.Core.Hosting.Engine
+Gue.Core.Hosting.Engine.Detected.get -> Gue.Core.Hosting.DetectedGame!
+Gue.Core.Hosting.Engine.Engine(Gue.Core.Hosting.IHost! host, Gue.Core.Storage.IGameContainer! game, Gue.Core.Hosting.DetectedGame! detected) -> void
+Gue.Core.Hosting.Engine.Game.get -> Gue.Core.Storage.IGameContainer!
+Gue.Core.Hosting.Engine.Host.get -> Gue.Core.Hosting.IHost!
+Gue.Core.Hosting.EngineRegistry
+Gue.Core.Hosting.EngineRegistry.Add(Gue.Core.Hosting.IEngineProvider! provider) -> Gue.Core.Hosting.EngineRegistry!
+Gue.Core.Hosting.EngineRegistry.Create(Gue.Core.Hosting.IHost! host, Gue.Core.Storage.IGameContainer! game, Gue.Core.Hosting.DetectedGame! detected) -> Gue.Core.Hosting.Engine!
+Gue.Core.Hosting.EngineRegistry.Detect(Gue.Core.Storage.IGameContainer! game) -> System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>!
+Gue.Core.Hosting.EngineRegistry.DetectAllInContainer(Gue.Core.Storage.IGameContainer! tree, int maxDepth = 2) -> System.Collections.Generic.IReadOnlyList<(Gue.Core.Storage.SubfolderGameContainer! Container, System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>! Games)>!
+Gue.Core.Hosting.EngineRegistry.DetectAt(string! path) -> System.Collections.Generic.IReadOnlyList<(Gue.Core.Storage.IGameContainer! Container, System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>! Games)>!
+Gue.Core.Hosting.EngineRegistry.DetectInContainer(Gue.Core.Storage.IGameContainer! tree, int maxDepth = 2) -> (Gue.Core.Storage.SubfolderGameContainer! Container, System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>! Games)?
+Gue.Core.Hosting.EngineRegistry.DetectInDirectory(string! path, int maxDepth = 2) -> (Gue.Core.Storage.DirectoryGameContainer! Container, System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>! Games)?
+Gue.Core.Hosting.EngineRegistry.EngineRegistry() -> void
+Gue.Core.Hosting.EngineRegistry.Providers.get -> System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.IEngineProvider!>!
+Gue.Core.Hosting.HeadlessAudio
+Gue.Core.Hosting.HeadlessAudio.HeadlessAudio() -> void
+Gue.Core.Hosting.HeadlessAudio.Pull(int frames) -> short[]!
+Gue.Core.Hosting.HeadlessAudio.SampleRate.get -> int
+Gue.Core.Hosting.HeadlessAudio.Source.get -> Gue.Core.Hosting.IAudioSource?
+Gue.Core.Hosting.HeadlessAudio.Start(Gue.Core.Hosting.IAudioSource! source) -> void
+Gue.Core.Hosting.HeadlessAudio.Stop() -> void
+Gue.Core.Hosting.HeadlessAudio.Volume.get -> int
+Gue.Core.Hosting.HeadlessAudio.Volume.set -> void
+Gue.Core.Hosting.HeadlessGraphics
+Gue.Core.Hosting.HeadlessGraphics.Colors.get -> System.ReadOnlySpan<Gue.Core.Graphics.Rgb>
+Gue.Core.Hosting.HeadlessGraphics.EncodePng(int scaleX = 1, int scaleY = 1, bool aspectRatioCorrection = false) -> byte[]!
+Gue.Core.Hosting.HeadlessGraphics.HeadlessGraphics() -> void
+Gue.Core.Hosting.HeadlessGraphics.Height.get -> int
+Gue.Core.Hosting.HeadlessGraphics.LastFrame.get -> Gue.Core.Graphics.Surface8?
+Gue.Core.Hosting.HeadlessGraphics.LastTrueColorFrame.get -> Gue.Core.Graphics.Surface32?
+Gue.Core.Hosting.HeadlessGraphics.Present(Gue.Core.Graphics.Surface32! frame) -> void
+Gue.Core.Hosting.HeadlessGraphics.Present(Gue.Core.Graphics.Surface8! frame) -> void
+Gue.Core.Hosting.HeadlessGraphics.PresentCount.get -> int
+Gue.Core.Hosting.HeadlessGraphics.SetMode(int width, int height) -> void
+Gue.Core.Hosting.HeadlessGraphics.SetPalette(System.ReadOnlySpan<Gue.Core.Graphics.Rgb> colors, int start = 0) -> void
+Gue.Core.Hosting.HeadlessGraphics.SetTitle(string! title) -> void
+Gue.Core.Hosting.HeadlessGraphics.ShowsTrueColor.get -> bool
+Gue.Core.Hosting.HeadlessGraphics.Title.get -> string!
+Gue.Core.Hosting.HeadlessGraphics.TrueColorPresentCount.get -> int
+Gue.Core.Hosting.HeadlessGraphics.Width.get -> int
+Gue.Core.Hosting.HeadlessHost
+Gue.Core.Hosting.HeadlessHost.Audio.get -> Gue.Core.Hosting.HeadlessAudio!
+Gue.Core.Hosting.HeadlessHost.Continue(Gue.Core.Hosting.Engine! engine, int maxTicks) -> int
+Gue.Core.Hosting.HeadlessHost.DeterministicTime.get -> bool
+Gue.Core.Hosting.HeadlessHost.DeterministicTime.set -> void
+Gue.Core.Hosting.HeadlessHost.Graphics.get -> Gue.Core.Hosting.HeadlessGraphics!
+Gue.Core.Hosting.HeadlessHost.HeadlessHost(Gue.Core.Hosting.ILog? log = null, Gue.Core.Storage.ISaveStore? saves = null) -> void
+Gue.Core.Hosting.HeadlessHost.Input.get -> Gue.Core.Hosting.HeadlessInput!
+Gue.Core.Hosting.HeadlessHost.Log.get -> Gue.Core.Hosting.ILog!
+Gue.Core.Hosting.HeadlessHost.RandomSeed.get -> int?
+Gue.Core.Hosting.HeadlessHost.RandomSeed.set -> void
+Gue.Core.Hosting.HeadlessHost.Run(Gue.Core.Hosting.Engine! engine, int maxTicks) -> int
+Gue.Core.Hosting.HeadlessHost.Saves.get -> Gue.Core.Storage.ISaveStore!
+Gue.Core.Hosting.HeadlessHost.TickInterval.get -> System.TimeSpan
+Gue.Core.Hosting.HeadlessHost.TickInterval.set -> void
+Gue.Core.Hosting.HeadlessInput
+Gue.Core.Hosting.HeadlessInput.GetMouseState() -> Gue.Core.Input.MouseState
+Gue.Core.Hosting.HeadlessInput.HeadlessInput() -> void
+Gue.Core.Hosting.HeadlessInput.Mouse.get -> Gue.Core.Input.MouseState
+Gue.Core.Hosting.HeadlessInput.Mouse.set -> void
+Gue.Core.Hosting.HeadlessInput.Push(Gue.Core.Input.InputEvent inputEvent) -> void
+Gue.Core.Hosting.HeadlessInput.PushKey(Gue.Core.Input.Key key, Gue.Core.Input.KeyModifiers modifiers = Gue.Core.Input.KeyModifiers.None, char ascii = '\0') -> void
+Gue.Core.Hosting.HeadlessInput.TryRead(out Gue.Core.Input.InputEvent inputEvent) -> bool
+Gue.Core.Hosting.IAudioDriver
+Gue.Core.Hosting.IAudioDriver.SampleRate.get -> int
+Gue.Core.Hosting.IAudioDriver.Start(Gue.Core.Hosting.IAudioSource! source) -> void
+Gue.Core.Hosting.IAudioDriver.Stop() -> void
+Gue.Core.Hosting.IAudioDriver.Volume.get -> int
+Gue.Core.Hosting.IAudioDriver.Volume.set -> void
+Gue.Core.Hosting.IAudioSource
+Gue.Core.Hosting.IAudioSource.Read(System.Span<short> interleavedStereo) -> void
+Gue.Core.Hosting.IEngineProvider
+Gue.Core.Hosting.IEngineProvider.Create(Gue.Core.Hosting.IHost! host, Gue.Core.Storage.IGameContainer! game, Gue.Core.Hosting.DetectedGame! detected) -> Gue.Core.Hosting.Engine!
+Gue.Core.Hosting.IEngineProvider.Detect(Gue.Core.Storage.IGameContainer! game) -> System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>!
+Gue.Core.Hosting.IEngineProvider.Id.get -> string!
+Gue.Core.Hosting.IHost
+Gue.Core.Hosting.IHost.Audio.get -> Gue.Core.Hosting.IAudioDriver!
+Gue.Core.Hosting.IHost.DeterministicTime.get -> bool
+Gue.Core.Hosting.IHost.Graphics.get -> Gue.Core.Graphics.IGraphicsDriver!
+Gue.Core.Hosting.IHost.Input.get -> Gue.Core.Input.IInputDriver!
+Gue.Core.Hosting.IHost.Log.get -> Gue.Core.Hosting.ILog!
+Gue.Core.Hosting.IHost.RandomSeed.get -> int?
+Gue.Core.Hosting.IHost.Saves.get -> Gue.Core.Storage.ISaveStore!
+Gue.Core.Hosting.ILog
+Gue.Core.Hosting.ILog.Write(Gue.Core.Hosting.LogLevel level, string! category, string! message) -> void
+Gue.Core.Hosting.LogExtensions
+Gue.Core.Hosting.LogLevel
+Gue.Core.Hosting.LogLevel.Debug = 0 -> Gue.Core.Hosting.LogLevel
+Gue.Core.Hosting.LogLevel.Error = 3 -> Gue.Core.Hosting.LogLevel
+Gue.Core.Hosting.LogLevel.Info = 1 -> Gue.Core.Hosting.LogLevel
+Gue.Core.Hosting.LogLevel.Warning = 2 -> Gue.Core.Hosting.LogLevel
+Gue.Core.Hosting.NullLog
+Gue.Core.Hosting.NullLog.NullLog() -> void
+Gue.Core.Hosting.NullLog.Write(Gue.Core.Hosting.LogLevel level, string! category, string! message) -> void
+Gue.Core.Hosting.TextWriterLog
+Gue.Core.Hosting.TextWriterLog.TextWriterLog(System.IO.TextWriter! writer, Gue.Core.Hosting.LogLevel minimum = Gue.Core.Hosting.LogLevel.Info) -> void
+Gue.Core.Hosting.TextWriterLog.Write(Gue.Core.Hosting.LogLevel level, string! category, string! message) -> void
+Gue.Core.Hosting.TickResult
+Gue.Core.Hosting.TickResult.Continue.get -> bool
+Gue.Core.Hosting.TickResult.Continue.init -> void
+Gue.Core.Hosting.TickResult.Deconstruct(out bool Continue, out System.TimeSpan Delay) -> void
+Gue.Core.Hosting.TickResult.Delay.get -> System.TimeSpan
+Gue.Core.Hosting.TickResult.Delay.init -> void
+Gue.Core.Hosting.TickResult.Equals(Gue.Core.Hosting.TickResult other) -> bool
+Gue.Core.Hosting.TickResult.TickResult() -> void
+Gue.Core.Hosting.TickResult.TickResult(bool Continue, System.TimeSpan Delay) -> void
+Gue.Core.Input.IInputDriver
+Gue.Core.Input.IInputDriver.GetMouseState() -> Gue.Core.Input.MouseState
+Gue.Core.Input.IInputDriver.TryRead(out Gue.Core.Input.InputEvent inputEvent) -> bool
+Gue.Core.Input.InputEvent
+Gue.Core.Input.InputEvent.Ascii.get -> char
+Gue.Core.Input.InputEvent.Ascii.init -> void
+Gue.Core.Input.InputEvent.Button.get -> Gue.Core.Input.MouseButton
+Gue.Core.Input.InputEvent.Button.init -> void
+Gue.Core.Input.InputEvent.Deconstruct(out Gue.Core.Input.InputEventType Type) -> void
+Gue.Core.Input.InputEvent.Equals(Gue.Core.Input.InputEvent other) -> bool
+Gue.Core.Input.InputEvent.InputEvent() -> void
+Gue.Core.Input.InputEvent.InputEvent(Gue.Core.Input.InputEventType Type) -> void
+Gue.Core.Input.InputEvent.Key.get -> Gue.Core.Input.Key
+Gue.Core.Input.InputEvent.Key.init -> void
+Gue.Core.Input.InputEvent.Modifiers.get -> Gue.Core.Input.KeyModifiers
+Gue.Core.Input.InputEvent.Modifiers.init -> void
+Gue.Core.Input.InputEvent.Repeat.get -> bool
+Gue.Core.Input.InputEvent.Repeat.init -> void
+Gue.Core.Input.InputEvent.Type.get -> Gue.Core.Input.InputEventType
+Gue.Core.Input.InputEvent.Type.init -> void
+Gue.Core.Input.InputEvent.X.get -> int
+Gue.Core.Input.InputEvent.X.init -> void
+Gue.Core.Input.InputEvent.Y.get -> int
+Gue.Core.Input.InputEvent.Y.init -> void
+Gue.Core.Input.InputEventType
+Gue.Core.Input.InputEventType.KeyDown = 1 -> Gue.Core.Input.InputEventType
+Gue.Core.Input.InputEventType.KeyUp = 2 -> Gue.Core.Input.InputEventType
+Gue.Core.Input.InputEventType.MouseDown = 4 -> Gue.Core.Input.InputEventType
+Gue.Core.Input.InputEventType.MouseMove = 3 -> Gue.Core.Input.InputEventType
+Gue.Core.Input.InputEventType.MouseUp = 5 -> Gue.Core.Input.InputEventType
+Gue.Core.Input.InputEventType.None = 0 -> Gue.Core.Input.InputEventType
+Gue.Core.Input.InputEventType.Quit = 6 -> Gue.Core.Input.InputEventType
+Gue.Core.Input.Key
+Gue.Core.Input.Key.A = 97 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Ampersand = 38 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Asterisk = 42 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.At = 64 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.B = 98 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Backquote = 96 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Backslash = 92 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Backspace = 8 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.C = 99 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.CapsLock = 301 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Caret = 94 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Clear = 12 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Colon = 58 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Comma = 44 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D = 100 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D0 = 48 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D1 = 49 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D2 = 50 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D3 = 51 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D4 = 52 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D5 = 53 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D6 = 54 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D7 = 55 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D8 = 56 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.D9 = 57 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Delete = 127 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Dollar = 36 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Down = 274 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.E = 101 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.End = 279 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Equals = 61 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Escape = 27 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Exclaim = 33 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F = 102 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F1 = 282 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F10 = 291 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F11 = 292 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F12 = 293 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F13 = 294 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F14 = 295 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F15 = 296 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F2 = 283 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F3 = 284 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F4 = 285 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F5 = 286 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F6 = 287 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F7 = 288 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F8 = 289 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.F9 = 290 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.G = 103 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Greater = 62 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.H = 104 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Hash = 35 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Home = 278 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.I = 105 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Insert = 277 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.J = 106 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.K = 107 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad0 = 256 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad1 = 257 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad2 = 258 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad3 = 259 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad4 = 260 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad5 = 261 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad6 = 262 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad7 = 263 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad8 = 264 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Keypad9 = 265 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.KeypadDivide = 267 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.KeypadEnter = 271 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.KeypadEquals = 272 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.KeypadMinus = 269 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.KeypadMultiply = 268 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.KeypadPeriod = 266 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.KeypadPlus = 270 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.L = 108 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Left = 276 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.LeftAlt = 308 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.LeftBracket = 91 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.LeftCtrl = 306 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.LeftMeta = 310 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.LeftParen = 40 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.LeftShift = 304 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Less = 60 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.M = 109 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Minus = 45 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.N = 110 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.None = 0 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.NumLock = 300 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.O = 111 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.P = 112 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.PageDown = 281 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.PageUp = 280 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Pause = 19 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Percent = 37 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Period = 46 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Plus = 43 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Q = 113 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Question = 63 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Quote = 39 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.QuoteDbl = 34 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.R = 114 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Return = 13 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Right = 275 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.RightAlt = 307 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.RightBracket = 93 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.RightCtrl = 305 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.RightMeta = 309 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.RightParen = 41 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.RightShift = 303 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.S = 115 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.ScrollLock = 302 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Semicolon = 59 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Slash = 47 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Space = 32 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.T = 116 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Tab = 9 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.U = 117 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Underscore = 95 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Up = 273 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.V = 118 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.W = 119 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.X = 120 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Y = 121 -> Gue.Core.Input.Key
+Gue.Core.Input.Key.Z = 122 -> Gue.Core.Input.Key
+Gue.Core.Input.KeyModifiers
+Gue.Core.Input.KeyModifiers.Alt = 2 -> Gue.Core.Input.KeyModifiers
+Gue.Core.Input.KeyModifiers.CapsLock = 32 -> Gue.Core.Input.KeyModifiers
+Gue.Core.Input.KeyModifiers.Ctrl = 1 -> Gue.Core.Input.KeyModifiers
+Gue.Core.Input.KeyModifiers.Meta = 8 -> Gue.Core.Input.KeyModifiers
+Gue.Core.Input.KeyModifiers.None = 0 -> Gue.Core.Input.KeyModifiers
+Gue.Core.Input.KeyModifiers.NumLock = 16 -> Gue.Core.Input.KeyModifiers
+Gue.Core.Input.KeyModifiers.ScrollLock = 64 -> Gue.Core.Input.KeyModifiers
+Gue.Core.Input.KeyModifiers.Shift = 4 -> Gue.Core.Input.KeyModifiers
+Gue.Core.Input.MouseButton
+Gue.Core.Input.MouseButton.Left = 1 -> Gue.Core.Input.MouseButton
+Gue.Core.Input.MouseButton.Middle = 3 -> Gue.Core.Input.MouseButton
+Gue.Core.Input.MouseButton.None = 0 -> Gue.Core.Input.MouseButton
+Gue.Core.Input.MouseButton.Right = 2 -> Gue.Core.Input.MouseButton
+Gue.Core.Input.MouseState
+Gue.Core.Input.MouseState.Deconstruct(out int X, out int Y, out bool LeftDown, out bool RightDown, out bool MiddleDown) -> void
+Gue.Core.Input.MouseState.Equals(Gue.Core.Input.MouseState other) -> bool
+Gue.Core.Input.MouseState.LeftDown.get -> bool
+Gue.Core.Input.MouseState.LeftDown.init -> void
+Gue.Core.Input.MouseState.MiddleDown.get -> bool
+Gue.Core.Input.MouseState.MiddleDown.init -> void
+Gue.Core.Input.MouseState.MouseState() -> void
+Gue.Core.Input.MouseState.MouseState(int X, int Y, bool LeftDown, bool RightDown, bool MiddleDown) -> void
+Gue.Core.Input.MouseState.RightDown.get -> bool
+Gue.Core.Input.MouseState.RightDown.init -> void
+Gue.Core.Input.MouseState.X.get -> int
+Gue.Core.Input.MouseState.X.init -> void
+Gue.Core.Input.MouseState.Y.get -> int
+Gue.Core.Input.MouseState.Y.init -> void
+Gue.Core.Storage.DirectoryGameContainer
+Gue.Core.Storage.DirectoryGameContainer.DirectoryGameContainer(string! path) -> void
+Gue.Core.Storage.DirectoryGameContainer.DirectoryGameContainer(string! path, int maxDepth) -> void
+Gue.Core.Storage.DirectoryGameContainer.EnumerateFiles() -> System.Collections.Generic.IEnumerable<string!>!
+Gue.Core.Storage.DirectoryGameContainer.Exists(string! name) -> bool
+Gue.Core.Storage.DirectoryGameContainer.GetLength(string! name) -> long
+Gue.Core.Storage.DirectoryGameContainer.Name.get -> string!
+Gue.Core.Storage.DirectoryGameContainer.Open(string! name) -> System.IO.Stream!
+Gue.Core.Storage.DirectoryGameContainer.Path.get -> string!
+Gue.Core.Storage.FileSaveStore
+Gue.Core.Storage.FileSaveStore.Delete(string! name) -> bool
+Gue.Core.Storage.FileSaveStore.Directory.get -> string!
+Gue.Core.Storage.FileSaveStore.FileSaveStore(string! directory) -> void
+Gue.Core.Storage.FileSaveStore.List(string! prefix) -> System.Collections.Generic.IReadOnlyList<string!>!
+Gue.Core.Storage.FileSaveStore.OpenRead(string! name) -> System.IO.Stream?
+Gue.Core.Storage.FileSaveStore.OpenWrite(string! name) -> System.IO.Stream!
+Gue.Core.Storage.GameContainerExtensions
+Gue.Core.Storage.IGameContainer
+Gue.Core.Storage.IGameContainer.EnumerateFiles() -> System.Collections.Generic.IEnumerable<string!>!
+Gue.Core.Storage.IGameContainer.Exists(string! name) -> bool
+Gue.Core.Storage.IGameContainer.GetLength(string! name) -> long
+Gue.Core.Storage.IGameContainer.Name.get -> string!
+Gue.Core.Storage.IGameContainer.Open(string! name) -> System.IO.Stream!
+Gue.Core.Storage.ISaveStore
+Gue.Core.Storage.ISaveStore.Delete(string! name) -> bool
+Gue.Core.Storage.ISaveStore.List(string! prefix) -> System.Collections.Generic.IReadOnlyList<string!>!
+Gue.Core.Storage.ISaveStore.OpenRead(string! name) -> System.IO.Stream?
+Gue.Core.Storage.ISaveStore.OpenWrite(string! name) -> System.IO.Stream!
+Gue.Core.Storage.IsoGameContainer
+Gue.Core.Storage.IsoGameContainer.EnumerateFiles() -> System.Collections.Generic.IEnumerable<string!>!
+Gue.Core.Storage.IsoGameContainer.Exists(string! name) -> bool
+Gue.Core.Storage.IsoGameContainer.GetLength(string! name) -> long
+Gue.Core.Storage.IsoGameContainer.IsoGameContainer(string! name, System.Func<System.IO.Stream!>! openImage) -> void
+Gue.Core.Storage.IsoGameContainer.IsoGameContainer(string! path) -> void
+Gue.Core.Storage.IsoGameContainer.Name.get -> string!
+Gue.Core.Storage.IsoGameContainer.Open(string! name) -> System.IO.Stream!
+Gue.Core.Storage.IsoGameContainer.VolumeId.get -> string!
+Gue.Core.Storage.MemoryGameContainer
+Gue.Core.Storage.MemoryGameContainer.Add(string! fileName, byte[]! contents) -> Gue.Core.Storage.MemoryGameContainer!
+Gue.Core.Storage.MemoryGameContainer.EnumerateFiles() -> System.Collections.Generic.IEnumerable<string!>!
+Gue.Core.Storage.MemoryGameContainer.Exists(string! fileName) -> bool
+Gue.Core.Storage.MemoryGameContainer.GetLength(string! fileName) -> long
+Gue.Core.Storage.MemoryGameContainer.MemoryGameContainer(string! name) -> void
+Gue.Core.Storage.MemoryGameContainer.Name.get -> string!
+Gue.Core.Storage.MemoryGameContainer.Open(string! fileName) -> System.IO.Stream!
+Gue.Core.Storage.MemorySaveStore
+Gue.Core.Storage.MemorySaveStore.Delete(string! name) -> bool
+Gue.Core.Storage.MemorySaveStore.List(string! prefix) -> System.Collections.Generic.IReadOnlyList<string!>!
+Gue.Core.Storage.MemorySaveStore.MemorySaveStore() -> void
+Gue.Core.Storage.MemorySaveStore.OpenRead(string! name) -> System.IO.Stream?
+Gue.Core.Storage.MemorySaveStore.OpenWrite(string! name) -> System.IO.Stream!
+Gue.Core.Storage.SubfolderGameContainer
+Gue.Core.Storage.SubfolderGameContainer.EnumerateFiles() -> System.Collections.Generic.IEnumerable<string!>!
+Gue.Core.Storage.SubfolderGameContainer.Exists(string! name) -> bool
+Gue.Core.Storage.SubfolderGameContainer.Folder.get -> string!
+Gue.Core.Storage.SubfolderGameContainer.GetLength(string! name) -> long
+Gue.Core.Storage.SubfolderGameContainer.Name.get -> string!
+Gue.Core.Storage.SubfolderGameContainer.Open(string! name) -> System.IO.Stream!
+Gue.Core.Storage.SubfolderGameContainer.SubfolderGameContainer(Gue.Core.Storage.IGameContainer! inner, string! folder) -> void
+Gue.Core.Storage.SubfolderGameContainer.Tree.get -> Gue.Core.Storage.IGameContainer!
+abstract Gue.Core.Hosting.Engine.Initialize() -> void
+abstract Gue.Core.Hosting.Engine.Tick(System.TimeSpan elapsed) -> Gue.Core.Hosting.TickResult
+const Gue.Core.Hosting.AudioVolume.Default = 192 -> int
+const Gue.Core.Hosting.AudioVolume.Unity = 256 -> int
+const Gue.Core.Storage.DirectoryGameContainer.MaxScanDepth = 2 -> int
+~override Gue.Core.Graphics.Rect.Equals(object obj) -> bool
+override Gue.Core.Graphics.Rect.GetHashCode() -> int
+~override Gue.Core.Graphics.Rect.ToString() -> string
+~override Gue.Core.Graphics.Rgb.Equals(object obj) -> bool
+override Gue.Core.Graphics.Rgb.GetHashCode() -> int
+~override Gue.Core.Graphics.Rgb.ToString() -> string
+override Gue.Core.Graphics.WindowIcon.Equals(object? obj) -> bool
+override Gue.Core.Graphics.WindowIcon.GetHashCode() -> int
+override Gue.Core.Graphics.WindowIcon.ToString() -> string!
+override Gue.Core.Hosting.DetectedGame.Equals(object? obj) -> bool
+override Gue.Core.Hosting.DetectedGame.GetHashCode() -> int
+~override Gue.Core.Hosting.TickResult.Equals(object obj) -> bool
+override Gue.Core.Hosting.TickResult.GetHashCode() -> int
+~override Gue.Core.Hosting.TickResult.ToString() -> string
+~override Gue.Core.Input.InputEvent.Equals(object obj) -> bool
+override Gue.Core.Input.InputEvent.GetHashCode() -> int
+~override Gue.Core.Input.InputEvent.ToString() -> string
+~override Gue.Core.Input.MouseState.Equals(object obj) -> bool
+override Gue.Core.Input.MouseState.GetHashCode() -> int
+~override Gue.Core.Input.MouseState.ToString() -> string
+override sealed Gue.Core.Hosting.DetectedGame.ToString() -> string!
+static Gue.Core.Graphics.PngWriter.Encode(Gue.Core.Graphics.Surface32! surface, int scaleX = 1, int scaleY = 1, bool aspectRatioCorrection = false) -> byte[]!
+static Gue.Core.Graphics.PngWriter.Encode(Gue.Core.Graphics.Surface8! surface, System.ReadOnlySpan<Gue.Core.Graphics.Rgb> palette, int scaleX = 1, int scaleY = 1, bool aspectRatioCorrection = false) -> byte[]!
+static Gue.Core.Graphics.PngWriter.Write(System.IO.Stream! stream, Gue.Core.Graphics.Surface32! surface, int scaleX = 1, int scaleY = 1, bool aspectRatioCorrection = false) -> void
+static Gue.Core.Graphics.PngWriter.Write(System.IO.Stream! stream, Gue.Core.Graphics.Surface8! surface, System.ReadOnlySpan<Gue.Core.Graphics.Rgb> palette, int scaleX = 1, int scaleY = 1, bool aspectRatioCorrection = false) -> void
+static Gue.Core.Graphics.Rect.FromBounds(int left, int top, int right, int bottom) -> Gue.Core.Graphics.Rect
+static Gue.Core.Graphics.Rect.operator !=(Gue.Core.Graphics.Rect left, Gue.Core.Graphics.Rect right) -> bool
+static Gue.Core.Graphics.Rect.operator ==(Gue.Core.Graphics.Rect left, Gue.Core.Graphics.Rect right) -> bool
+static Gue.Core.Graphics.Rgb.operator !=(Gue.Core.Graphics.Rgb left, Gue.Core.Graphics.Rgb right) -> bool
+static Gue.Core.Graphics.Rgb.operator ==(Gue.Core.Graphics.Rgb left, Gue.Core.Graphics.Rgb right) -> bool
+static Gue.Core.Graphics.Surface32.Pack(Gue.Core.Graphics.Rgb color) -> uint
+static Gue.Core.Graphics.Surface32.Pack(byte r, byte g, byte b) -> uint
+static Gue.Core.Graphics.Surface32.Unpack(uint pixel) -> Gue.Core.Graphics.Rgb
+static Gue.Core.Graphics.WindowIcon.Read(System.ReadOnlySpan<byte> file) -> Gue.Core.Graphics.WindowIcon?
+static Gue.Core.Graphics.WindowIcon.operator !=(Gue.Core.Graphics.WindowIcon? left, Gue.Core.Graphics.WindowIcon? right) -> bool
+static Gue.Core.Graphics.WindowIcon.operator ==(Gue.Core.Graphics.WindowIcon? left, Gue.Core.Graphics.WindowIcon? right) -> bool
+static Gue.Core.Hosting.AudioVolume.Apply(System.Span<short> samples, int volume) -> void
+static Gue.Core.Hosting.AudioVolume.Clamp(int volume) -> int
+static Gue.Core.Hosting.AudioVolume.FromPercent(int percent) -> int
+static Gue.Core.Hosting.AudioVolume.ToPercent(int volume) -> int
+static Gue.Core.Hosting.DetectedGame.operator !=(Gue.Core.Hosting.DetectedGame? left, Gue.Core.Hosting.DetectedGame? right) -> bool
+static Gue.Core.Hosting.DetectedGame.operator ==(Gue.Core.Hosting.DetectedGame? left, Gue.Core.Hosting.DetectedGame? right) -> bool
+static Gue.Core.Hosting.LogExtensions.Debug(this Gue.Core.Hosting.ILog! log, string! category, string! message) -> void
+static Gue.Core.Hosting.LogExtensions.Error(this Gue.Core.Hosting.ILog! log, string! category, string! message) -> void
+static Gue.Core.Hosting.LogExtensions.Info(this Gue.Core.Hosting.ILog! log, string! category, string! message) -> void
+static Gue.Core.Hosting.LogExtensions.Warning(this Gue.Core.Hosting.ILog! log, string! category, string! message) -> void
+static Gue.Core.Hosting.TickResult.After(System.TimeSpan delay) -> Gue.Core.Hosting.TickResult
+static Gue.Core.Hosting.TickResult.Immediately.get -> Gue.Core.Hosting.TickResult
+static Gue.Core.Hosting.TickResult.Quit.get -> Gue.Core.Hosting.TickResult
+static Gue.Core.Hosting.TickResult.operator !=(Gue.Core.Hosting.TickResult left, Gue.Core.Hosting.TickResult right) -> bool
+static Gue.Core.Hosting.TickResult.operator ==(Gue.Core.Hosting.TickResult left, Gue.Core.Hosting.TickResult right) -> bool
+static Gue.Core.Input.InputEvent.KeyDown(Gue.Core.Input.Key key, Gue.Core.Input.KeyModifiers modifiers = Gue.Core.Input.KeyModifiers.None, char ascii = '\0', bool repeat = false) -> Gue.Core.Input.InputEvent
+static Gue.Core.Input.InputEvent.KeyUp(Gue.Core.Input.Key key, Gue.Core.Input.KeyModifiers modifiers = Gue.Core.Input.KeyModifiers.None, char ascii = '\0') -> Gue.Core.Input.InputEvent
+static Gue.Core.Input.InputEvent.MouseDown(Gue.Core.Input.MouseButton button, int x, int y) -> Gue.Core.Input.InputEvent
+static Gue.Core.Input.InputEvent.MouseMove(int x, int y) -> Gue.Core.Input.InputEvent
+static Gue.Core.Input.InputEvent.MouseUp(Gue.Core.Input.MouseButton button, int x, int y) -> Gue.Core.Input.InputEvent
+static Gue.Core.Input.InputEvent.Quit.get -> Gue.Core.Input.InputEvent
+static Gue.Core.Input.InputEvent.operator !=(Gue.Core.Input.InputEvent left, Gue.Core.Input.InputEvent right) -> bool
+static Gue.Core.Input.InputEvent.operator ==(Gue.Core.Input.InputEvent left, Gue.Core.Input.InputEvent right) -> bool
+static Gue.Core.Input.MouseState.operator !=(Gue.Core.Input.MouseState left, Gue.Core.Input.MouseState right) -> bool
+static Gue.Core.Input.MouseState.operator ==(Gue.Core.Input.MouseState left, Gue.Core.Input.MouseState right) -> bool
+static Gue.Core.Storage.FileSaveStore.MergeSubfolders(string! directory, Gue.Core.Hosting.ILog? log = null) -> int
+static Gue.Core.Storage.GameContainerExtensions.FirstExisting(this Gue.Core.Storage.IGameContainer! container, params string![]! names) -> string?
+static Gue.Core.Storage.GameContainerExtensions.ReadAllBytes(this Gue.Core.Storage.IGameContainer! container, string! name) -> byte[]!
+static Gue.Core.Storage.SubfolderGameContainer.Subfolders(Gue.Core.Storage.IGameContainer! tree, string! folder) -> System.Collections.Generic.IReadOnlyList<string!>!
+static readonly Gue.Core.Graphics.Rgb.Black -> Gue.Core.Graphics.Rgb
+static readonly Gue.Core.Graphics.Rgb.White -> Gue.Core.Graphics.Rgb
+static readonly Gue.Core.Hosting.NullLog.Instance -> Gue.Core.Hosting.NullLog!
+virtual Gue.Core.Hosting.DetectedGame.<Clone>$() -> Gue.Core.Hosting.DetectedGame!
+virtual Gue.Core.Hosting.DetectedGame.EqualityContract.get -> System.Type!
+virtual Gue.Core.Hosting.DetectedGame.Equals(Gue.Core.Hosting.DetectedGame? other) -> bool
+virtual Gue.Core.Hosting.DetectedGame.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Gue.Core.Hosting.Engine.Dispose() -> void

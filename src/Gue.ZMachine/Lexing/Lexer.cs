@@ -11,7 +11,7 @@ namespace Gue.ZMachine.Lexing;
 /// the tokenise opcode asks for it, and the only difference is which
 /// dictionary is used, so the dictionary is a parameter here.
 /// </remarks>
-public static class Lexer
+internal static class Lexer
 {
     /// <summary>
     /// Breaks text into words and looks each one up.

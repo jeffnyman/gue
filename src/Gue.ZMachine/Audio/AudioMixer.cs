@@ -23,7 +23,7 @@ namespace Gue.ZMachine.Audio;
 /// mixing is done and outside the lock, so what they do next, which is
 /// usually to queue an event, cannot deadlock against the mixer.
 /// </remarks>
-public sealed class AudioMixer
+internal sealed class AudioMixer
 {
     private readonly List<AudioVoice> _voices = [];
     private readonly Lock _lock = new();
@@ -177,7 +177,7 @@ public sealed class AudioMixer
 /// so that the game can later stop it, pause it, or change its volume.
 /// Every method is safe to call while the mixer is running.
 /// </remarks>
-public sealed class AudioVoice
+internal sealed class AudioVoice
 {
     private readonly AiffSound _sound;
     private readonly int _deviceRate;

@@ -26,7 +26,7 @@ namespace Gue.ZMachine.Screen;
 /// leaves the current one in force: Journey prints its command menu
 /// that way, and would print it in runes otherwise.
 /// </remarks>
-public sealed class TextWriterScreen : IScreen
+internal sealed class TextWriterScreen : IScreen
 {
     private readonly TextWriter _writer;
     private readonly bool _showUpperWindow;

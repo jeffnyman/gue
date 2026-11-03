@@ -11,13 +11,14 @@ namespace Gue.ZMachine.Tests;
 public class InterpreterNumberTests
 {
     [Theory]
-    [InlineData("amiga", InterpreterNumber.Amiga)]
-    [InlineData("IBMPC", InterpreterNumber.IbmPc)]
-    [InlineData(" dec20 ", InterpreterNumber.DecSystem20)]
-    [InlineData("6", InterpreterNumber.IbmPc)]
-    [InlineData("11", InterpreterNumber.TandyColor)]
-    public void AMachineCanBeNamedOrNumbered(string text, InterpreterNumber expected)
+    [InlineData("amiga", nameof(InterpreterNumber.Amiga))]
+    [InlineData("IBMPC", nameof(InterpreterNumber.IbmPc))]
+    [InlineData(" dec20 ", nameof(InterpreterNumber.DecSystem20))]
+    [InlineData("6", nameof(InterpreterNumber.IbmPc))]
+    [InlineData("11", nameof(InterpreterNumber.TandyColor))]
+    public void AMachineCanBeNamedOrNumbered(string text, string expectedName)
     {
+        var expected = Enum.Parse<InterpreterNumber>(expectedName);
         Assert.True(InterpreterNumbers.TryParse(text, out var number));
         Assert.Equal(expected, number);
     }

@@ -14,7 +14,7 @@ namespace Gue.ZVision.Video;
 /// the games' files use is ported: Duck TrueMotion 1 video, and the games' own ADPCM (wave
 /// format 17) or plain PCM sound.
 /// </summary>
-public sealed class AviDecoder(Func<uint> millis, Mixer mixer, ILog? log = null) : VideoDecoder(millis)
+internal sealed class AviDecoder(Func<uint> millis, Mixer mixer, ILog? log = null) : VideoDecoder(millis)
 {
     private const int WaveFormatPcm = 1;
 

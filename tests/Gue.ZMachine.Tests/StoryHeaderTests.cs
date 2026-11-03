@@ -52,16 +52,17 @@ public class StoryHeaderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V1, 2)]
-    [InlineData(ZMachineVersion.V2, 2)]
-    [InlineData(ZMachineVersion.V3, 2)]
-    [InlineData(ZMachineVersion.V4, 4)]
-    [InlineData(ZMachineVersion.V5, 4)]
-    [InlineData(ZMachineVersion.V6, 8)]
-    [InlineData(ZMachineVersion.V7, 8)]
-    [InlineData(ZMachineVersion.V8, 8)]
-    public void ScalesTheFileLengthByVersion(ZMachineVersion version, int scale)
+    [InlineData(nameof(ZMachineVersion.V1), 2)]
+    [InlineData(nameof(ZMachineVersion.V2), 2)]
+    [InlineData(nameof(ZMachineVersion.V3), 2)]
+    [InlineData(nameof(ZMachineVersion.V4), 4)]
+    [InlineData(nameof(ZMachineVersion.V5), 4)]
+    [InlineData(nameof(ZMachineVersion.V6), 8)]
+    [InlineData(nameof(ZMachineVersion.V7), 8)]
+    [InlineData(nameof(ZMachineVersion.V8), 8)]
+    public void ScalesTheFileLengthByVersion(string versionName, int scale)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 11.1.6] The stored word is the length divided by 2, 4, or 8.
         // A stored value of 16 keeps every version's real length inside
         // the 128 byte test file.
@@ -83,11 +84,12 @@ public class StoryHeaderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V5)]
-    [InlineData(ZMachineVersion.V7)]
-    [InlineData(ZMachineVersion.V8)]
-    public void MainRoutinePackedAddressIsOnlyAvailableInVersion6(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V5))]
+    [InlineData(nameof(ZMachineVersion.V7))]
+    [InlineData(nameof(ZMachineVersion.V8))]
+    public void MainRoutinePackedAddressIsOnlyAvailableInVersion6(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 1.2.4] Versions 7 and 8 follow Version 5 here, so the
         // Version 6 special case does not spread to them.
         var header = Header(Story(version));
@@ -134,10 +136,11 @@ public class StoryHeaderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V4)]
-    [InlineData(ZMachineVersion.V8)]
-    public void Flags1UsesTheLaterLayoutFromVersion4(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V4))]
+    [InlineData(nameof(ZMachineVersion.V8))]
+    public void Flags1UsesTheLaterLayoutFromVersion4(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var bytes = Story(version);
         bytes[0x01] = 0b1001_1101; // bits 0, 2, 3, 4, 7
 
@@ -235,13 +238,14 @@ public class StoryHeaderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V1, 0x1234, 0x2468)]
-    [InlineData(ZMachineVersion.V3, 0x1234, 0x2468)]
-    [InlineData(ZMachineVersion.V4, 0x1234, 0x48D0)]
-    [InlineData(ZMachineVersion.V5, 0x1A2B, 0x68AC)]
-    [InlineData(ZMachineVersion.V8, 0x1234, 0x91A0)]
-    public void UnpacksAddressesWithoutOffsets(ZMachineVersion version, int packed, int expected)
+    [InlineData(nameof(ZMachineVersion.V1), 0x1234, 0x2468)]
+    [InlineData(nameof(ZMachineVersion.V3), 0x1234, 0x2468)]
+    [InlineData(nameof(ZMachineVersion.V4), 0x1234, 0x48D0)]
+    [InlineData(nameof(ZMachineVersion.V5), 0x1A2B, 0x68AC)]
+    [InlineData(nameof(ZMachineVersion.V8), 0x1234, 0x91A0)]
+    public void UnpacksAddressesWithoutOffsets(string versionName, int packed, int expected)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 1.2.3] Outside Versions 6 and 7 the same formula serves
         // routines and strings. The Version 5 case is the worked example
         // from the standard's editor's note.
@@ -252,10 +256,11 @@ public class StoryHeaderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V6)]
-    [InlineData(ZMachineVersion.V7)]
-    public void UnpacksRoutinesAndStringsSeparatelyInVersions6And7(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V6))]
+    [InlineData(nameof(ZMachineVersion.V7))]
+    public void UnpacksRoutinesAndStringsSeparatelyInVersions6And7(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 1.2.3] B = 4P + 8 * R_O for routines and 4P + 8 * S_O for
         // strings, where both offsets are stored already divided by 8.
         var bytes = Story(version);

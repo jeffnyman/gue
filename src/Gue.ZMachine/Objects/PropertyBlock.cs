@@ -17,4 +17,4 @@ namespace Gue.ZMachine.Objects;
 /// The byte address of the first data byte.
 /// </param>
 /// <param name="Length">The number of data bytes.</param>
-public readonly record struct PropertyBlock(int Number, int DataAddress, int Length);
+internal readonly record struct PropertyBlock(int Number, int DataAddress, int Length);

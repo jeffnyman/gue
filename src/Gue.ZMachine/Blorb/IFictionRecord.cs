@@ -21,7 +21,7 @@ namespace Gue.ZMachine.Blorb;
 /// Only the first story in a record is read, since a record kept in a
 /// story's own Blorb file is about that story.
 /// </remarks>
-public sealed class IFictionRecord
+internal sealed class IFictionRecord
 {
     private IFictionRecord()
     {

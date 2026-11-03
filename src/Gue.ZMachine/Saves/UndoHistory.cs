@@ -12,7 +12,7 @@ namespace Gue.ZMachine.Saves;
 /// [zm 6.1.1.2] None of this is part of the state of play, so a saved
 /// game never contains it.
 /// </remarks>
-public sealed class UndoHistory
+internal sealed class UndoHistory
 {
     /// <summary>
     /// How many turns back a player can go. Each state is a copy of

@@ -9,7 +9,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// Nemesis's painting puzzle in Lucien's room in Irondune (ch4g). Dragging with an eligible item
 /// uncovers the paint image through the brush's shape.
 /// </summary>
-public sealed class PaintControl : Control
+internal sealed class PaintControl : Control
 {
     private const ushort Magenta = 0x7C1F;
 

@@ -16,7 +16,7 @@ namespace Gue.ZMachine;
 /// [zm 11.1.2] Bits 9 and 11 through 15 are unused.
 /// </remarks>
 [Flags]
-public enum Flags2 : ushort
+internal enum Flags2 : ushort
 {
     None = 0,
 

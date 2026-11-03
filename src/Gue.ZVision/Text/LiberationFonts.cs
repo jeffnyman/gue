@@ -6,7 +6,7 @@ namespace Gue.ZVision.Text;
 /// <c>loadTTFFontFromArchive</c> finds the fonts StyledTTFont substitutes for the games' own.
 /// They are under the SIL Open Font License; see <c>Text/Fonts/LICENSE</c>.
 /// </summary>
-public static class LiberationFonts
+internal static class LiberationFonts
 {
     private const string ResourcePrefix = "Gue.ZVision.Text.Fonts.";
 

@@ -24,10 +24,11 @@ public class ZTextEncoderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3, 6, 4)]
-    [InlineData(ZMachineVersion.V5, 9, 6)]
-    public void TheEncodedSizeFollowsTheVersion(ZMachineVersion version, int zCharacters, int bytes)
+    [InlineData(nameof(ZMachineVersion.V3), 6, 4)]
+    [InlineData(nameof(ZMachineVersion.V5), 9, 6)]
+    public void TheEncodedSizeFollowsTheVersion(string versionName, int zCharacters, int bytes)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 13.3] and [zm 13.4]
         var encoder = Encoder(version);
 
@@ -60,10 +61,11 @@ public class ZTextEncoderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V1)]
-    [InlineData(ZMachineVersion.V2)]
-    public void UsesATemporaryShiftForALoneCharacterInVersions1And2(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V1))]
+    [InlineData(nameof(ZMachineVersion.V2))]
+    public void UsesATemporaryShiftForALoneCharacterInVersions1And2(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 3.7.1] Only one character comes from A2, so a single shift:
         // from A0, forward two to A2 is Z-character 3. Z-character 28 is
         // '-' in both the Version 1 and Version 2 tables.
@@ -71,10 +73,11 @@ public class ZTextEncoderTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V1)]
-    [InlineData(ZMachineVersion.V2)]
-    public void UsesAShiftLockForARunOfCharactersInVersions1And2(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V1))]
+    [InlineData(nameof(ZMachineVersion.V2))]
+    public void UsesAShiftLockForARunOfCharactersInVersions1And2(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 3.7.1] Two characters in a row from A2, so a shift lock:
         // forward two is Z-character 5, and it stays in force, so the
         // second needs nothing. Getting back to A0 from A2 is forward one,

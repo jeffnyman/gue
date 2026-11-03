@@ -4,7 +4,7 @@ namespace Gue.ZMachine.Fonts;
 /// Liberation Mono (Regular, Bold, Italic and BoldItalic), built into the assembly: the face the
 /// screen is set in. Under the SIL Open Font License; see <c>Fonts/LICENSE</c>.
 /// </summary>
-public static class LiberationMono
+internal static class LiberationMono
 {
     private const string ResourcePrefix = "Gue.ZMachine.Fonts.";
 

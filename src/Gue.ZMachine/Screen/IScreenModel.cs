@@ -16,7 +16,7 @@ namespace Gue.ZMachine.Screen;
 /// so much between [zm 8.7] and [zm 8.8] that the interpreter calls
 /// each model's own methods for those.
 /// </remarks>
-public interface IScreenModel : IOutput
+internal interface IScreenModel : IOutput
 {
     /// <summary>The frontend the model draws on.</summary>
     IScreen Screen { get; }

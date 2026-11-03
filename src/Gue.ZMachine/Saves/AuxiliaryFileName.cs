@@ -14,7 +14,7 @@ namespace Gue.ZMachine.Saves;
 /// upper case. [zm 7.6.1.3] Whatever extension to add is the frontend's
 /// choice, and ".AUX" is the one the older text suggested.
 /// </remarks>
-public static class AuxiliaryFileName
+internal static class AuxiliaryFileName
 {
     /// <summary>
     /// The characters [zm 7.6.1.4] names as illegal, and a few more the

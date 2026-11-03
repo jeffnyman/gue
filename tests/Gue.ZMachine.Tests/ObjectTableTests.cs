@@ -162,11 +162,12 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3, 255, 32, 31, 9)]
-    [InlineData(ZMachineVersion.V5, 65535, 48, 63, 14)]
+    [InlineData(nameof(ZMachineVersion.V3), 255, 32, 31, 9)]
+    [InlineData(nameof(ZMachineVersion.V5), 65535, 48, 63, 14)]
     public void TheLayoutFollowsTheVersion(
-        ZMachineVersion version, int maxObjects, int attributes, int maxProperty, int entrySize)
+        string versionName, int maxObjects, int attributes, int maxProperty, int entrySize)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 12.3.1] and [zm 12.3.2]
         var table = World(version).Table();
 
@@ -179,10 +180,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void ReadsPropertyDefaults(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void ReadsPropertyDefaults(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 12.2] 31 words in Versions 1 to 3 and 63 from Version 4.
         var last = version <= ZMachineVersion.V3 ? 31 : 63;
 
@@ -200,10 +202,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void ReadsTheTree(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void ReadsTheTree(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         Assert.Equal(0, table.Parent(1));
@@ -227,10 +230,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void ReadsAttributesTopmostBitFirst(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void ReadsAttributesTopmostBitFirst(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         // [zm 12.3.1] Attribute 0 is bit 7 of the first byte, 9 is bit 6
@@ -271,10 +275,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void SetsAndClearsAttributesWithoutDisturbingNeighbors(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void SetsAndClearsAttributesWithoutDisturbingNeighbors(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         table.SetAttribute(2, 1);
@@ -292,10 +297,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void DecodesShortNames(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void DecodesShortNames(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         // [zm 12.4] The name is ordinary encoded text after a length byte.
@@ -385,10 +391,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void FindsPropertiesByNumber(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void FindsPropertiesByNumber(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         Assert.True(table.TryFindProperty(2, 10, out var ten));
@@ -455,10 +462,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void DeducesTheObjectCountFromTheFirstPropertyTable(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void DeducesTheObjectCountFromTheFirstPropertyTable(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 12] The remark's method: the entries end where the first
         // property table begins. The World has four objects and its
         // property tables start right after the fourth entry.
@@ -482,10 +490,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void RemoveDetachesAnObjectAndKeepsItsChildren(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void RemoveDetachesAnObjectAndKeepsItsChildren(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         // [zm op:remove_obj] The box leaves the room. The coin stays in
@@ -500,10 +509,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void RemoveUnlinksFromTheMiddleOfASiblingChain(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void RemoveUnlinksFromTheMiddleOfASiblingChain(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         // The lamp is the second child; removing it leaves the box alone.
@@ -515,10 +525,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void RemoveOfAParentlessObjectDoesNothing(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void RemoveOfAParentlessObjectDoesNothing(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         table.Remove(1);
@@ -528,10 +539,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void InsertMakesAnObjectTheFirstChild(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void InsertMakesAnObjectTheFirstChild(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         // [zm op:insert_obj] The coin moves from the box into the room,
@@ -548,10 +560,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void InsertMovesAnObjectTogetherWithItsChildren(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void InsertMovesAnObjectTogetherWithItsChildren(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         // The box, coin and all, goes into the lamp.
@@ -566,10 +579,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void InsertAcceptsAnObjectWithNoParent(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void InsertAcceptsAnObjectWithNoParent(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
         table.Remove(3);
 
@@ -582,10 +596,11 @@ public class ObjectTableTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3)]
-    [InlineData(ZMachineVersion.V5)]
-    public void ObjectZeroIsNotAnObject(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V3))]
+    [InlineData(nameof(ZMachineVersion.V5))]
+    public void ObjectZeroIsNotAnObject(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         var table = World(version).Table();
 
         // [zm 12.3] Object 0 means nothing.

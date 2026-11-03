@@ -17,7 +17,7 @@ namespace Gue.ZMachine.Execution;
 /// and the room is recovered from it by <see cref="RoomSense"/>, which
 /// can fail; a watcher then hears only what was typed.
 /// </remarks>
-public interface ITurnWatcher
+internal interface ITurnWatcher
 {
     /// <summary>
     /// The room the player is standing in, as the game stops for a

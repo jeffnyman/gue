@@ -18,7 +18,7 @@ namespace Gue.ZMachine.Sound;
 /// end of every cycle of a sound, on whatever thread it likes; the
 /// model takes it from there at a safe point in the interpreter.
 /// </remarks>
-public interface ISound
+internal interface ISound
 {
     /// <summary>
     /// [zm 9.1.2] Whether sounds beyond a bleep can be played. The
@@ -65,7 +65,7 @@ public interface ISound
 /// A frontend with no audio at all: no sounds, and a bleep that goes
 /// nowhere.
 /// </summary>
-public sealed class NoSound : ISound
+internal sealed class NoSound : ISound
 {
     public static NoSound Instance { get; } = new();
 

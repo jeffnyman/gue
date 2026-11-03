@@ -8,7 +8,7 @@ namespace Gue.Made.Video;
 /// to the middle of the screen at the movie's rate; the sound of each frame is queued as it is
 /// decoded. Escape ends the movie early.
 /// </summary>
-public sealed class PmvPlayer(MadeEngine vm)
+internal sealed class PmvPlayer(MadeEngine vm)
 {
     /// <summary>Returns true when the movie played to the end (or could not be opened), false when the player cut it short.</summary>
     public async ValueTask<bool> PlayAsync(string fileName)

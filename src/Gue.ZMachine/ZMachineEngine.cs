@@ -31,7 +31,7 @@ namespace Gue.ZMachine;
 /// prompt.
 /// </para>
 /// </remarks>
-public sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDetectedGame detected) : Engine(host, game, detected)
+internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDetectedGame detected) : Engine(host, game, detected)
 {
     /// <summary>The grid the game is laid out in, before version 6: the PC's 80 by 25.</summary>
     public const int Columns = 80;

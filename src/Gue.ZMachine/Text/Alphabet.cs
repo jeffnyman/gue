@@ -10,7 +10,7 @@ namespace Gue.ZMachine.Text;
 /// alphabets by adding 1 or 2 and wrapping around, which only works if
 /// these are 0, 1, and 2.
 /// </remarks>
-public enum Alphabet
+internal enum Alphabet
 {
     A0 = 0,
     A1 = 1,

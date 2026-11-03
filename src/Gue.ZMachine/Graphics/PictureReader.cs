@@ -12,7 +12,7 @@ namespace Gue.ZMachine.Graphics;
 /// pixels and not the difference, so this is the one door in, and the
 /// decoders behind it are the ones that read each format.
 /// </remarks>
-public static class PictureReader
+internal static class PictureReader
 {
     /// <summary>
     /// The pixels of a picture, or null for one that cannot be drawn:

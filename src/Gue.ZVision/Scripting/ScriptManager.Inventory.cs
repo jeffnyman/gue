@@ -4,7 +4,7 @@ namespace Gue.ZVision.Scripting;
 /// The inventory, kept in the state table: a count and up to 49 items, the one in hand first.
 /// ScummVM's <c>zvision/scripting/inventory.cpp</c>.
 /// </summary>
-public sealed partial class ScriptManager
+internal sealed partial class ScriptManager
 {
     public void InventoryAdd(short item)
     {

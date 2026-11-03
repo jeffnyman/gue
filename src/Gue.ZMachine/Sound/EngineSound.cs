@@ -20,7 +20,7 @@ namespace Gue.ZMachine.Sound;
 /// short tone through the mixer where there is one, and the console's
 /// own beep on Windows where there is not.
 /// </remarks>
-public sealed class EngineSound : ISound
+internal sealed class EngineSound : ISound
 {
     private readonly AudioEngine? _engine;
     private readonly Dictionary<int, AudioVoice> _playing = [];

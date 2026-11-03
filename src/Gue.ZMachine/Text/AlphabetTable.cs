@@ -18,7 +18,7 @@ namespace Gue.ZMachine.Text;
 /// slot holds 0 so that a stray lookup produces a null rather than a
 /// letter.
 /// </remarks>
-public sealed class AlphabetTable
+internal sealed class AlphabetTable
 {
     /// <summary>The lowest Z-character the table covers.</summary>
     public const int FirstZCharacter = 6;

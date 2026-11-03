@@ -21,7 +21,7 @@ namespace Gue.ZMachine;
 /// boundaries with zeros, which would give the same game two different
 /// hashes.
 /// </remarks>
-public static class Ifid
+internal static class Ifid
 {
     /// <summary>What a branded identifier is written between.</summary>
     private const string Brand = "UUID://";

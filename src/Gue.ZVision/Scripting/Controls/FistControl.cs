@@ -11,7 +11,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// down; clicking one flips its bit in the key, and the desc file's entry for the change gives
 /// the frames to play and the sound to set.
 /// </summary>
-public sealed class FistControl : Control
+internal sealed class FistControl : Control
 {
     private readonly int _cursor = CursorIndex.Idle;
     private readonly int _soundKey;

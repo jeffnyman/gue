@@ -34,11 +34,12 @@ public partial class InterpreterTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V5)]
-    [InlineData(ZMachineVersion.V7)]
-    [InlineData(ZMachineVersion.V8)]
-    public void DrawImageIsDecodedOutsideVersionSix(ZMachineVersion version)
+    [InlineData(nameof(ZMachineVersion.V5))]
+    [InlineData(nameof(ZMachineVersion.V7))]
+    [InlineData(nameof(ZMachineVersion.V8))]
+    public void DrawImageIsDecodedOutsideVersionSix(string versionName)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [arc opcode] EXT:0x80, in the range [zm 14.2.2] leaves to
         // private use, with two operands and neither store nor branch.
         var info = OpcodeTable.Resolve(InstructionForm.ExtendedForm, OperandCount.Var, DrawImage, version);

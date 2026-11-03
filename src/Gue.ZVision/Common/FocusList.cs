@@ -4,7 +4,7 @@ namespace Gue.ZVision.Common;
 /// FocusList (<c>common/focus_list.h</c>): the entries in the order they last had focus, the
 /// most recent first.
 /// </summary>
-public sealed class FocusList<T> : List<T>
+internal sealed class FocusList<T> : List<T>
     where T : IEquatable<T>
 {
     /// <summary>set: the entry moved, or added, to the front; the others keep their order.</summary>

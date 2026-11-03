@@ -1,7 +1,7 @@
 namespace Gue.ZVision.Graphics;
 
 /// <summary>How the view is drawn: RenderTable::RenderState.</summary>
-public enum RenderState
+internal enum RenderState
 {
     Panorama,
     Tilt,
@@ -15,7 +15,7 @@ public enum RenderState
 /// High quality interpolates between the four pixels around that point; low quality takes the
 /// nearest.
 /// </summary>
-public sealed class RenderTable
+internal sealed class RenderTable
 {
     private readonly int _numColumns;
     private readonly int _numRows;

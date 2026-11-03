@@ -6,7 +6,7 @@ namespace Gue.ZVision.Graphics;
 /// pixels, as <c>getSubArea</c> gives, which is how the graphics effects draw into part of the
 /// view.
 /// </summary>
-public sealed class Surface555
+internal sealed class Surface555
 {
     public Surface555(int width, int height)
         : this(new ushort[Math.Max(width, 0) * Math.Max(height, 0)], 0, width, width, height)

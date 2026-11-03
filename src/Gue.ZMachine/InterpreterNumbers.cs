@@ -13,7 +13,7 @@ namespace Gue.ZMachine;
 /// a game to think it is somewhere else, as Frotz allows with its -I
 /// option, so each number has a short name here.
 /// </remarks>
-public static class InterpreterNumbers
+internal static class InterpreterNumbers
 {
     private static readonly (InterpreterNumber Number, string Name)[] Names =
     [

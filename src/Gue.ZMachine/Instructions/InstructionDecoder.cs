@@ -14,7 +14,7 @@ namespace Gue.ZMachine.Instructions;
 /// the store byte, branch data, and text begin. There is no length field
 /// and no way to skip an instruction without decoding it.
 /// </remarks>
-public sealed class InstructionDecoder
+internal sealed class InstructionDecoder
 {
     // [zm 4.3] The byte that introduces an extended opcode.
     private const byte ExtendedMarker = 0xBE;

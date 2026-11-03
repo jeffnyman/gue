@@ -9,7 +9,7 @@ namespace Gue.ZVision.Text;
 /// messages, from <c>nemesis.str</c> or <c>inquis.str</c>, a line each, with the style tags they
 /// are drawn with. The scripts' input controls read their text styles from here too.
 /// </summary>
-public sealed class StringManager
+internal sealed class StringManager
 {
     /// <summary>The overwrite question, "Game saved.", the empty-name message and the quit question.</summary>
     public const int SaveExist = 23;

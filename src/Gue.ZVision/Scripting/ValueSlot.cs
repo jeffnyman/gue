@@ -4,7 +4,7 @@ namespace Gue.ZVision.Scripting;
 /// A number in a script argument, or with square brackets the state value it is the key of:
 /// ScummVM's <c>ValueSlot</c>. Values are 16-bit, as the original's were.
 /// </summary>
-public sealed class ValueSlot
+internal sealed class ValueSlot
 {
     private readonly ScriptManager _scriptManager;
     private readonly short _value;

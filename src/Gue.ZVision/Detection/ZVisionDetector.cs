@@ -10,7 +10,7 @@ namespace Gue.ZVision.Detection;
 /// in its "znemscr" and "taunts" subfolders (the engine's directory globs). Of the rows that match,
 /// those checking the most files win, so a localised release is not also reported as English.
 /// </summary>
-public sealed class ZVisionDetector(IGameContainer game, ILog log)
+internal sealed class ZVisionDetector(IGameContainer game, ILog log)
 {
     /// <summary>ScummVM's default number of bytes hashed per file.</summary>
     public const int Md5Bytes = 5000;

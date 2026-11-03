@@ -35,7 +35,7 @@ namespace Gue.ZMachine.Execution;
 /// session stays a function of the one seed it was given; a session
 /// with no seed gets the entropy the standard has in mind.
 /// </remarks>
-public sealed class RandomGenerator
+internal sealed class RandomGenerator
 {
     // Seeds below this count the rising sequence; from here up they
     // seed the stream.

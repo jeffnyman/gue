@@ -11,7 +11,7 @@ namespace Gue.Made.Video;
 /// palette, then one "MFRM" chunk per frame holding any of a sound chunk, a palette change and an
 /// image in the movie block format. Images are deltas over the previous frame.
 /// </summary>
-public sealed class PmvDecoder : IDisposable
+internal sealed class PmvDecoder : IDisposable
 {
     private const uint Move = 'M' << 24 | 'O' << 16 | 'V' << 8 | 'E';
     private const uint Mhed = 'M' << 24 | 'H' << 16 | 'E' << 8 | 'D';

@@ -19,7 +19,7 @@ namespace Gue.ZMachine.Screen;
 /// frontend that also has to answer to something of its own inherits
 /// from this and says so.
 /// </remarks>
-public class BufferedScreen : IScreen
+internal class BufferedScreen : IScreen
 {
     private readonly Action _repaint;
     private readonly Func<ushort> _waitForKey;

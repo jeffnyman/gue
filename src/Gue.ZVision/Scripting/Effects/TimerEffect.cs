@@ -7,7 +7,7 @@ namespace Gue.ZVision.Scripting.Effects;
 /// its key is 1 while it runs and 2 when it is done. Nemesis counts in seconds, Grand Inquisitor
 /// in hundredths. A timer stopped early leaves the time it had left in its key.
 /// </summary>
-public sealed class TimerEffect : ScriptingEffect
+internal sealed class TimerEffect : ScriptingEffect
 {
     private int _timeLeft;
 

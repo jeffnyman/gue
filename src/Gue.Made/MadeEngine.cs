@@ -16,7 +16,7 @@ namespace Gue.Made;
 /// Return to Zork. The game is one script that runs until the player quits; it runs here as an
 /// async task that the engine resumes from <see cref="Tick"/> whenever the wait it is in ends.
 /// </summary>
-public sealed class MadeEngine : Engine
+internal sealed class MadeEngine : Engine
 {
     private const int TimerCount = 50;
 

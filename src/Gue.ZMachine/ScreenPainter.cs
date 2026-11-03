@@ -11,7 +11,7 @@ namespace Gue.ZMachine;
 /// the status line, the upper and lower windows and the cursor all decided; this only turns cells
 /// into pixels, each character set in Liberation Mono through GUE's TrueType renderer.
 /// </summary>
-public sealed class ScreenPainter
+internal sealed class ScreenPainter
 {
     /// <summary>The margin around the grid, in pixels, as <c>Board.OrdinaryPadding</c>.</summary>
     public const int Padding = 6;

@@ -10,7 +10,7 @@ namespace Gue.ZMachine.Instructions;
 /// at all, and [zm 4.4.3] once an operand is omitted so are all the ones
 /// after it.
 /// </remarks>
-public enum OperandType : byte
+internal enum OperandType : byte
 {
     LargeConstant = 0,
     SmallConstant = 1,

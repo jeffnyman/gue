@@ -12,7 +12,7 @@ namespace Gue.ZMachine.Streams;
 /// a test hands over a string, and a frontend without files at all
 /// returns null, which [zm 7.6.5] the standard allows.
 /// </remarks>
-public interface IFileChooser
+internal interface IFileChooser
 {
     /// <summary>
     /// [zm 7.1.1] Where output stream 2, the transcript, is written, or
@@ -62,7 +62,7 @@ public interface IFileChooser
 /// and [zm 7.6.5.2] a game's attempt to use one should then produce a
 /// warning and otherwise do nothing, which the interpreter sees to.
 /// </remarks>
-public sealed class NoFileChooser : IFileChooser
+internal sealed class NoFileChooser : IFileChooser
 {
     public static NoFileChooser Instance { get; } = new();
 

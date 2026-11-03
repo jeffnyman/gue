@@ -3,7 +3,7 @@ using Gue.Core.Hosting;
 namespace Gue.Made.Detection;
 
 /// <summary>The MADE games ScummVM knows. GUE runs only Return to Zork.</summary>
-public enum MadeGameId
+internal enum MadeGameId
 {
     Rtz = 0,
     Manhole = 1,
@@ -15,7 +15,7 @@ public enum MadeGameId
 
 /// <summary>How a release keeps its data, which decides the files the engine opens.</summary>
 [Flags]
-public enum MadeFeatures
+internal enum MadeFeatures
 {
     None = 0,
     Demo = 1 << 0,
@@ -29,10 +29,10 @@ public enum MadeFeatures
 }
 
 /// <summary>One file a detection entry checks: the MD5 of its first 5,000 bytes and, when known, its size.</summary>
-public sealed record MadeFileEntry(string Name, string Md5, long Size = -1);
+internal sealed record MadeFileEntry(string Name, string Md5, long Size = -1);
 
 /// <summary>A row of ScummVM's MADE detection table (<c>detection_tables.h</c>).</summary>
-public sealed record MadeGameDescription(
+internal sealed record MadeGameDescription(
     string GameId,
     string Extra,
     IReadOnlyList<MadeFileEntry> Files,
@@ -43,5 +43,5 @@ public sealed record MadeGameDescription(
     int SubVersion = 0);
 
 /// <summary>A detection result that carries the table row it matched.</summary>
-public sealed record MadeDetectedGame(MadeGameDescription Description, string Title)
+internal sealed record MadeDetectedGame(MadeGameDescription Description, string Title)
     : DetectedGame(MadeEngineProvider.EngineId, Description.GameId, Title, Description.Extra, Description.Language, "dos");

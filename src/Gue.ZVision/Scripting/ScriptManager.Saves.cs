@@ -4,7 +4,7 @@ using Gue.ZVision.Scripting.Effects;
 
 namespace Gue.ZVision.Scripting;
 
-public sealed partial class ScriptManager
+internal sealed partial class ScriptManager
 {
     /// <summary>'ZNSG': the state's chunk, which an original game's save starts with too.</summary>
     public const uint SaveTag = 0x5A4E5347;

@@ -7,7 +7,7 @@ namespace Gue.ZVision.Scripting.Effects;
 /// light, fog) over part of the view going, moving it on a step every <c>delay</c> milliseconds,
 /// until killed; then the effect goes from the render manager with it.
 /// </summary>
-public sealed class RegionEffect(ZVisionEngine engine, uint key, GraphicsEffect? effect, uint delay)
+internal sealed class RegionEffect(ZVisionEngine engine, uint key, GraphicsEffect? effect, uint delay)
     : ScriptingEffect(engine, key, ScriptingEffectType.Region)
 {
     private int _timeLeft;

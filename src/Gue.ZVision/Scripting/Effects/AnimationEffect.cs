@@ -9,7 +9,7 @@ namespace Gue.ZVision.Scripting.Effects;
 /// its start to its stop frame as many times as it loops (0 for ever), its slot 1 while it plays
 /// and 2 when it ends. AVI animations have no pictures until stage Z5.
 /// </summary>
-public sealed class AnimationEffect : ScriptingEffect
+internal sealed class AnimationEffect : ScriptingEffect
 {
     private readonly List<PlayNode> _playList = [];
     private readonly int _mask;

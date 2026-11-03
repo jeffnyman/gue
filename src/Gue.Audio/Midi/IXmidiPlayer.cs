@@ -6,7 +6,7 @@ namespace Gue.Audio.Midi;
 /// XMIDI music played on a synthesiser and rendered for the mixer: what ScummVM's MADE
 /// DOSMusicPlayer does with whichever MIDI driver it opened.
 /// </summary>
-public interface IXmidiPlayer : IAudioSource
+internal interface IXmidiPlayer : IAudioSource
 {
     /// <summary>MidiParser::isPlaying: a track is loaded, not finished and not stopped.</summary>
     bool IsPlaying { get; }

@@ -21,7 +21,7 @@ namespace Gue.ZMachine.Input;
 /// <param name="Timer">
 /// [zm op:read] The timer to run while waiting, or null for none.
 /// </param>
-public sealed record LineInputRequest(
+internal sealed record LineInputRequest(
     int MaxLength,
     IReadOnlyList<ushort> Initial,
     TerminatingCharacters Terminators,

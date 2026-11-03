@@ -5,7 +5,7 @@ namespace Gue.ZMachine.Screen;
 /// or off.
 /// </summary>
 [Flags]
-public enum WindowAttributes
+internal enum WindowAttributes
 {
     None = 0,
 
@@ -47,7 +47,7 @@ public enum WindowAttributes
 /// eighteen properties the game can read are all here, and
 /// <see cref="Property"/> hands them out by number.
 /// </remarks>
-public sealed class ZWindow
+internal sealed class ZWindow
 {
     internal ZWindow(int number)
     {

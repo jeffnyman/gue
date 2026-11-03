@@ -12,7 +12,7 @@ namespace Gue.ZMachine.Detection;
 /// <param name="Version">The Z-machine version the header names.</param>
 /// <param name="Release">The release number in the header.</param>
 /// <param name="Serial">The serial code in the header, the date it was compiled for Infocom's games.</param>
-public sealed record ZMachineDetectedGame(
+internal sealed record ZMachineDetectedGame(
     string GameId,
     string Title,
     string StoryFile,
@@ -34,7 +34,7 @@ public sealed record ZMachineDetectedGame(
 /// <c>sorcerer-r18-original</c> and <c>sorcerer-r18-patched</c>. The header cannot tell them
 /// apart, since the patches were made to keep the checksum.
 /// </remarks>
-public sealed class ZMachineDetector(IGameContainer game, ILog log)
+internal sealed class ZMachineDetector(IGameContainer game, ILog log)
 {
     /// <summary>
     /// Stories the catalog does not hold, because they are not Infocom's: The Undiscovered

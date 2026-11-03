@@ -10,7 +10,7 @@ namespace Gue.ZMachine.Execution;
 /// memory rather than in the Z-machine's, so a game can neither read
 /// nor corrupt it. This is one link of that chain.
 /// </remarks>
-public sealed class CallFrame
+internal sealed class CallFrame
 {
     public CallFrame(
         int returnAddress,

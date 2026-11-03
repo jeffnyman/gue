@@ -24,7 +24,7 @@ namespace Gue.ZMachine.Graphics;
 /// as the same object and anything caching decoded pictures can see
 /// that nothing has changed.
 /// </remarks>
-public sealed class AdaptivePalette
+internal sealed class AdaptivePalette
 {
     /// <summary>
     /// [blorb 11.3] How many entries the current palette holds. The

@@ -6,7 +6,7 @@ using Gue.ZVision.Scripting.Controls;
 namespace Gue.ZVision.Scripting;
 
 /// <summary>The script parser: ScummVM's <c>zvision/scripting/scr_file_handling.cpp</c>, with its script workarounds.</summary>
-public sealed partial class ScriptManager
+internal sealed partial class ScriptManager
 {
     /// <summary>Lines of results whose action this port does not know, for the script check; ScummVM warns of them.</summary>
     public List<string> UnhandledActions { get; } = [];

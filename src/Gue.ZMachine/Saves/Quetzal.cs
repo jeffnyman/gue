@@ -18,7 +18,7 @@ namespace Gue.ZMachine.Saves;
 /// [quetzal 4.10] Stks, the stack and call chain. Anything else is
 /// skipped, as [quetzal 8.9] says it should be.
 /// </remarks>
-public static class Quetzal
+internal static class Quetzal
 {
     private const uint Form = 0x464F524D;
     private const uint Ifzs = 0x49465A53;

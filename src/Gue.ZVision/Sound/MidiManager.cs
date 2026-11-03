@@ -6,7 +6,7 @@ namespace Gue.ZVision.Sound;
 /// no MIDI device set up is its AdLib driver; here the engine hands in what sends to that driver,
 /// or nothing.
 /// </summary>
-public sealed class MidiManager
+internal sealed class MidiManager
 {
     private readonly Action<uint>? _send;
     private readonly bool _mt32;

@@ -10,7 +10,7 @@ namespace Gue.ZVision.Scripting.Controls;
 /// again, on the button's release or, with mouse_event(down), its press. Most of both games'
 /// controls are these.
 /// </summary>
-public sealed class PushToggleControl : Control
+internal sealed class PushToggleControl : Control
 {
     private readonly List<ZRect> _hotspots = [];
     private readonly int _cursor = CursorIndex.Active;

@@ -1,7 +1,7 @@
 namespace Gue.Made.Resources;
 
 /// <summary>The four-character resource type tags of a MADE resource archive, read big-endian.</summary>
-public static class ResourceType
+internal static class ResourceType
 {
     public const uint Arch = 'A' << 24 | 'R' << 16 | 'C' << 8 | 'H';
     public const uint Free = 'F' << 24 | 'R' << 16 | 'E' << 8 | 'E';

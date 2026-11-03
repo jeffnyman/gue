@@ -192,10 +192,11 @@ public class GameStateTests
     }
 
     [Theory]
-    [InlineData(ZMachineVersion.V3, 10, 20, 30)]
-    [InlineData(ZMachineVersion.V5, 0, 0, 0)]
-    public void LocalsStartFromTheHeaderOrZero(ZMachineVersion version, int first, int second, int third)
+    [InlineData(nameof(ZMachineVersion.V3), 10, 20, 30)]
+    [InlineData(nameof(ZMachineVersion.V5), 0, 0, 0)]
+    public void LocalsStartFromTheHeaderOrZero(string versionName, int first, int second, int third)
     {
+        var version = Enum.Parse<ZMachineVersion>(versionName);
         // [zm 6.4.4] Header values through Version 4, zero from Version 5.
         var (state, _) = Fresh(version);
 

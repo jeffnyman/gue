@@ -24,7 +24,7 @@ namespace Gue.ZMachine.Text;
 /// in different versions, and the failure mode for getting that wrong is
 /// nonsense rather than an error.
 /// </remarks>
-public sealed class ZTextDecoder
+internal sealed class ZTextDecoder
 {
     // [zm 3.2] The top bit of a word is set only on the last word of a
     // string.

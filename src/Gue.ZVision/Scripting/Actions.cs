@@ -14,7 +14,7 @@ namespace Gue.ZVision.Scripting;
 /// with the C formats it uses, and keeps ScummVM's script workarounds. <see cref="Dispose"/> is the
 /// C++ destructor: the actions that started an effect stop it when their scope is cleaned up.
 /// </summary>
-public abstract class ResultAction(ZVisionEngine engine, int slotKey, string name, string arguments) : IDisposable
+internal abstract class ResultAction(ZVisionEngine engine, int slotKey, string name, string arguments) : IDisposable
 {
     protected ZVisionEngine Engine { get; } = engine;
 
@@ -45,7 +45,7 @@ public abstract class ResultAction(ZVisionEngine engine, int slotKey, string nam
     protected void Malformed() => Engine.Log.Debug("zvision.script", $"Malformed {Name} line: {Arguments}");
 }
 
-public sealed class ActionAdd : ResultAction
+internal sealed class ActionAdd : ResultAction
 {
     private readonly uint _key;
     private readonly ValueSlot? _value;
@@ -70,7 +70,7 @@ public sealed class ActionAdd : ResultAction
     }
 }
 
-public sealed class ActionAssign : ResultAction
+internal sealed class ActionAssign : ResultAction
 {
     private readonly uint _key;
     private readonly ValueSlot? _value;
@@ -95,7 +95,7 @@ public sealed class ActionAssign : ResultAction
     }
 }
 
-public sealed class ActionAttenuate : ResultAction
+internal sealed class ActionAttenuate : ResultAction
 {
     private readonly uint _key;
     private readonly int _attenuation;
@@ -124,7 +124,7 @@ public sealed class ActionAttenuate : ResultAction
     }
 }
 
-public sealed class ActionChangeLocation : ResultAction
+internal sealed class ActionChangeLocation : ResultAction
 {
     private readonly Location _location = Location.Start;
 
@@ -156,7 +156,7 @@ public sealed class ActionChangeLocation : ResultAction
     }
 }
 
-public sealed class ActionCrossfade : ResultAction
+internal sealed class ActionCrossfade : ResultAction
 {
     private readonly int[] _values = new int[7];
 
@@ -197,7 +197,7 @@ public sealed class ActionCrossfade : ResultAction
     }
 }
 
-public sealed class ActionCursor : ResultAction
+internal sealed class ActionCursor : ResultAction
 {
     private readonly int _action;
 
@@ -220,7 +220,7 @@ public sealed class ActionCursor : ResultAction
     }
 }
 
-public sealed class ActionDelayRender : ResultAction
+internal sealed class ActionDelayRender : ResultAction
 {
     private readonly uint _framesToDelay;
 
@@ -244,7 +244,7 @@ public sealed class ActionDelayRender : ResultAction
     }
 }
 
-public sealed class ActionDisableControl : ResultAction
+internal sealed class ActionDisableControl : ResultAction
 {
     private readonly uint _key;
 
@@ -268,7 +268,7 @@ public sealed class ActionDisableControl : ResultAction
     }
 }
 
-public sealed class ActionDisplayMessage : ResultAction
+internal sealed class ActionDisplayMessage : ResultAction
 {
     private readonly short _control;
     private readonly short _messageId;
@@ -298,12 +298,12 @@ public sealed class ActionDisplayMessage : ResultAction
 }
 
 /// <summary>ActionDissolve: ScummVM leaves the original's dissolve out, and so does GUE.</summary>
-public sealed class ActionDissolve(ZVisionEngine engine) : ResultAction(engine, 0, "dissolve", string.Empty)
+internal sealed class ActionDissolve(ZVisionEngine engine) : ResultAction(engine, 0, "dissolve", string.Empty)
 {
     public override bool Execute() => true;
 }
 
-public sealed class ActionDistort : ResultAction
+internal sealed class ActionDistort : ResultAction
 {
     private readonly short _distSlot;
     private readonly short _speed;
@@ -348,7 +348,7 @@ public sealed class ActionDistort : ResultAction
     }
 }
 
-public sealed class ActionEnableControl : ResultAction
+internal sealed class ActionEnableControl : ResultAction
 {
     private readonly uint _key;
 
@@ -372,7 +372,7 @@ public sealed class ActionEnableControl : ResultAction
     }
 }
 
-public sealed class ActionFlushMouseEvents(ZVisionEngine engine, int slotKey) : ResultAction(engine, slotKey, "flush_mouse_events", string.Empty)
+internal sealed class ActionFlushMouseEvents(ZVisionEngine engine, int slotKey) : ResultAction(engine, slotKey, "flush_mouse_events", string.Empty)
 {
     public override bool Execute()
     {
@@ -381,7 +381,7 @@ public sealed class ActionFlushMouseEvents(ZVisionEngine engine, int slotKey) : 
     }
 }
 
-public sealed class ActionInventory : ResultAction
+internal sealed class ActionInventory : ResultAction
 {
     private readonly int _type = -1;
     private readonly int _key;
@@ -433,7 +433,7 @@ public sealed class ActionInventory : ResultAction
 }
 
 /// <summary>ActionKill (Grand Inquisitor only): ends an effect, or every effect of a kind.</summary>
-public sealed class ActionKill : ResultAction
+internal sealed class ActionKill : ResultAction
 {
     private readonly uint _key;
     private readonly ScriptingEffectType _type;
@@ -484,7 +484,7 @@ public sealed class ActionKill : ResultAction
     }
 }
 
-public sealed class ActionMenuBarEnable : ResultAction
+internal sealed class ActionMenuBarEnable : ResultAction
 {
     private readonly ushort _menus = 0xFFFF;
 
@@ -509,7 +509,7 @@ public sealed class ActionMenuBarEnable : ResultAction
 }
 
 /// <summary>ActionMusic: a sound file, or for type 4 a MIDI note; "universe_music" keeps playing across locations.</summary>
-public sealed class ActionMusic : ResultAction
+internal sealed class ActionMusic : ResultAction
 {
     private readonly string _fileName = string.Empty;
     private readonly bool _loop;
@@ -611,7 +611,7 @@ public sealed class ActionMusic : ResultAction
     }
 }
 
-public sealed class ActionPanTrack : ResultAction
+internal sealed class ActionPanTrack : ResultAction
 {
     private readonly uint _musicSlot;
     private readonly int _pos;
@@ -661,7 +661,7 @@ public sealed class ActionPanTrack : ResultAction
     }
 }
 
-public sealed class ActionPreferences : ResultAction
+internal sealed class ActionPreferences : ResultAction
 {
     private readonly bool _save;
 
@@ -686,7 +686,7 @@ public sealed class ActionPreferences : ResultAction
     }
 }
 
-public sealed class ActionPreloadAnimation : ResultAction
+internal sealed class ActionPreloadAnimation : ResultAction
 {
     private readonly string _fileName = string.Empty;
     private readonly int _mask;
@@ -733,7 +733,7 @@ public sealed class ActionPreloadAnimation : ResultAction
 }
 
 /// <summary>ActionUnloadAnimation (Grand Inquisitor only: cd6e, cd6k, dg2f, dg4e, dv1j).</summary>
-public sealed class ActionUnloadAnimation : ResultAction
+internal sealed class ActionUnloadAnimation : ResultAction
 {
     private readonly uint _key;
 
@@ -761,7 +761,7 @@ public sealed class ActionUnloadAnimation : ResultAction
     }
 }
 
-public sealed class ActionPlayAnimation : ResultAction
+internal sealed class ActionPlayAnimation : ResultAction
 {
     private readonly string _fileName = string.Empty;
     private readonly int[] _values = new int[7];
@@ -820,7 +820,7 @@ public sealed class ActionPlayAnimation : ResultAction
     }
 }
 
-public sealed class ActionPlayPreloadAnimation : ResultAction
+internal sealed class ActionPlayPreloadAnimation : ResultAction
 {
     private readonly int[] _values = new int[8];
 
@@ -861,7 +861,7 @@ public sealed class ActionPlayPreloadAnimation : ResultAction
     }
 }
 
-public sealed class ActionQuit(ZVisionEngine engine, int slotKey) : ResultAction(engine, slotKey, "quit", string.Empty)
+internal sealed class ActionQuit(ZVisionEngine engine, int slotKey) : ResultAction(engine, slotKey, "quit", string.Empty)
 {
     public override bool Execute()
     {
@@ -876,7 +876,7 @@ public sealed class ActionQuit(ZVisionEngine engine, int slotKey) : ResultAction
 /// between steps, the kind, whether it works on the background before the warp, an unused number,
 /// and the kind's own settings.
 /// </summary>
-public sealed class ActionRegion : ResultAction
+internal sealed class ActionRegion : ResultAction
 {
     private readonly string _art = string.Empty;
     private readonly string _custom = string.Empty;
@@ -1007,7 +1007,7 @@ public sealed class ActionRegion : ResultAction
     }
 }
 
-public sealed class ActionRandom : ResultAction
+internal sealed class ActionRandom : ResultAction
 {
     private readonly ValueSlot? _max;
 
@@ -1032,7 +1032,7 @@ public sealed class ActionRandom : ResultAction
 }
 
 /// <summary>ActionRestoreGame: Grand Inquisitor's death screen restarts the game; the file it names (r.svr) is not read, as in ScummVM.</summary>
-public sealed class ActionRestoreGame : ResultAction
+internal sealed class ActionRestoreGame : ResultAction
 {
     public ActionRestoreGame(ZVisionEngine engine, int slotKey, string line)
         : base(engine, slotKey, "restore_game", line)
@@ -1056,7 +1056,7 @@ public sealed class ActionRestoreGame : ResultAction
     }
 }
 
-public sealed class ActionRotateTo : ResultAction
+internal sealed class ActionRotateTo : ResultAction
 {
     private readonly int _toPos;
     private readonly int _time;
@@ -1084,7 +1084,7 @@ public sealed class ActionRotateTo : ResultAction
     }
 }
 
-public sealed class ActionSetPartialScreen : ResultAction
+internal sealed class ActionSetPartialScreen : ResultAction
 {
     private readonly int _x;
     private readonly int _y;
@@ -1142,7 +1142,7 @@ public sealed class ActionSetPartialScreen : ResultAction
     }
 }
 
-public sealed class ActionSetScreen : ResultAction
+internal sealed class ActionSetScreen : ResultAction
 {
     private readonly string _fileName = string.Empty;
 
@@ -1166,7 +1166,7 @@ public sealed class ActionSetScreen : ResultAction
     }
 }
 
-public sealed class ActionStop : ResultAction
+internal sealed class ActionStop : ResultAction
 {
     private readonly uint _key;
 
@@ -1191,7 +1191,7 @@ public sealed class ActionStop : ResultAction
 }
 
 /// <summary>ActionStreamVideo: a video the scripts wait for, with the subtitles of the .sub file beside it.</summary>
-public sealed class ActionStreamVideo : ResultAction
+internal sealed class ActionStreamVideo : ResultAction
 {
     private readonly ZRect _destRect;
 
@@ -1253,7 +1253,7 @@ public sealed class ActionStreamVideo : ResultAction
     }
 }
 
-public sealed class ActionSyncSound : ResultAction
+internal sealed class ActionSyncSound : ResultAction
 {
     private readonly int _syncTo;
     private readonly string _fileName = string.Empty;
@@ -1282,7 +1282,7 @@ public sealed class ActionSyncSound : ResultAction
     }
 }
 
-public sealed class ActionTimer : ResultAction
+internal sealed class ActionTimer : ResultAction
 {
     private readonly ValueSlot? _time;
 
@@ -1317,7 +1317,7 @@ public sealed class ActionTimer : ResultAction
 }
 
 /// <summary>ActionTtyText: text typed out into a rectangle of the background, a character at a time.</summary>
-public sealed class ActionTtyText : ResultAction
+internal sealed class ActionTtyText : ResultAction
 {
     private readonly string _fileName = string.Empty;
     private readonly ZRect _rect;

@@ -21,7 +21,7 @@ namespace Gue.ZMachine.Screen;
 /// is written once, here beside the grid they share. A stream of
 /// text does not need it: what a console printed stays printed.
 /// </remarks>
-public static class LastWord
+internal static class LastWord
 {
     /// <param name="screen">The grid the game was played on.</param>
     /// <param name="input">Where the key to leave by comes from.</param>

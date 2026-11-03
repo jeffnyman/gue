@@ -5,7 +5,7 @@ namespace Gue.ZVision.Scripting;
 /// them: "t.scr", "ta.scr", "ta20.scr"), and the panorama offset. ScummVM's <c>Location</c>;
 /// two locations are the same place whatever their offsets.
 /// </summary>
-public readonly record struct Location(char World, char Room, char Node, char View, uint Offset = 0)
+internal readonly record struct Location(char World, char Room, char Node, char View, uint Offset = 0)
 {
     /// <summary>The start of both games: "gary".</summary>
     public static Location Start => new('g', 'a', 'r', 'y');

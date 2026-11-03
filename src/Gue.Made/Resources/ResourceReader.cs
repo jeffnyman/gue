@@ -7,7 +7,7 @@ namespace Gue.Made.Resources;
 /// <c>ResourceReader</c> in <c>made/resource.cpp</c>. Only the archive format of Return to Zork
 /// (the "V2" archive) is ported; The Manhole's V1 block files are not.
 /// </summary>
-public sealed class ResourceReader : IDisposable
+internal sealed class ResourceReader : IDisposable
 {
     /// <summary>Every resource is stored behind a 62-byte header the engine does not read.</summary>
     private const int ResourceHeaderSize = 62;

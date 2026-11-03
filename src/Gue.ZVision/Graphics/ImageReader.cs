@@ -8,7 +8,7 @@ namespace Gue.ZVision.Graphics;
 /// header, then RGB 555 pixels packed with LZSS) or plain TGA, both in RGB 555. Panoramas are
 /// stored transposed and come out the right way round when asked.
 /// </summary>
-public static class ImageReader
+internal static class ImageReader
 {
     private const uint TgzTag = 0x54475A00; // "TGZ\0"
 
