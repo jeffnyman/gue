@@ -524,5 +524,6 @@ static readonly Gue.Core.Hosting.NullLog.Instance -> Gue.Core.Hosting.NullLog!
 virtual Gue.Core.Hosting.DetectedGame.<Clone>$() -> Gue.Core.Hosting.DetectedGame!
 virtual Gue.Core.Hosting.DetectedGame.EqualityContract.get -> System.Type!
 virtual Gue.Core.Hosting.DetectedGame.Equals(Gue.Core.Hosting.DetectedGame? other) -> bool
+virtual Gue.Core.Hosting.DetectedGame.GameFile.get -> string?
 virtual Gue.Core.Hosting.DetectedGame.PrintMembers(System.Text.StringBuilder! builder) -> bool
 virtual Gue.Core.Hosting.Engine.Dispose() -> void

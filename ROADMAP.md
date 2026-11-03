@@ -873,6 +873,9 @@ Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the sh
   this machine's and not GUE's: the antivirus's refusals when the test projects run at once.
 - After publishing: the libraries' baseline moves to 1.0.0, and `PublicAPI.Unshipped.txt` moves
   into `PublicAPI.Shipped.txt`.
+- Published (2026-11-03): all seven packages are listed on nuget.org at 1.0.0. The libraries'
+  baseline is 1.0.0 since, and `DetectedGame.GameFile` is in `Gue.Core`'s
+  `PublicAPI.Shipped.txt`.
 
 ## Later
 
