@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/jeffnyman/gue/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/jeffnyman/gue/build.yml?branch=main&style=for-the-badge&label=build" alt="Build"></a>
-  <a href="https://www.nuget.org/packages/Gue.Player"><img src="https://img.shields.io/nuget/vpre/Gue.Player?style=for-the-badge&label=nuget" alt="NuGet"></a>
+  <a href="https://www.nuget.org/packages/Gue.Player"><img src="https://img.shields.io/nuget/v/Gue.Player?style=for-the-badge&label=nuget" alt="NuGet"></a>
 </p>
 
 <p align="center">
@@ -71,7 +71,7 @@ GUE ships no game data: point it at a game as it came on its disc, or as ScummVM
 With the [.NET 10 runtime](https://dotnet.microsoft.com/download), install the player from NuGet:
 
 ```
-dotnet tool install -g Gue.Player --prerelease
+dotnet tool install -g Gue.Player
 gue <game folder, .iso or story file>
 ```
 
@@ -111,9 +111,9 @@ presses a key at a tick (`F2`, `Escape`, `Return`, or a character). For a Z-mach
 The engines are libraries on nuget.org too, behind the same host contract:
 
 ```
-dotnet add package Gue.Made --prerelease
-dotnet add package Gue.ZVision --prerelease
-dotnet add package Gue.ZMachine --prerelease
+dotnet add package Gue.Made
+dotnet add package Gue.ZVision
+dotnet add package Gue.ZMachine
 ```
 
 Each engine is a provider. An `EngineRegistry` of them finds the games at a path (a game's folder,
@@ -141,10 +141,13 @@ File.WriteAllBytes("screen.png", host.Graphics.EncodePng());
 ```
 
 `MadeEngineProvider.Mt32Roms` plays Return to Zork's music on the MT-32 (`Mt32RomSet.FromDirectory`
-reads the ROMs). Every public member is documented, and the public API is kept in each library's
-`PublicAPI.*.txt`: a change to it fails the build until it is written there, and packing compares
-each library with the last release on nuget.org. GUE's packages share their internals with one
-another, so each depends on the others at its own version exactly.
+reads the ROMs). Every public member is documented, and the public API is promised under
+semantic versioning: a change that would break code written against it waits for a new major
+version. Each library's surface is kept in `PublicAPI.Shipped.txt`, what is new since the last
+release in `PublicAPI.Unshipped.txt`, and a change to it fails the build until it is written
+there; packing compares each library with the last release on nuget.org and fails on a member
+removed or changed. GUE's packages share their internals with one another, so each depends on
+the others at its own version exactly.
 
 ## Status
 

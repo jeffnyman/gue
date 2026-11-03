@@ -853,6 +853,27 @@ Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the sh
   - The window, played by a person: Return to Zork, Zork Nemesis, Zork I, Zork Zero and Beyond
     Zork, as on Windows.
 
+## 1.0.0 prepared
+
+- Version 1.0.0, no prerelease suffix. The release notes say what 1.0 promises (semantic
+  versioning, each release checked against the last published) and what it plays. The libraries'
+  API is 0.2.0-alpha's with one addition, `DetectedGame.GameFile`, so there are no breaks to
+  list; it waits in `Gue.Core`'s `PublicAPI.Unshipped.txt` until published. The README's install
+  commands no longer need `--prerelease`, its NuGet badge shows the stable version, and its
+  library section says what is promised.
+- What stood between 0.1.0-alpha and a 1.0, and how each was settled: the packaging made the same
+  as the other projects' (the README for nuget.org, the icon, the title, the authors); the
+  libraries' public API chosen, documented and guarded (0.2.0-alpha; see "The libraries' public
+  API (0.2.0)"); the README written, with screenshots and the known limitations; `--version`;
+  `DetectAt` taking a story file; the Z-Machine interpreter under the GPL; and the player played
+  on Linux and macOS, window and all (see "Toward 1.0").
+- Not settled and not blocking, and named in the README: Grand Inquisitor's DVD movies in their
+  low resolution, the other MADE games, Return to Zork's floppy release and demo, and the few
+  pixels the Z-Vision panoramas differ by from one system to another. Not in the README, as it is
+  this machine's and not GUE's: the antivirus's refusals when the test projects run at once.
+- After publishing: the libraries' baseline moves to 1.0.0, and `PublicAPI.Unshipped.txt` moves
+  into `PublicAPI.Shipped.txt`.
+
 ## Later
 
 - A browser host, modelled on Daventry's `Host.Browser`, once the SDL player is solid.

@@ -20,8 +20,8 @@
     <Authors>Jeff Nyman</Authors>
     <Copyright>Copyright (c) Jeff Nyman. Portions derived from ScummVM, copyright the ScummVM Team; the Z-machine interpreter from Rezrov, copyright Jeff Nyman.</Copyright>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
-    <VersionPrefix>0.2.0</VersionPrefix>
-    <VersionSuffix>alpha</VersionSuffix>
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionSuffix></VersionSuffix>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/jeffnyman/gue</RepositoryUrl>
     <PackageProjectUrl>https://github.com/jeffnyman/gue</PackageProjectUrl>
@@ -31,7 +31,7 @@
     <!-- the title's emblem at 128 pixels, for the packages' listing on nuget.org -->
     <PackageIcon>icon.png</PackageIcon>
     <PackageTags>zork;made;zvision;z-machine;infocom;activision;adventure;interpreter;scummvm;retro;games</PackageTags>
-    <PackageReleaseNotes>Second prerelease: the libraries' public API, chosen and documented, on the way to 1.0, in the shape Daventry's took. Breaking for code written against 0.1.0-alpha, whose libraries made nearly every type public: the engines now show only their providers (MadeEngineProvider, ZVisionEngineProvider, ZMachineEngineProvider), and their internals are internal. The public API is Gue.Core's host contract (the engine base, the host and its drivers, input, logs, game containers, save stores, surfaces, PNG writing, the headless host), the SDL host, the MT-32 ROM types in Gue.Audio, and the providers. New: MadeEngineProvider.Mt32Roms, so a host plays Return to Zork's music on the MT-32. GUE's packages depend on one another at the exact version, as they share internals. Every public member is documented, and the surface is kept in PublicAPI.*.txt. The packages carry a README for nuget.org and GUE's icon. The player plays as before.</PackageReleaseNotes>
+    <PackageReleaseNotes>First stable release. The libraries' public API is promised from here under semantic versioning: a breaking change waits for a new major version, and each release is checked against the last one published. Since 0.2.0-alpha it has only grown: EngineRegistry.DetectAt takes a story file as well as a folder or disc image, and DetectedGame.GameFile names the file a game was found in. The Z-machine interpreter is under the GPL with the rest of GUE, so the Gue.ZMachine package no longer carries an MIT licence. New in the player: --version. Plays Return to Zork's CD releases, Zork Nemesis and Zork: Grand Inquisitor (CD and DVD data) with their sound and saves, and Infocom's Z-machine games, versions 1 to 6, with Beyond Zork's and Zork Zero's pictures and the mouse. It gives the same output, to the byte, on Windows, Linux and macOS, where it has been played in its window, but for a few pixels of the Z-Vision games' panoramas. What it does not do is in the README under Known limitations.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
