@@ -811,6 +811,47 @@ Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the sh
   another process: Daventry's suite meets the same on its game library. The fix is an exclusion
   for the game folders in the antivirus, not a retry in the code; until then the test projects
   are run one at a time.
+- Played on Linux (2026-11-03): Ubuntu 24.04 under WSL 2, .NET 10.0.403, the repository cloned
+  into the Linux filesystem at 91e9f60, the game data read from the Windows drive.
+  - It builds without a warning; the test projects pass one at a time (Audio 54, ZMachine 694,
+    ZVision 147, Made 40). Made's first run failed two tests within milliseconds, a save round
+    trip and the logo's sound, which passed alone and on two runs of the whole project after: the
+    antivirus's refusals above, met through the Windows drive as Daventry's were, though this
+    run kept no message to show it.
+  - The same headless runs as on Windows (Return to Zork, Nemesis and Grand Inquisitor started
+    from their menus, Zork I, Beyond Zork and Zork Zero from typed commands; each run twice on
+    Windows to see it repeat) write the same screenshots and sound, byte for byte, but for the
+    Z-Vision games' screens: about 60 of their 307,200 pixels differ, by up to 9 of 255. Their
+    sound is the same, so the games ran alike. The render table that warps the panoramas and tilts
+    takes `MathF.Atan`, `Cos` and `Tan` (`RenderTable`), whose last bits are the system's maths
+    library's: over the arguments a 640-wide panorama gives `Atan`, Linux's rounds 10 of 640
+    otherwise than the exact result, and Windows's none. The few points that fall the other side
+    of a pixel make the difference. Not a fault, and left so.
+  - Return to Zork with every file name in lower case, and Zork Zero with its story and Blorb in
+    upper case, in the Linux filesystem, play the same, byte for byte, as GUE's containers match
+    names without regard to case.
+  - `dotnet tool install -g Gue.Player --prerelease` installs 0.2.0-alpha from nuget.org, with the
+    desktop platforms' SDL libraries, and writes Return to Zork's screenshot as on Windows.
+  - The window, through WSLg (after `wsl --shutdown`, as Distaff's needed), played by a person:
+    Return to Zork, Grand Inquisitor from the DVD image, and Zork Zero, with their sound, the
+    mouse and keys, saves restored, and the full screen and back.
+- Played on macOS (2026-11-03): on a Mac, from the package on nuget.org (`dotnet tool install -g
+  Gue.Player --prerelease`, 0.2.0-alpha), with a bundle made for it on Windows
+  (`gue-mac-check.zip`: Return to Zork, Zork Nemesis, Zork I, Zork Zero and Beyond Zork, a script,
+  and what Windows wrote).
+  - The script runs the player headless as on Windows and Linux: Return to Zork's screenshot and
+    sound, Nemesis's sound, and the three stories' screenshots after their typed commands. All six
+    match Windows byte for byte. The expected hashes came from the same package on Windows, each
+    command run twice to be sure a run repeats; the bundle was tried first under WSL, unpacked
+    fresh, as it would be on the Mac.
+  - Nemesis's screen differs from Windows's, as on Linux and for the same reason, and looks the
+    same beside it.
+  - The script's first run on the Mac stopped before the stories: macOS's bash, 3.2, takes an
+    empty array as unset under `set -u`, and the stories save no sound. Expanding the array as
+    `${extra[@]+"${extra[@]}"}` fixed it; the rehearsal under WSL, with bash 5, could not have
+    shown it.
+  - The window, played by a person: Return to Zork, Zork Nemesis, Zork I, Zork Zero and Beyond
+    Zork, as on Windows.
 
 ## Later
 

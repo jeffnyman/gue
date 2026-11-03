@@ -161,8 +161,10 @@ window too, versions 1 to 6, with Beyond Zork's and Zork Zero's pictures and the
   Richard Scarry discs) are not played: GUE is for the Zork games.
 - **Return to Zork's floppy release and demo** are recognised, but have not been played: only its
   CD releases have.
-- **Played on Windows.** GUE is built and tested on Linux and macOS on every push, but its window
-  has not yet been played there.
+- **The Z-Vision games' panoramas** can differ from one system to another in a few pixels, by a
+  few shades: they are warped with the system's own floating-point maths, whose last digits
+  differ between Windows, Linux and macOS. Everything else GUE draws and plays is the same, to the
+  byte.
 
 ## Building
 
