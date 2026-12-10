@@ -13,9 +13,10 @@ using Gue.ZMachine.Text;
 namespace Gue.ZMachine;
 
 /// <summary>
-/// Plays a Z-code story: Rezrov's interpreter, run on its own thread as a coroutine
-/// (<see cref="InterpreterThread"/>), given the player's keys by the tick, on the screen Rezrov's
-/// graphical program draws (<see cref="ScreenPainter"/>).
+/// Plays a Z-code story: Rezrov's interpreter, its waits for the player awaited through a
+/// <see cref="FrameScheduler"/> and given the player's keys by the tick (<see cref="TickInput"/>),
+/// on the screen Rezrov's graphical program draws (<see cref="ScreenPainter"/>). No thread is
+/// started, so the engine plays wherever the host can tick it, a browser page included.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,6 +25,12 @@ namespace Gue.ZMachine;
 /// script types them: a key at a time, with the return, and with any [MORE] in the way dismissed
 /// first. Saves are Quetzal files in the host's save store, named at the game's own prompt
 /// (<see cref="SaveFiles"/>).
+/// </para>
+/// <para>
+/// [zm 8.4.1] A [MORE] does not stop the interpreter: the screen as it stands, prompt and all, is
+/// kept as a page, and the game prints on to its next wait for the player. The pages, and the
+/// title screen, are then shown one at a time, each until a key, before any key reaches the game,
+/// which is what the player would have seen had the game stopped at each.
 /// </para>
 /// <para>
 /// With <see cref="TextOnly"/> there is no screen: the game's text goes to
@@ -46,7 +53,11 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
     private readonly StringWriter _transcript = new() { NewLine = "\n" };
     private readonly Queue<string> _commands = new();
     private readonly Queue<ushort> _textKeys = new();
-    private InterpreterThread? _thread;
+    private readonly FrameScheduler _scheduler = new();
+    private readonly Queue<Page> _pages = new();
+    private TickInput? _ticked;
+    private Task? _run;
+    private Exception? _failure;
     private UnicodeTranslationTable? _extraCharacters;
     private Interpreter? _interpreter;
     private BufferedScreen? _screen;
@@ -54,10 +65,8 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
     private ScreenPainter? _painter;
     private Surface32? _frame;
     private bool _dirty = true;
-    private TimeSpan _waited;
     private TimeSpan _clock;
     private (TimeSpan At, int Column, int Row)? _lastClick;
-    private Pixels? _title;
     private BlorbPictures? _pictures;
     private readonly Dictionary<(int Number, byte[]? Palette), Pixels?> _decoded = [];
     private bool _unitsArePixels;
@@ -77,21 +86,34 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
     public BufferedScreen? Screen => _screen;
 
     /// <summary>What the interpreter waits for between ticks.</summary>
-    public InterpreterWait Waiting => _thread?.Waiting ?? InterpreterWait.None;
+    public InterpreterWait Waiting => _run is { IsCompleted: true } ? InterpreterWait.Ended : _ticked?.Waiting ?? InterpreterWait.None;
 
     /// <summary>The error the interpreter stopped on, or null.</summary>
-    public Exception? Failure => _thread?.Failure;
+    public Exception? Failure => _failure;
 
     /// <summary>Whether the title screen is up, waiting for a key, in place of the game's screen.</summary>
-    public bool IsShowingTitle => _title is not null;
+    public bool IsShowingTitle => _pages.TryPeek(out var page) && page.IsTitle;
 
-    /// <summary>Whether the interpreter's thread is alive, for the tests.</summary>
-    internal bool ThreadIsAlive => _thread?.IsAlive ?? false;
+    /// <summary>Whether a page is up behind a [MORE], waiting for a key.</summary>
+    public bool IsShowingMore => _pages.TryPeek(out var page) && !page.IsTitle;
 
-    /// <summary>The screen's rows as text, top to bottom, without trailing spaces.</summary>
+    /// <summary>
+    /// The screen's rows as text, top to bottom, without trailing spaces, as the player sees them:
+    /// the page behind a [MORE] while one is up, and none behind the title screen.
+    /// </summary>
     public IReadOnlyList<string> ScreenText()
     {
+        if (_pages.TryPeek(out var page))
+        {
+            return page.Rows;
+        }
+
         var screen = _screen ?? throw new InvalidOperationException("A text-only engine has no screen.");
+        return LiveText(screen);
+    }
+
+    private static List<string> LiveText(BufferedScreen screen)
+    {
         lock (screen.Sync)
         {
             return [.. Enumerable.Range(0, screen.Height).Select(row => screen.Buffer.RowText(row).TrimEnd())];
@@ -112,7 +134,7 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
             // a command is echoed into the transcript after its prompt, as Rezrov's --run echoes
             // the commands it reads from a pipe
             var echo = new TextWriterOutput(_transcript, header, memory);
-            _thread = new InterpreterThread(_extraCharacters)
+            _ticked = new TickInput(_scheduler, _extraCharacters)
             {
                 Echo = typed =>
                 {
@@ -124,11 +146,19 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
                     echo.Print(Zscii.Newline);
                 },
             };
-            _interpreter = new Interpreter(memory, new TextWriterScreen(_transcript), _thread, random);
+            _interpreter = new Interpreter(memory, new TextWriterScreen(_transcript), _ticked, random);
         }
         else
         {
-            _thread = new InterpreterThread(_extraCharacters);
+            _ticked = new TickInput(_scheduler, _extraCharacters)
+            {
+                IsShowingPage = () => _pages.Count > 0,
+                TakeDownPage = () =>
+                {
+                    _pages.Dequeue();
+                    _dirty = true;
+                },
+            };
             _painter = new ScreenPainter();
             _unitsArePixels = header.Version == ZMachineVersion.V6;
             _screen = new BufferedScreen(
@@ -136,7 +166,7 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
                 Rows,
                 cursorStartsAtBottom: header.Version <= ZMachineVersion.V4,
                 repaint: () => _dirty = true,
-                waitForKey: () => _input!.WaitForAnyKey(),
+                pause: KeepPage,
                 // [zm 8.8.1] a version 6 game measures in units, and a unit here is a pixel: a
                 // character is the cell's size in them, which is what the pictures are scaled by
                 fontWidth: _unitsArePixels ? _painter.CellWidth : 1,
@@ -150,8 +180,8 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
                 foreground: ScreenColor.White,
                 background: ScreenColor.Black);
             _input = _unitsArePixels
-                ? new BufferedInput(_screen, _painter.CellWidth, _painter.CellHeight, _thread)
-                : new BufferedInput(_screen, keys: _thread);
+                ? new BufferedInput(_screen, _painter.CellWidth, _painter.CellHeight, _ticked)
+                : new BufferedInput(_screen, keys: _ticked);
             var files = new SaveFiles(_screen, _input, () => _interpreter!.Display, Host.Saves, detected.GameId);
             _interpreter = new Interpreter(memory, _screen, _input, random, files);
 
@@ -187,45 +217,51 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
 
     public override TickResult Tick(TimeSpan elapsed)
     {
-        var thread = _thread ?? throw new InvalidOperationException("The engine is not initialised.");
+        var input = _ticked ?? throw new InvalidOperationException("The engine is not initialised.");
+
+        // the interpreter is resumed from here, on this call, whatever context the host ticks in
+        using var noContext = NoSynchronizationContext.Enter();
         _clock += elapsed;
-        while (Host.Input.TryRead(out var input))
+
+        while (Host.Input.TryRead(out var given))
         {
-            if (input.Type == InputEventType.Quit)
+            if (given.Type == InputEventType.Quit)
             {
                 return TickResult.Quit;
             }
 
-            if (input.Type == InputEventType.KeyDown && TextOnly is false && ZsciiOf(input) is { } zscii)
+            if (given.Type == InputEventType.KeyDown && TextOnly is false && ZsciiOf(given) is { } zscii)
             {
-                thread.Add(new KeyPress(zscii, null, null));
+                input.Add(new KeyPress(zscii, null, null));
             }
-            else if (input.Type == InputEventType.MouseDown && TextOnly is false)
+            else if (given.Type == InputEventType.MouseDown && TextOnly is false)
             {
-                Click(thread, input);
+                Click(input, given);
             }
         }
 
-        if (thread.Waiting == InterpreterWait.None)
+        if (_run is null)
         {
-            thread.Start(Interpreter);
+            // the interpreter runs until it first waits for the player, and is picked up from there
+            _scheduler.Advance(_clock);
+            _run = RunAsync();
         }
 
         if (TextOnly)
         {
-            RunText(thread);
+            RunText(input);
         }
         else
         {
-            RunScreen(thread, elapsed);
+            RunScreen(input);
         }
 
-        if (thread.Waiting != InterpreterWait.Ended)
+        if (!_run.IsCompleted)
         {
             return TickResult.After(Frame);
         }
 
-        if (thread.Failure is { } failure)
+        if (_failure is { } failure)
         {
             Host.Log.Error("zmachine", $"Stopped after {Interpreter.InstructionsExecuted} instructions: {failure.Message}");
         }
@@ -235,23 +271,51 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
 
     public override void Dispose()
     {
-        _thread?.Dispose();
+        // whatever the game still held back for its transcript is written, as when it quits
+        if (_run is { IsCompleted: false })
+        {
+            _interpreter?.Streams.Flush();
+        }
+
         _transcript.Dispose();
         base.Dispose();
     }
 
+    // the game from its first instruction to the end, waiting for the player through the scheduler
+    private async Task RunAsync()
+    {
+        try
+        {
+            await Interpreter.RunAsync();
+        }
+        catch (Exception e)
+        {
+            _failure = e;
+        }
+        finally
+        {
+            Interpreter.Streams.Flush();
+        }
+    }
+
     // without a screen: every queued command is given whole; a game reading keys gets them one by one
-    private void RunText(InterpreterThread thread)
+    private void RunText(TickInput input)
     {
         while (true)
         {
-            if (thread.Waiting == InterpreterWait.Line && _commands.TryDequeue(out var command))
+            _scheduler.Advance(_clock);
+            if (_run!.IsCompleted)
             {
-                thread.GiveLine(command);
+                break;
             }
-            else if (thread.Waiting == InterpreterWait.Key && (_textKeys.Count > 0 || Spell(_textKeys)))
+
+            if (input.Waiting == InterpreterWait.Line && _commands.TryDequeue(out var command))
             {
-                thread.GiveKey(_textKeys.Dequeue());
+                input.GiveLine(command);
+            }
+            else if (input.Waiting == InterpreterWait.Key && (_textKeys.Count > 0 || Spell(_textKeys)))
+            {
+                input.GiveKey(_textKeys.Dequeue());
             }
             else
             {
@@ -260,62 +324,66 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
         }
     }
 
-    // with a screen: the keys given run the interpreter until it wants more, a queued command is
-    // typed in when nothing else is waiting, and the game's timer runs when its interval has passed
-    private void RunScreen(InterpreterThread thread, TimeSpan elapsed)
+    // with a screen: the interpreter takes the keys given, and a queued command is typed in when it
+    // waits with nothing else given; [zm 10.5.3] a timed wait runs out by the scheduler's clock
+    private void RunScreen(TickInput input)
     {
-        while (thread.Waiting == InterpreterWait.Keys)
+        while (true)
         {
-            if (thread.Pending > 0)
-            {
-                _waited = TimeSpan.Zero;
-                thread.Resume();
-            }
-            else if (_commands.Count > 0)
-            {
-                // [MORE] or the title screen in the way of a script is dismissed, as a player would,
-                // before the command
-                if (_screen!.IsShowingMore || _title is not null)
-                {
-                    thread.Add(new KeyPress(Zscii.Space, null, null));
-                    continue;
-                }
-
-                if (_input!.IsReadingLine)
-                {
-                    // a command at the prompt is typed in and entered whole
-                    thread.Add(new KeyPress(0, null, _commands.Dequeue()));
-                    continue;
-                }
-
-                // a key the game reads: an empty command is the return, one of one character
-                // that key, and a longer one its characters and the return
-                var keys = new Queue<ushort>();
-                Spell(keys);
-                foreach (var key in keys.Count == 2 ? keys.Take(1) : keys)
-                {
-                    thread.Add(new KeyPress(key, null, null));
-                }
-            }
-            else if (thread.Timeout is { } timeout && (_waited += elapsed) >= timeout)
-            {
-                // [zm 10.5.3] nothing pressed in the interval: the wait gives up and the timer runs
-                _waited = TimeSpan.Zero;
-                elapsed = TimeSpan.Zero;
-                thread.Resume();
-            }
-            else
+            _scheduler.Advance(_clock);
+            if (_run!.IsCompleted || input.Waiting != InterpreterWait.Keys || input.Pending > 0 || _commands.Count == 0)
             {
                 break;
+            }
+
+            // a [MORE] page or the title screen in the way of a script is taken down, as a player
+            // would, before the command
+            if (_pages.Count > 0)
+            {
+                input.Add(new KeyPress(Zscii.Space, null, null));
+                continue;
+            }
+
+            if (_input!.IsReadingLine)
+            {
+                // a command at the prompt is typed in and entered whole
+                input.Add(new KeyPress(0, null, _commands.Dequeue()));
+                continue;
+            }
+
+            // a key the game reads: an empty command is the return, one of one character
+            // that key, and a longer one its characters and the return
+            var keys = new Queue<ushort>();
+            Spell(keys);
+            foreach (var key in keys.Count == 2 ? keys.Take(1) : keys)
+            {
+                input.Add(new KeyPress(key, null, null));
             }
         }
 
         if (_dirty && _frame is not null && Host.Graphics is ITrueColorGraphicsDriver display)
         {
-            _painter!.Paint(_frame, _screen!, _title, Picture);
-            display.Present(_frame);
+            if (_pages.TryPeek(out var page))
+            {
+                display.Present(page.Frame);
+            }
+            else
+            {
+                _painter!.Paint(_frame, _screen!, null, Picture);
+                display.Present(_frame);
+            }
+
             _dirty = false;
         }
+    }
+
+    // [zm 8.4.1] the screen as it stands, [MORE] and all, kept to be shown until a key takes it down
+    private void KeepPage()
+    {
+        var frame = new Surface32(_frame!.Width, _frame.Height);
+        _painter!.Paint(frame, _screen!, null, Picture);
+        _pages.Enqueue(new Page(frame, LiveText(_screen!), IsTitle: false));
+        _dirty = true;
     }
 
     /// <summary>
@@ -331,12 +399,12 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
             return;
         }
 
+        // the picture is kept as a page of its own, ahead of anything the game prints behind it
         Interpreter.ShowTitle = _ =>
         {
-            _title = picture;
-            _dirty = true;
-            _input!.WaitForAnyKey();
-            _title = null;
+            var frame = new Surface32(_frame!.Width, _frame.Height);
+            _painter!.Paint(frame, _screen!, picture, Picture);
+            _pages.Enqueue(new Page(frame, [.. Enumerable.Repeat(string.Empty, Rows)], IsTitle: true));
             _dirty = true;
         };
     }
@@ -345,7 +413,7 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
     /// [zm 10.3] A press of a mouse button on a cell, as the single or double click character with
     /// the cell's position, counted from one, and the buttons held.
     /// </summary>
-    private void Click(InterpreterThread thread, InputEvent input)
+    private void Click(TickInput keys, InputEvent input)
     {
         int column = (input.X - ScreenPainter.Padding) / _painter!.CellWidth;
         int row = (input.Y - ScreenPainter.Padding) / _painter.CellHeight;
@@ -367,7 +435,7 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
         var click = _unitsArePixels
             ? new MouseClick(input.X - ScreenPainter.Padding + 1, input.Y - ScreenPainter.Padding + 1, buttons)
             : new MouseClick(column + 1, row + 1, buttons);
-        thread.Add(new KeyPress(twice ? Zscii.DoubleClick : Zscii.SingleClick, click, null));
+        keys.Add(new KeyPress(twice ? Zscii.DoubleClick : Zscii.SingleClick, click, null));
     }
 
     // a picture of the Blorb's, decoded once for each palette it is drawn in
@@ -416,4 +484,10 @@ internal sealed class ZMachineEngine(IHost host, IGameContainer game, ZMachineDe
         _ when input.Ascii is >= ' ' and <= '~' => input.Ascii,
         _ => null,
     };
+
+    /// <summary>
+    /// A screen kept until a key takes it down, with its rows as text: a page behind a [MORE], or
+    /// the title screen, whose rows are blank.
+    /// </summary>
+    private sealed record Page(Surface32 Frame, IReadOnlyList<string> Rows, bool IsTitle);
 }

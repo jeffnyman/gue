@@ -248,7 +248,7 @@ public class WrappingTests
             height,
             cursorStartsAtBottom: false,
             repaint: () => { },
-            waitForKey: () => Zscii.Newline,
+            pause: () => { },
             fontWidth: 1,
             fontHeight: 1,
             capabilities: ScreenCapabilities.FixedGrid | ScreenCapabilities.FixedPitch);

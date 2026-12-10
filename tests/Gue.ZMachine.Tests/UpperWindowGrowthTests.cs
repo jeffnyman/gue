@@ -122,7 +122,7 @@ public class UpperWindowGrowthTests
             height,
             cursorStartsAtBottom: version <= ZMachineVersion.V4,
             repaint: () => { },
-            waitForKey: () => Zscii.Newline,
+            pause: () => { },
             fontWidth: 1,
             fontHeight: 1,
             capabilities: ScreenCapabilities.UpperWindow | ScreenCapabilities.FixedGrid

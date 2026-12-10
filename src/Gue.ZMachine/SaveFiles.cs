@@ -28,16 +28,18 @@ internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, Func
 {
     private string _lastSave = "save";
 
-    public TextWriter? OpenTranscript() => Ask("Write the transcript to", "transcript") is { } name ? Writer(name + ".txt") : null;
+    public async ValueTask<TextWriter?> OpenTranscriptAsync() =>
+        await AskAsync("Write the transcript to", "transcript") is { } name ? Writer(name + ".txt") : null;
 
-    public TextWriter? OpenCommandRecord() => Ask("Record the commands to", "commands") is { } name ? Writer(name + ".cmd") : null;
+    public async ValueTask<TextWriter?> OpenCommandRecordAsync() =>
+        await AskAsync("Record the commands to", "commands") is { } name ? Writer(name + ".cmd") : null;
 
-    public TextReader? OpenCommandFile() =>
-        Ask("Take commands from", "commands") is { } name && Reading(name + ".cmd") is { } stream ? new StreamReader(stream) : null;
+    public async ValueTask<TextReader?> OpenCommandFileAsync() =>
+        await AskAsync("Take commands from", "commands") is { } name && Reading(name + ".cmd") is { } stream ? new StreamReader(stream) : null;
 
-    public Stream? OpenSaveFile()
+    public async ValueTask<Stream?> OpenSaveFileAsync()
     {
-        if (Ask("Save the game as", _lastSave) is not { } name)
+        if (await AskAsync("Save the game as", _lastSave) is not { } name)
         {
             return null;
         }
@@ -46,7 +48,7 @@ internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, Func
         return Writing(name + ".sav");
     }
 
-    public Stream? OpenRestoreFile()
+    public async ValueTask<Stream?> OpenRestoreFileAsync()
     {
         var saved = store.List(gameId + "-")
             .Where(n => n.EndsWith(".sav", StringComparison.OrdinalIgnoreCase))
@@ -57,7 +59,7 @@ internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, Func
             Say($"Saved: {string.Join(", ", saved)}");
         }
 
-        if (Ask("Restore the game from", saved.Contains(_lastSave) ? _lastSave : saved.LastOrDefault() ?? _lastSave) is not { } name)
+        if (await AskAsync("Restore the game from", saved.Contains(_lastSave) ? _lastSave : saved.LastOrDefault() ?? _lastSave) is not { } name)
         {
             return null;
         }
@@ -66,10 +68,10 @@ internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, Func
         return Reading(name + ".sav");
     }
 
-    public Stream? OpenAuxiliaryFile(string name, bool forWriting, bool prompt)
+    public async ValueTask<Stream?> OpenAuxiliaryFileAsync(string name, bool forWriting, bool prompt)
     {
         // [zm 7.6] the name has already been made safe; the player confirms it only when asked to
-        if (prompt && Ask("File name", name) is { } answer)
+        if (prompt && await AskAsync("File name", name) is { } answer)
         {
             name = answer;
         }
@@ -85,7 +87,7 @@ internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, Func
     /// Prints the question into the screen and reads the answer a key at a time; null if the player
     /// pressed escape or gave no name.
     /// </summary>
-    private string? Ask(string question, string suggestion)
+    private async ValueTask<string?> AskAsync(string question, string suggestion)
     {
         Say($"{question}: ", newLine: false);
         var display = model();
@@ -98,7 +100,7 @@ internal sealed class SaveFiles(BufferedScreen screen, BufferedInput input, Func
         var typed = new StringBuilder(suggestion);
         while (true)
         {
-            var key = input.WaitForAnyKey();
+            var key = await input.WaitForAnyKeyAsync();
 
             // [zm 3.8.2.2] escape means the player changed their mind, and the save or restore fails
             if (key == Zscii.Newline || key == Zscii.Escape)

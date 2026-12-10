@@ -51,7 +51,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
 | Z-MACHINE | ZM0 to ZM3 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected and played in the window with saves: versions 1 to 5, Beyond Zork with its title, map, colours and mouse, and Zork Zero with its pictures, windows and mouse; and a text-only transcript. | Nothing known. |
-| Browser host | B0 done: the page plays Return to Zork and keeps games; see "Browser host stages". | B1, the Z-machine without a thread; then B2 to B5. |
+| Browser host | B0 and B1 done: the page plays Return to Zork and Zork I, and keeps games; see "Browser host stages". | B2, the Z-machine and Return to Zork in the page; then B3 to B5. |
 
 ## Game data
 
@@ -978,24 +978,32 @@ What is known before starting:
 - Publishing relinks the WebAssembly runtime natively, so the `wasm-tools` workload is installed
   here: ahead-of-time compilation is available when a stage needs it.
 
-### B1. The Z-machine without a thread
+### B1. The Z-machine without a thread: done (2026-12-10)
 
-The interpreter waits for input by blocking, in several places: the read and read_char opcodes;
-the [MORE] prompt (`BufferedScreen`'s `waitForKey`), in the middle of printing; and timed input,
-where the game's interrupt routine runs in a nested loop of steps while the read still waits
-(`BufferedInput.TryTake`). `InterpreterThread` gives it a thread to block on and hands control
-back and forth with two semaphores, so the engine never blocks.
+The interpreter used to wait for input by blocking, in several places: the read and read_char
+opcodes; the [MORE] prompt, in the middle of printing; and timed input, where the game's interrupt
+routine runs in a nested loop of steps while the read still waits. `InterpreterThread` gave it a
+thread to block on, and the browser gives .NET none.
 
-- The way: the interpreter's waits become awaits on `FrameScheduler`, as MADE's interpreter's
-  are, so it runs on the host's tick with no thread. The await reaches from the key queue up
-  through `BufferedInput`, the screen's [MORE], the read opcodes, the opcode dispatch and `Step`.
-  `InterpreterThread` goes; the desktop player loses the thread too.
+- Done: only the instructions that can wait are awaited: read, read_char, save, restore,
+  output_stream and input_stream (both can ask for a file), and the transcript check that runs
+  before each instruction. Every other opcode runs on the synchronous path, as before, so the
+  interpreter's speed is unchanged. `TickInput` takes the thread's place. It is the key queue and
+  input that the interpreter awaits, and an await with nothing given yields to `FrameScheduler`
+  until the engine's next tick. Timed input runs out against the scheduler's clock.
+  `Step`, `Run` and `Continue` keep their synchronous forms for the tests and tools, and throw if
+  the machine would wait.
+- [MORE] no longer waits. `BufferedScreen` asks the engine to keep the page as it stands, and the
+  game prints on. The kept pages, and Beyond Zork's title screen, are shown in turn, each until a
+  key, before any key reaches the game, so the player sees what they saw before.
+  `ZMachineEngine.IsShowingMore` and `ScreenText` give what is on show.
 - Not chosen: multithreaded WebAssembly, which keeps the thread but is experimental in .NET, not
   supported for Blazor, and needs cross-origin isolation headers that GitHub Pages cannot send;
   and restarting the read opcodes instead, which leaves [MORE] in the middle of printing.
-- Guarded by: the 694 Z-machine tests, the transcripts Rezrov gave, and the screenshots of ZM1 to
-  ZM3. Checked: every story still plays in the window; and in the page, Zork I typed through its
-  opening.
+- Checked: all 694 Z-machine tests pass, along with every other test project. The headless
+  player plays Zork I, Beyond Zork and Zork Zero, including Zork Zero's paged image band. In the
+  page, Zork I is picked, detected, kept and typed through its opening ("open mailbox", "read
+  leaflet", "north"), with the status line following.
 
 ### B2. The Z-machine and Return to Zork in the page
 

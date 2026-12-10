@@ -25,7 +25,7 @@ public class LastWordTests
         screen.Print("The end.", Plain);
         input.Enqueue(Zscii.Newline);
 
-        LastWord.Show(screen, input, null);
+        Synchronous.Wait(LastWord.ShowAsync(screen, input, null));
 
         // On its own line, under whatever the game said last.
         Assert.Equal("The end.", screen.Buffer.RowText(0).TrimEnd());
@@ -39,7 +39,7 @@ public class LastWordTests
 
         input.Enqueue(Zscii.Newline);
 
-        LastWord.Show(screen, input, "Stopped: sound_effect is not built yet.");
+        Synchronous.Wait(LastWord.ShowAsync(screen, input, "Stopped: sound_effect is not built yet."));
 
         // The reason has nowhere else to go on a window program, so
         // it goes where the game's own words went.
@@ -54,7 +54,7 @@ public class LastWordTests
 
         input.Enqueue(Zscii.Newline);
 
-        LastWord.Show(screen, input, null);
+        Synchronous.Wait(LastWord.ShowAsync(screen, input, null));
 
         Assert.True(screen.Buffer[1, 0].Attributes.Style.HasFlag(TextStyle.ReverseVideo));
     }
@@ -67,7 +67,7 @@ public class LastWordTests
         input.Enqueue(Zscii.Newline);
         input.Enqueue((ushort)'x');
 
-        LastWord.Show(screen, input, null);
+        Synchronous.Wait(LastWord.ShowAsync(screen, input, null));
 
         // The second key is still there, which is what says the wait
         // took exactly one and did not swallow the queue.
@@ -81,7 +81,7 @@ public class LastWordTests
             height,
             cursorStartsAtBottom: false,
             repaint: () => { },
-            waitForKey: () => Zscii.Newline,
+            pause: () => { },
             fontWidth: 1,
             fontHeight: 1,
             capabilities: ScreenCapabilities.FixedGrid | ScreenCapabilities.Colors);

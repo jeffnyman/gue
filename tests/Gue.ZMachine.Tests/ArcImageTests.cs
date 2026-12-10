@@ -379,12 +379,7 @@ public partial class InterpreterTests
             height,
             cursorStartsAtBottom: false,
             repaint: () => { },
-            waitForKey: () =>
-            {
-                frames.Add(screen!.Buffer.RowText(screen.Buffer.LowerTop).TrimEnd());
-
-                return 13;
-            },
+            pause: () => frames.Add(screen!.Buffer.RowText(screen.Buffer.LowerTop).TrimEnd()),
             fontWidth: 1,
             fontHeight: 1,
             capabilities: WithBand);
@@ -442,7 +437,7 @@ public partial class InterpreterTests
             height,
             cursorStartsAtBottom: false,
             repaint: () => { },
-            waitForKey: () => 13,
+            pause: () => { },
             fontWidth: 1,
             fontHeight: 1,
             capabilities: WithBand);

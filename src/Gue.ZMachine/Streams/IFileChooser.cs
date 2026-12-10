@@ -11,6 +11,9 @@ namespace Gue.ZMachine.Streams;
 /// once per session. A console asks the player, a GUI opens a dialog,
 /// a test hands over a string, and a frontend without files at all
 /// returns null, which [zm 7.6.5] the standard allows.
+///
+/// Each choice is awaited, since asking the player means waiting for
+/// them; a frontend that knows its answer returns it finished.
 /// </remarks>
 internal interface IFileChooser
 {
@@ -19,31 +22,31 @@ internal interface IFileChooser
     /// null if there is nowhere. Asked only the first time the stream
     /// is turned on.
     /// </summary>
-    TextWriter? OpenTranscript();
+    ValueTask<TextWriter?> OpenTranscriptAsync();
 
     /// <summary>
     /// [zm 7.1.2.3] Where output stream 4, the player's commands, is
     /// written, or null if there is nowhere.
     /// </summary>
-    TextWriter? OpenCommandRecord();
+    ValueTask<TextWriter?> OpenCommandRecordAsync();
 
     /// <summary>
     /// [zm 10.2.3] The file of commands to play as input stream 1, or
     /// null if there is none, in which case the keyboard stays current.
     /// </summary>
-    TextReader? OpenCommandFile();
+    ValueTask<TextReader?> OpenCommandFileAsync();
 
     /// <summary>
     /// [zm op:save] Where a saved game is written, or null if the player
     /// declined, which makes the save fail.
     /// </summary>
-    Stream? OpenSaveFile();
+    ValueTask<Stream?> OpenSaveFileAsync();
 
     /// <summary>
     /// [zm op:restore] The saved game to read, or null if the player
     /// declined or there is none, which makes the restore fail.
     /// </summary>
-    Stream? OpenRestoreFile();
+    ValueTask<Stream?> OpenRestoreFileAsync();
 
     /// <summary>
     /// [zm 7.6] An auxiliary file the game named, already made safe by
@@ -51,7 +54,7 @@ internal interface IFileChooser
     /// reading, or null if it cannot be. [zm op:save] The prompt flag
     /// says whether the game wants the player asked to confirm the name.
     /// </summary>
-    Stream? OpenAuxiliaryFile(string name, bool forWriting, bool prompt);
+    ValueTask<Stream?> OpenAuxiliaryFileAsync(string name, bool forWriting, bool prompt);
 }
 
 /// <summary>
@@ -66,15 +69,15 @@ internal sealed class NoFileChooser : IFileChooser
 {
     public static NoFileChooser Instance { get; } = new();
 
-    public TextWriter? OpenTranscript() => null;
+    public ValueTask<TextWriter?> OpenTranscriptAsync() => new((TextWriter?)null);
 
-    public TextWriter? OpenCommandRecord() => null;
+    public ValueTask<TextWriter?> OpenCommandRecordAsync() => new((TextWriter?)null);
 
-    public TextReader? OpenCommandFile() => null;
+    public ValueTask<TextReader?> OpenCommandFileAsync() => new((TextReader?)null);
 
-    public Stream? OpenSaveFile() => null;
+    public ValueTask<Stream?> OpenSaveFileAsync() => new((Stream?)null);
 
-    public Stream? OpenRestoreFile() => null;
+    public ValueTask<Stream?> OpenRestoreFileAsync() => new((Stream?)null);
 
-    public Stream? OpenAuxiliaryFile(string name, bool forWriting, bool prompt) => null;
+    public ValueTask<Stream?> OpenAuxiliaryFileAsync(string name, bool forWriting, bool prompt) => new((Stream?)null);
 }

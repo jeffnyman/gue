@@ -14,9 +14,9 @@ namespace Gue.ZMachine.Input;
 /// </remarks>
 internal sealed class InputTimer
 {
-    private readonly Func<bool> _interrupt;
+    private readonly Func<ValueTask<bool>> _interrupt;
 
-    public InputTimer(int tenthsOfSeconds, Func<bool> interrupt)
+    public InputTimer(int tenthsOfSeconds, Func<ValueTask<bool>> interrupt)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(tenthsOfSeconds, 1);
         ArgumentNullException.ThrowIfNull(interrupt);
@@ -38,5 +38,5 @@ internal sealed class InputTimer
     /// to stop, with whatever was typed so far handed back under
     /// terminator 0.
     /// </summary>
-    public bool Interrupt() => _interrupt();
+    public ValueTask<bool> InterruptAsync() => _interrupt();
 }

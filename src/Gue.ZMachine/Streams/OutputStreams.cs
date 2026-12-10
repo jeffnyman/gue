@@ -80,9 +80,10 @@ internal sealed class OutputStreams : IOutput
     /// Version 6 may take a width in units to wrap the text to, in
     /// which case the table gets formatted text, the kind print_form
     /// prints: each line a word holding its character count and then
-    /// the characters, ended by a zero word.
+    /// the characters, ended by a zero word. Stream 2 and stream 4 wait
+    /// while the frontend asks for their file, the first time.
     /// </summary>
-    public StreamSelection Select(int stream, ushort table, int? lineWidth = null)
+    public async ValueTask<StreamSelection> SelectAsync(int stream, ushort table, int? lineWidth = null)
     {
         // [zm op:output_stream] Whatever is buffered for the screen is
         // shown before the streams change, as Frotz also flushes.
@@ -102,7 +103,7 @@ internal sealed class OutputStreams : IOutput
                 return StreamSelection.Selected;
 
             case 2:
-                return SelectTranscript() ? StreamSelection.Selected : StreamSelection.Unavailable;
+                return await SelectTranscriptAsync() ? StreamSelection.Selected : StreamSelection.Unavailable;
             case -2:
                 DeselectTranscript();
                 return StreamSelection.Selected;
@@ -129,7 +130,7 @@ internal sealed class OutputStreams : IOutput
             case 4:
                 if (_record is null)
                 {
-                    _record = _files.OpenCommandRecord();
+                    _record = await _files.OpenCommandRecordAsync();
                     if (_record is null)
                     {
                         return StreamSelection.Unavailable;
@@ -155,21 +156,25 @@ internal sealed class OutputStreams : IOutput
     /// <returns>
     /// False if the game asked for a transcript and none is available.
     /// </returns>
-    public bool SyncWithHeader()
+    /// <remarks>
+    /// Finished at once unless a transcript has to be asked for, which is
+    /// the only time this waits.
+    /// </remarks>
+    public ValueTask<bool> SyncWithHeaderAsync()
     {
         var wanted = _header.Flags2.HasFlag(Flags2.Transcripting);
         if (wanted == TranscriptSelected)
         {
-            return true;
+            return new(true);
         }
 
         if (wanted)
         {
-            return SelectTranscript();
+            return SelectTranscriptAsync();
         }
 
         DeselectTranscript();
-        return true;
+        return new(true);
     }
 
     /// <summary>
@@ -312,7 +317,7 @@ internal sealed class OutputStreams : IOutput
         _record?.Flush();
     }
 
-    private bool SelectTranscript()
+    private async ValueTask<bool> SelectTranscriptAsync()
     {
         // [zm 7.1.1.2] A Mind Forever Voyaging turns the transcript off
         // and on again several times in quick succession, so the frontend
@@ -320,7 +325,7 @@ internal sealed class OutputStreams : IOutput
         // whether it was a file or a refusal.
         if (_transcript is null && !_transcriptDeclined)
         {
-            _transcript = _files.OpenTranscript();
+            _transcript = await _files.OpenTranscriptAsync();
             _transcriptDeclined = _transcript is null;
         }
 

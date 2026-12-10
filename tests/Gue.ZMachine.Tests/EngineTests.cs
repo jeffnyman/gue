@@ -2,6 +2,7 @@ using Gue.Core.Hosting;
 using Gue.Core.Input;
 using Gue.Core.Storage;
 using Gue.ZMachine.Detection;
+using Gue.ZMachine.Execution;
 using Gue.ZMachine.Screen;
 
 namespace Gue.ZMachine.Tests;
@@ -167,7 +168,7 @@ public class EngineTests
         Assert.Matches(@"^ East of Chasm +Score: 35 +Moves: 15$", rows[0]);
         Assert.Contains("Your score is 35 (total of 350 points), in 15 moves.", rows);
         Assert.Equal(">", rows[^1]);
-        Assert.False(engine.Screen!.IsShowingMore);
+        Assert.False(engine.IsShowingMore);
     }
 
     [Fact]
@@ -405,7 +406,7 @@ public class EngineTests
 
         // [zm 8.8.3.2.6] a screenful in, [MORE] on the line the scroll cleared, where the text's
         // lines begin rather than at the screen's edge
-        Assert.True(screen.IsShowingMore);
+        Assert.True(engine.IsShowingMore);
         int margin = rows.First(row => row.TrimStart().StartsWith("Banquet Hall", StringComparison.Ordinal) && !row.Contains("Flatheadia")).IndexOf('B');
         Assert.Equal(margin, rows[^1].IndexOf("[MORE]", StringComparison.Ordinal));
 
@@ -490,7 +491,7 @@ public class EngineTests
     }
 
     [Fact]
-    public void QuittingEndsTheEngineAndTheThread()
+    public void QuittingEndsTheEngine()
     {
         using var engine = Start("zork1-r88", new HeadlessHost());
         if (engine is null)
@@ -504,13 +505,12 @@ public class EngineTests
         Assert.Equal(InterpreterWait.Ended, engine.Waiting);
         Assert.Null(engine.Failure);
         Assert.True(engine.Interpreter.HasQuit);
-        Assert.False(engine.ThreadIsAlive);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void DisposingAnEngineWaitingForInputEndsItsThread(bool textOnly)
+    public void AnEngineWaitsForInputBetweenTicksWithoutAThread(bool textOnly)
     {
         var engine = Start("zork1-r88", new HeadlessHost(), textOnly);
         if (engine is null)
@@ -518,12 +518,28 @@ public class EngineTests
             return;
         }
 
+        // the read is an await on the engine's scheduler, so the interpreter is picked up by the
+        // next tick on the thread that ticks it, and nothing is left running when it is disposed
+        int thread = Environment.CurrentManagedThreadId;
+        int? readOn = null;
+        engine.Interpreter.Watcher = new ThreadWatcher(() => readOn = Environment.CurrentManagedThreadId);
         engine.Tick(TimeSpan.Zero);
         Assert.Equal(textOnly ? InterpreterWait.Line : InterpreterWait.Keys, engine.Waiting);
-        Assert.True(engine.ThreadIsAlive);
 
-        // the interpreter is unwound from inside its read, rather than left blocked for good
+        engine.Type("look");
+        engine.Tick(TimeSpan.FromSeconds(1.0 / 60));
+        Assert.Equal(thread, readOn);
+        Assert.Equal(textOnly ? InterpreterWait.Line : InterpreterWait.Keys, engine.Waiting);
         engine.Dispose();
-        Assert.False(engine.ThreadIsAlive);
+    }
+
+    /// <summary>Notes when the game has read a command.</summary>
+    private sealed class ThreadWatcher(Action typed) : ITurnWatcher
+    {
+        public void Standing(int room, string name)
+        {
+        }
+
+        public void Typed(string command) => typed();
     }
 }

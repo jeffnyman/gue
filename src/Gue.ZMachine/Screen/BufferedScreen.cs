@@ -5,13 +5,14 @@ namespace Gue.ZMachine.Screen;
 /// wraps and pages for it, and whatever is showing it paints the grid.
 /// </summary>
 /// <remarks>
-/// The interpreter runs on its own thread and calls this from there,
-/// while a frontend draws on its own. Every method changes the
-/// <see cref="ScreenBuffer"/> under a lock and asks for a repaint; the
-/// frontend reads the buffer under the same lock. The one call that
-/// waits, the [MORE] prompt, blocks the interpreter's thread until the
-/// input side reports a key, which is exactly the pause the standard
-/// asks for.
+/// Every method changes the <see cref="ScreenBuffer"/> under a lock and
+/// asks for a repaint, and a frontend that draws on a thread of its own
+/// reads the buffer under the same lock. Nothing here waits. The [MORE]
+/// prompt, the pause the standard asks for, puts the prompt up and asks
+/// the frontend to keep the screen as it is (<c>pause</c>), and the
+/// interpreter prints on: the frontend shows each kept page in turn,
+/// each until a key, before the next key reaches the game, so the player
+/// sees every page as if the game had stopped at it.
 ///
 /// What differs between one frontend and another is the size of a
 /// character in [zm 8.8.1] units, what the screen can do, and the two
@@ -22,7 +23,7 @@ namespace Gue.ZMachine.Screen;
 internal class BufferedScreen : IScreen
 {
     private readonly Action _repaint;
-    private readonly Func<ushort> _waitForKey;
+    private readonly Action _pause;
     private readonly TextAttributes _blank;
 
     // the colors the lower window's text was last printed in, which typing is echoed in
@@ -35,8 +36,9 @@ internal class BufferedScreen : IScreen
     /// screen rather than the top, as a console's does.
     /// </param>
     /// <param name="repaint">Asks the frontend to draw again.</param>
-    /// <param name="waitForKey">
-    /// [zm 8.4.1] Waits for the key that dismisses a [MORE] prompt.
+    /// <param name="pause">
+    /// [zm 8.4.1] Keeps the screen as it is, with a [MORE] prompt on it,
+    /// to be shown until a key takes it down.
     /// </param>
     /// <param name="fontWidth">
     /// [zm 8.8.1] How many units wide a character is.
@@ -50,7 +52,7 @@ internal class BufferedScreen : IScreen
         int height,
         bool cursorStartsAtBottom,
         Action repaint,
-        Func<ushort> waitForKey,
+        Action pause,
         int fontWidth,
         int fontHeight,
         ScreenCapabilities capabilities,
@@ -58,10 +60,10 @@ internal class BufferedScreen : IScreen
         ScreenColor background = ScreenColor.Black)
     {
         ArgumentNullException.ThrowIfNull(repaint);
-        ArgumentNullException.ThrowIfNull(waitForKey);
+        ArgumentNullException.ThrowIfNull(pause);
 
         _repaint = repaint;
-        _waitForKey = waitForKey;
+        _pause = pause;
         FontWidth = fontWidth;
         FontHeight = fontHeight;
         Capabilities = capabilities;
@@ -204,12 +206,12 @@ internal class BufferedScreen : IScreen
         _repaint();
     }
 
-    /// <summary>Whether [MORE] is showing and the screen waits for its key.</summary>
+    /// <summary>Whether [MORE] is on the screen, while the frontend keeps the page.</summary>
     public bool IsShowingMore { get; private set; }
 
     /// <summary>
-    /// [zm 8.4.1] Shows [MORE] at the cursor, waits for a key, and takes
-    /// it away again.
+    /// [zm 8.4.1] Shows [MORE] at the cursor, has the frontend keep the
+    /// page, and takes the prompt away again.
     /// </summary>
     public void MorePrompt()
     {
@@ -224,7 +226,7 @@ internal class BufferedScreen : IScreen
         IsShowingMore = true;
         try
         {
-            _waitForKey();
+            _pause();
         }
         finally
         {
@@ -248,8 +250,8 @@ internal class BufferedScreen : IScreen
     }
 
     /// <summary>
-    /// [zm 8.8.3.2.6] Shows [MORE] at a cell of a version 6 window, waits for a key, and puts back
-    /// what was there. The cells are set where they are, since the windows' cursors are the
+    /// [zm 8.8.3.2.6] Shows [MORE] at a cell of a version 6 window, has the frontend keep the page,
+    /// and puts back what was there. The cells are set where they are, since the windows' cursors are the
     /// model's and the buffer's own is not where the window's text goes.
     /// </summary>
     public void MorePrompt(int row, int column)
@@ -271,7 +273,7 @@ internal class BufferedScreen : IScreen
         IsShowingMore = true;
         try
         {
-            _waitForKey();
+            _pause();
         }
         finally
         {
@@ -355,10 +357,9 @@ internal class BufferedScreen : IScreen
     /// [MORE]s, so that every line passes the player's eyes.
     /// </summary>
     /// <remarks>
-    /// The pause waits on a key, which cannot happen while the lock
-    /// is held: the thread that would draw the prompt is the thread
-    /// that wants the lock. So each frame is put on the grid under
-    /// the lock and the waiting is done outside it.
+    /// The frontend keeps each frame by drawing it, which takes the
+    /// lock, so each frame is put on the grid under the lock and the
+    /// pause is made outside it.
     /// </remarks>
     private bool Repage(IReadOnlyList<IReadOnlyList<Cell>> page, bool paging)
     {

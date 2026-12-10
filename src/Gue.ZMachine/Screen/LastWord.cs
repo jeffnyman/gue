@@ -28,7 +28,7 @@ internal static class LastWord
     /// <param name="stopped">
     /// Why the game stopped, or null where it simply ended.
     /// </param>
-    public static void Show(BufferedScreen screen, BufferedInput input, string? stopped)
+    public static async ValueTask ShowAsync(BufferedScreen screen, BufferedInput input, string? stopped)
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(input);
@@ -51,6 +51,6 @@ internal static class LastWord
 
         screen.Print("[The game has ended. Press a key to leave.]", notice);
 
-        input.WaitForAnyKey();
+        await input.WaitForAnyKeyAsync();
     }
 }

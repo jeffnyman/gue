@@ -392,7 +392,7 @@ public class InputTests
         // true ends it with no key at all.
         var input = new BufferedInput(Grid());
         var runs = 0;
-        var timer = new InputTimer(1, () => ++runs == 2);
+        var timer = Synchronous.Timer(1, () => ++runs == 2);
 
         Assert.Equal((ushort)0, input.ReadKey(timer));
         Assert.Equal(2, runs);
@@ -405,7 +405,7 @@ public class InputTests
         // the key that comes is the one the game is given.
         var input = new BufferedInput(Grid());
         var runs = 0;
-        var timer = new InputTimer(1, () =>
+        var timer = Synchronous.Timer(1, () =>
         {
             if (++runs == 2)
             {
@@ -428,7 +428,7 @@ public class InputTests
         var runs = 0;
 
         input.EnqueueCommand("save");
-        var timer = new InputTimer(1, () => ++runs == 1);
+        var timer = Synchronous.Timer(1, () => ++runs == 1);
 
         Assert.Equal((ushort)0, input.ReadKey(timer));
         Assert.Equal(1, runs);
@@ -443,7 +443,7 @@ public class InputTests
 
         input.Enqueue('n');
         input.Enqueue('o');
-        var timer = new InputTimer(1, () => true);
+        var timer = Synchronous.Timer(1, () => true);
 
         var line = input.ReadLine(Request() with { Timer = timer });
 
@@ -512,7 +512,7 @@ public class InputTests
             4,
             cursorStartsAtBottom: false,
             repaint: () => { },
-            waitForKey: () => Zscii.Newline,
+            pause: () => { },
             fontWidth: 1,
             fontHeight: 1,
             capabilities: ScreenCapabilities.StatusLine | ScreenCapabilities.UpperWindow);

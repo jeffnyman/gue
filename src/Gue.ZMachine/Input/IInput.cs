@@ -20,6 +20,11 @@ namespace Gue.ZMachine.Input;
 /// types is shown on the screen as it is typed, which a terminal does
 /// by itself and a screen model does deliberately, and the interpreter
 /// does not print it again.
+///
+/// Both reads are awaited: a source that has to wait for the player
+/// hands control back to whatever ticks the machine instead of blocking
+/// a thread, which a browser page does not have to give. A source that
+/// already has its answer, such as a script, returns it finished.
 /// </remarks>
 internal interface IInput
 {
@@ -42,13 +47,13 @@ internal interface IInput
     /// interrupt routine may print, so a source that shows an input line
     /// should redraw it afterward, as the read opcode's text asks.
     /// </remarks>
-    LineInput ReadLine(LineInputRequest request);
+    ValueTask<LineInput> ReadLineAsync(LineInputRequest request);
 
     /// <summary>
     /// Reads a single keypress, for the read_char opcode, as a ZSCII code
     /// defined for input, or 0 if the timer's interrupt ended the wait.
     /// </summary>
-    ushort ReadKey(InputTimer? timer);
+    ValueTask<ushort> ReadKeyAsync(InputTimer? timer);
 
     /// <summary>
     /// [zm 10.3] Whether this source reports mouse clicks, as the click

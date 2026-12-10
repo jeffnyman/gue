@@ -1,3 +1,4 @@
+using Gue.ZMachine.Execution;
 using Gue.ZMachine.Input;
 using Gue.ZMachine.Text;
 
@@ -52,7 +53,11 @@ internal sealed class ScriptedInput : IInput
     /// <summary>The key that ends every scripted line.</summary>
     public ushort Terminator { get; set; } = Zscii.Newline;
 
-    public LineInput ReadLine(LineInputRequest request)
+    public ValueTask<LineInput> ReadLineAsync(LineInputRequest request) => new(ReadLineNow(request));
+
+    public ValueTask<ushort> ReadKeyAsync(InputTimer? timer) => new(ReadKeyNow(timer));
+
+    private LineInput ReadLineNow(LineInputRequest request)
     {
         Requests.Add(request);
 
@@ -60,7 +65,7 @@ internal sealed class ScriptedInput : IInput
         {
             for (var i = 0; i < InterruptsBeforeAnswering; i++)
             {
-                if (timer.Interrupt())
+                if (Synchronously.Result(timer.InterruptAsync()))
                 {
                     return new LineInput(Codes(request.Initial, PartialText), 0);
                 }
@@ -80,7 +85,7 @@ internal sealed class ScriptedInput : IInput
         return new LineInput(Codes(request.Initial, Lines.Dequeue()), Terminator);
     }
 
-    public ushort ReadKey(InputTimer? timer)
+    private ushort ReadKeyNow(InputTimer? timer)
     {
         KeyTimers.Add(timer);
 
@@ -88,7 +93,7 @@ internal sealed class ScriptedInput : IInput
         {
             for (var i = 0; i < InterruptsBeforeAnswering; i++)
             {
-                if (timer.Interrupt())
+                if (Synchronously.Result(timer.InterruptAsync()))
                 {
                     return 0;
                 }

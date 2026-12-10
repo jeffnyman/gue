@@ -101,15 +101,15 @@ internal sealed class BufferedInput : IInput
         _keys.Add(new KeyPress(doubleClick ? Zscii.DoubleClick : Zscii.SingleClick, click, null));
     }
 
-    /// <summary>Waits for any key, for [MORE] and the ending.</summary>
-    public ushort WaitForAnyKey()
+    /// <summary>Waits for any key, for a question asked in the screen and the ending.</summary>
+    public async ValueTask<ushort> WaitForAnyKeyAsync()
     {
         Waiting?.Invoke();
         IsWaitingForAnyKey = true;
         try
         {
-            TryTake(null, false, out var item);
-            return item.Zscii;
+            var item = await TryTakeAsync(null, false);
+            return item!.Value.Zscii;
         }
         finally
         {
@@ -117,7 +117,7 @@ internal sealed class BufferedInput : IInput
         }
     }
 
-    public LineInput ReadLine(LineInputRequest request)
+    public async ValueTask<LineInput> ReadLineAsync(LineInputRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -125,7 +125,7 @@ internal sealed class BufferedInput : IInput
         _readingLine = true;
         try
         {
-            return Line(request);
+            return await LineAsync(request);
         }
         finally
         {
@@ -133,13 +133,13 @@ internal sealed class BufferedInput : IInput
         }
     }
 
-    private LineInput Line(LineInputRequest request)
+    private async ValueTask<LineInput> LineAsync(LineInputRequest request)
     {
         var text = new List<ushort>(request.Initial);
 
         while (true)
         {
-            if (!TryTake(request.Timer, true, out var item))
+            if (await TryTakeAsync(request.Timer, true) is not { } item)
             {
                 // [zm op:read] The interrupt said stop: what was typed so
                 // far, under terminator 0.
@@ -186,10 +186,10 @@ internal sealed class BufferedInput : IInput
         }
     }
 
-    public ushort ReadKey(InputTimer? timer)
+    public async ValueTask<ushort> ReadKeyAsync(InputTimer? timer)
     {
         Waiting?.Invoke();
-        return TryTake(timer, false, out var item) ? item.Zscii : (ushort)0;
+        return await TryTakeAsync(timer, false) is { } item ? item.Zscii : (ushort)0;
     }
 
     /// <summary>
@@ -225,26 +225,30 @@ internal sealed class BufferedInput : IInput
     }
 
     // Waits for the next thing on the queue, running the timer's
-    // interrupt at each interval until it asks for the wait to end. A
-    // command is passed over unless a whole line is what is wanted.
-    private bool TryTake(InputTimer? timer, bool commands, out KeyPress item)
+    // interrupt at each interval until it asks for the wait to end, which
+    // is null. A command is passed over unless a whole line is what is
+    // wanted.
+    private async ValueTask<KeyPress?> TryTakeAsync(InputTimer? timer, bool commands)
     {
         while (true)
         {
+            KeyPress item;
             if (timer is null)
             {
-                item = _keys.Take();
+                item = await _keys.TakeAsync();
             }
             else
             {
-                while (!_keys.TryTake(out item, timer.Interval))
+                KeyPress? taken;
+                while ((taken = await _keys.TryTakeAsync(timer.Interval)) is null)
                 {
-                    if (timer.Interrupt())
+                    if (await timer.InterruptAsync())
                     {
-                        item = default;
-                        return false;
+                        return null;
                     }
                 }
+
+                item = taken.Value;
             }
 
             if (item.Command is not null && !commands)
@@ -253,7 +257,7 @@ internal sealed class BufferedInput : IInput
             }
 
             LastClick = item.Click;
-            return true;
+            return item;
         }
     }
 }

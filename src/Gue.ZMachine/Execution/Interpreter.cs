@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using Gue.ZMachine.Blorb;
@@ -299,14 +300,15 @@ internal sealed class Interpreter
     public IReadOnlyList<string> RuntimeErrors => _runtimeErrors;
 
     /// <summary>
-    /// Puts up the story's title picture and waits for a key, for the
-    /// one story whose title screen is the interpreter's to show.
+    /// Puts up the story's title picture, for the one story whose title
+    /// screen is the interpreter's to show.
     /// </summary>
     /// <remarks>
     /// A frontend that cannot draw leaves this alone and is never asked
-    /// for a picture. The call happens on the thread running the game,
-    /// so it may block until the player has pressed a key, which is
-    /// what showing a title screen means.
+    /// for a picture. The call does not wait: the frontend keeps the
+    /// picture up and takes it down with the player's next key, before
+    /// that key or any other reaches the game, which is what showing a
+    /// title screen means.
     /// </remarks>
     public Action<int>? ShowTitle { get; set; }
 
@@ -347,9 +349,22 @@ internal sealed class Interpreter
     }
 
     /// <summary>
+    /// Carries out the instruction at the program counter and returns it,
+    /// for a caller whose input never has to be waited for.
+    /// </summary>
+    public Instruction Step() => Synchronously.Result(StepAsync());
+
+    /// <summary>
     /// Carries out the instruction at the program counter and returns it.
     /// </summary>
-    public Instruction Step()
+    /// <remarks>
+    /// Most instructions finish at once and are carried out here without
+    /// an await. The few that can wait for the player, the reads and
+    /// whatever asks for a file, go by <see cref="ExecuteWaitingAsync"/>;
+    /// so does a step that first has an interrupt routine to run for a
+    /// sound that ended.
+    /// </remarks>
+    public ValueTask<Instruction> StepAsync()
     {
         if (HasQuit)
         {
@@ -364,12 +379,25 @@ internal sealed class Interpreter
         // which happens between instructions, as an interrupt routine.
         if (Sound.HasPendingEvents)
         {
-            foreach (var routine in Sound.Update())
-            {
-                CallInterrupt(routine);
-            }
+            return SoundThenStepAsync();
         }
 
+        return CarryOut();
+    }
+
+    private async ValueTask<Instruction> SoundThenStepAsync()
+    {
+        foreach (var routine in Sound.Update())
+        {
+            await CallInterruptAsync(routine);
+        }
+
+        return await CarryOut();
+    }
+
+    // Decodes the instruction at the program counter and carries it out.
+    private ValueTask<Instruction> CarryOut()
+    {
         var instruction = Decoder.Decode(State.ProgramCounter);
         State.ProgramCounter = instruction.NextAddress;
 
@@ -379,6 +407,21 @@ internal sealed class Interpreter
         for (var i = 0; i < arguments.Length; i++)
         {
             arguments[i] = Evaluate(instruction, instruction.Operands[i]);
+        }
+
+        // [zm 7.4] The game may have set or cleared the transcript bit
+        // directly since the last instruction, and stream 2 must agree
+        // with it before anything is printed. Turning it on can ask for
+        // a file, which waits.
+        var synced = Streams.SyncWithHeaderAsync();
+        if (!synced.IsCompletedSuccessfully || Waits(instruction.Opcode))
+        {
+            return CarryOutAsync(instruction, arguments, synced);
+        }
+
+        if (!synced.Result)
+        {
+            ReportRuntimeError(instruction, "no transcript file is available");
         }
 
         try
@@ -396,14 +439,89 @@ internal sealed class Interpreter
 
         InstructionsExecuted++;
 
+        return new(instruction);
+    }
+
+    private async ValueTask<Instruction> CarryOutAsync(Instruction instruction, ushort[] arguments, ValueTask<bool> synced)
+    {
+        if (!await synced)
+        {
+            ReportRuntimeError(instruction, "no transcript file is available");
+        }
+
+        try
+        {
+            if (Waits(instruction.Opcode))
+            {
+                await ExecuteWaitingAsync(instruction, arguments);
+            }
+            else
+            {
+                Execute(instruction, arguments);
+            }
+        }
+        catch (ArgumentOutOfRangeException e)
+        {
+            throw Fail(instruction, e.Message);
+        }
+
+        InstructionsExecuted++;
+
         return instruction;
+    }
+
+    // The instructions that can wait for the player: the reads, and
+    // those that ask for a file.
+    private static bool Waits(Opcode opcode) => opcode is Opcode.Sread or Opcode.Aread or Opcode.ReadChar
+        or Opcode.Save or Opcode.Restore or Opcode.OutputStream or Opcode.InputStream;
+
+    private async ValueTask ExecuteWaitingAsync(Instruction instruction, ushort[] a)
+    {
+        switch (instruction.Opcode)
+        {
+            case Opcode.Sread:
+            case Opcode.Aread:
+                await ReadAsync(instruction, a);
+                break;
+            case Opcode.ReadChar:
+                await ReadCharAsync(instruction, a);
+                break;
+            case Opcode.Save:
+                await SaveAsync(instruction, a);
+                break;
+            case Opcode.Restore:
+                await RestoreAsync(instruction, a);
+                break;
+            case Opcode.OutputStream:
+                await SelectOutputStreamAsync(instruction, a);
+                break;
+            case Opcode.InputStream:
+                await SelectInputStreamAsync(instruction, a[0]);
+                break;
+            default:
+                throw new UnreachableException($"{instruction.Opcode} does not wait.");
+        }
     }
 
     /// <summary>
     /// Runs until the game quits or <paramref name="limit"/> instructions
-    /// have been carried out.
+    /// have been carried out, for a caller whose input never has to be
+    /// waited for.
     /// </summary>
     public void Run(long limit = long.MaxValue) => Continue(limit: limit);
+
+    /// <summary>
+    /// Runs until the game quits or <paramref name="limit"/> instructions
+    /// have been carried out, waiting for the player as it goes.
+    /// </summary>
+    public async ValueTask RunAsync(long limit = long.MaxValue) => await ContinueAsync(limit: limit);
+
+    /// <summary>
+    /// Runs on, and says what brought it back, for a caller whose input
+    /// never has to be waited for. <see cref="ContinueAsync"/> says the
+    /// rest.
+    /// </summary>
+    public StopReason Continue(int unwind = 0, long limit = long.MaxValue) => Synchronously.Result(ContinueAsync(unwind, limit));
 
     /// <summary>
     /// Runs on, and says what brought it back.
@@ -434,7 +552,7 @@ internal sealed class Interpreter
     /// <see cref="GameState.Watch"/> to keep an eye on is changed by
     /// the instruction just carried out.
     /// </remarks>
-    public StopReason Continue(int unwind = 0, long limit = long.MaxValue)
+    public async ValueTask<StopReason> ContinueAsync(int unwind = 0, long limit = long.MaxValue)
     {
         if (HasQuit)
         {
@@ -461,7 +579,7 @@ internal sealed class Interpreter
             }
 
             first = false;
-            Step();
+            await StepAsync();
 
             if (HasQuit)
             {
@@ -553,16 +671,10 @@ internal sealed class Interpreter
         return 0;
     }
 
+    // Every instruction that finishes at once; those that can wait are
+    // ExecuteWaitingAsync's.
     private void Execute(Instruction instruction, ushort[] a)
     {
-        // [zm 7.4] The game may have set or cleared the transcript bit
-        // directly since the last instruction, and stream 2 must agree
-        // with it before anything is printed.
-        if (!Streams.SyncWithHeader())
-        {
-            ReportRuntimeError(instruction, "no transcript file is available");
-        }
-
         switch (instruction.Opcode)
         {
             // Arithmetic. [zm 2.2.1] Addition, subtraction, multiplication,
@@ -1141,26 +1253,13 @@ internal sealed class Interpreter
                 // in its own form.
                 Streams.PrintUnicode((char)a[0]);
                 break;
-            case Opcode.OutputStream:
-                SelectOutputStream(instruction, a);
-                break;
             case Opcode.CheckUnicode:
                 CheckUnicode(instruction, a[0]);
                 break;
 
             // Input.
-            case Opcode.Sread:
-            case Opcode.Aread:
-                Read(instruction, a);
-                break;
-            case Opcode.ReadChar:
-                ReadChar(instruction, a);
-                break;
             case Opcode.Tokenise:
                 Tokenise(a);
-                break;
-            case Opcode.InputStream:
-                SelectInputStream(instruction, a[0]);
                 break;
             case Opcode.PopStack:
                 // [zm op:pop_stack] From a user stack if one is named,
@@ -1209,12 +1308,6 @@ internal sealed class Interpreter
             // guessing at it.
             case Opcode.SoundEffect:
                 SoundEffect(instruction, a);
-                break;
-            case Opcode.Save:
-                Save(instruction, a);
-                break;
-            case Opcode.Restore:
-                Restore(instruction, a);
                 break;
             case Opcode.SaveUndo:
                 SaveUndo(instruction);
@@ -1640,7 +1733,7 @@ internal sealed class Interpreter
         Store(instruction, (ushort)result);
     }
 
-    private void Read(Instruction instruction, ushort[] a)
+    private async ValueTask ReadAsync(Instruction instruction, ushort[] a)
     {
         // Etude, Andrew Plotkin's interpreter test, calls aread with the
         // text buffer alone, which the operand table allows, and a parse
@@ -1694,7 +1787,7 @@ internal sealed class Interpreter
             initial,
             TerminatingCharacters.Read(Memory, Header),
             Timer(a.Length > 2 ? a[2] : (ushort)0, a.Length > 3 ? a[3] : (ushort)0));
-        var (line, replayed) = ReadLine(request);
+        var (line, replayed) = await ReadLineAsync(request);
         Display.InputEnded(replayed ? null : line);
 
         // [zm op:read] The text is reduced to lower case, and [zm 10.7.2]
@@ -1831,7 +1924,7 @@ internal sealed class Interpreter
         watcher.Typed(command.ToString());
     }
 
-    private void ReadChar(Instruction instruction, ushort[] a)
+    private async ValueTask ReadCharAsync(Instruction instruction, ushort[] a)
     {
         // [zm op:read_char] The first operand must be 1, presumably for
         // input devices that were never built. Anything else, including
@@ -1845,7 +1938,7 @@ internal sealed class Interpreter
         var timer = Timer(a.Length > 1 ? a[1] : (ushort)0, a.Length > 2 ? a[2] : (ushort)0);
         Display.PrepareForInput(InputStream == 1);
         Sound.InputHappened();
-        Store(instruction, ReadKey(timer, instruction.Address));
+        Store(instruction, await ReadKeyAsync(timer, instruction.Address));
     }
 
     /// <summary>
@@ -1860,7 +1953,7 @@ internal sealed class Interpreter
             return null;
         }
 
-        return new InputTimer(time, () => CallInterrupt(routine));
+        return new InputTimer(time, () => CallInterruptAsync(routine));
     }
 
     /// <summary>
@@ -1876,8 +1969,13 @@ internal sealed class Interpreter
     /// which leaves the state exactly as the read found it. A routine
     /// that quits or restarts the game ends the input too, since there
     /// is nothing to continue.
+    ///
+    /// An interrupt routine is not allowed to read, so it never waits;
+    /// <see cref="CallInterrupt"/> runs one where nothing can wait, as a
+    /// version 6 window's newline countdown does in the middle of
+    /// printing.
     /// </remarks>
-    private bool CallInterrupt(ushort routine)
+    private async ValueTask<bool> CallInterruptAsync(ushort routine)
     {
         var depth = State.FrameNumber;
         State.CallRoutine(routine, [], storeVariable: 0, returnAddress: State.ProgramCounter);
@@ -1889,7 +1987,7 @@ internal sealed class Interpreter
         {
             while (!HasQuit && State.FrameNumber > depth)
             {
-                Step();
+                await StepAsync();
             }
         }
         finally
@@ -1904,6 +2002,8 @@ internal sealed class Interpreter
 
         return State.Pop() != 0;
     }
+
+    private bool CallInterrupt(ushort routine) => Synchronously.Result(CallInterruptAsync(routine));
 
     // [zm 9.1] Why a sound is missing: a game whose sounds live in a
     // resource file that was never found asks for every one of them and
@@ -2035,13 +2135,13 @@ internal sealed class Interpreter
         }
     }
 
-    private void Save(Instruction instruction, ushort[] a)
+    private async ValueTask SaveAsync(Instruction instruction, ushort[] a)
     {
         // [zm op:save] With operands, the Version 5 form saves a region
         // of memory to an auxiliary file instead of the game.
         if (a.Length > 0)
         {
-            SaveAuxiliary(instruction, a);
+            await SaveAuxiliaryAsync(instruction, a);
             return;
         }
 
@@ -2052,7 +2152,7 @@ internal sealed class Interpreter
             // [zm 6.1.1.3]
             ReportRuntimeError(instruction, "the game cannot be saved inside an interrupt routine");
         }
-        else if (Files.OpenSaveFile() is { } file)
+        else if (await Files.OpenSaveFileAsync() is { } file)
         {
             try
             {
@@ -2082,15 +2182,15 @@ internal sealed class Interpreter
         }
     }
 
-    private void Restore(Instruction instruction, ushort[] a)
+    private async ValueTask RestoreAsync(Instruction instruction, ushort[] a)
     {
         if (a.Length > 0)
         {
-            RestoreAuxiliary(instruction, a);
+            await RestoreAuxiliaryAsync(instruction, a);
             return;
         }
 
-        if (Files.OpenRestoreFile() is { } file)
+        if (await Files.OpenRestoreFileAsync() is { } file)
         {
             SavedState? state = null;
             try
@@ -2219,7 +2319,7 @@ internal sealed class Interpreter
         }
     }
 
-    private void SaveAuxiliary(Instruction instruction, ushort[] a)
+    private async ValueTask SaveAuxiliaryAsync(Instruction instruction, ushort[] a)
     {
         // [zm op:save] table bytes name prompt: a region of memory, its
         // length, a suggested name, and whether to confirm it.
@@ -2233,7 +2333,7 @@ internal sealed class Interpreter
         {
             ReportRuntimeError(instruction, $"{length} bytes from {table:X4} run past the end of memory");
         }
-        else if (Files.OpenAuxiliaryFile(name, forWriting: true, prompt) is { } file)
+        else if (await Files.OpenAuxiliaryFileAsync(name, forWriting: true, prompt) is { } file)
         {
             try
             {
@@ -2253,7 +2353,7 @@ internal sealed class Interpreter
         Store(instruction, saved ? (ushort)1 : (ushort)0);
     }
 
-    private void RestoreAuxiliary(Instruction instruction, ushort[] a)
+    private async ValueTask RestoreAuxiliaryAsync(Instruction instruction, ushort[] a)
     {
         // [zm op:restore] With operands, returns the number of bytes
         // loaded into the table, or 0 on failure.
@@ -2263,7 +2363,7 @@ internal sealed class Interpreter
         var prompt = a.Length <= 3 || a[3] != 0;
         var loaded = 0;
 
-        if (Files.OpenAuxiliaryFile(name, forWriting: false, prompt) is { } file)
+        if (await Files.OpenAuxiliaryFileAsync(name, forWriting: false, prompt) is { } file)
         {
             try
             {
@@ -2304,7 +2404,7 @@ internal sealed class Interpreter
     // [zm 10.2] From the file of commands while there is one, and from
     // the keyboard when it runs out, so that a script can hand the game
     // back to the player.
-    private (LineInput Line, bool Replayed) ReadLine(LineInputRequest request)
+    private async ValueTask<(LineInput Line, bool Replayed)> ReadLineAsync(LineInputRequest request)
     {
         LineInput line;
         var fromFile = false;
@@ -2312,7 +2412,7 @@ internal sealed class Interpreter
         // A line read is a fresh sitting, whatever a keypress before it
         // burned, so its timer has its interval first.
         _replayNimbleAt = null;
-        if (_commandFile is not null && _commandFile.HasMore && TimerEndsReplayedRead(request.Timer))
+        if (_commandFile is not null && _commandFile.HasMore && await TimerEndsReplayedReadAsync(request.Timer))
         {
             // [zm op:read] The routine ended the read, so nothing was
             // typed and the terminator is 0.
@@ -2348,13 +2448,13 @@ internal sealed class Interpreter
         else
         {
             CloseCommandFile();
-            line = Input.ReadLine(request);
+            line = await Input.ReadLineAsync(request);
 
             // [zm 10.3.4] A click outside the mouse window is not
             // reported, so a command it ended goes on being typed.
             while (IsClick(line.Terminator) && !ClickCounts(Input.LastClick))
             {
-                line = Input.ReadLine(request with { Initial = line.Text });
+                line = await Input.ReadLineAsync(request with { Initial = line.Text });
             }
 
             if (IsClick(line.Terminator))
@@ -2377,7 +2477,7 @@ internal sealed class Interpreter
         return (line, fromFile);
     }
 
-    private ushort ReadKey(InputTimer? timer, int address)
+    private async ValueTask<ushort> ReadKeyAsync(InputTimer? timer, int address)
     {
         if (_commandFile is not null && _commandFile.HasMore)
         {
@@ -2390,7 +2490,7 @@ internal sealed class Interpreter
             // paced sequences on their timeline.
             var nimble = _commandFile.HasPendingKeys || _replayNimbleAt == address;
             _replayNimbleAt = null;
-            if (!nimble && TimerEndsReplayedRead(timer))
+            if (!nimble && await TimerEndsReplayedReadAsync(timer))
             {
                 _replayNimbleAt = address;
                 return 0;
@@ -2406,12 +2506,12 @@ internal sealed class Interpreter
         }
 
         CloseCommandFile();
-        var key = Input.ReadKey(timer);
+        var key = await Input.ReadKeyAsync(timer);
 
         // [zm 10.3.4] A click outside the mouse window is not reported.
         while (IsClick(key) && !ClickCounts(Input.LastClick))
         {
-            key = Input.ReadKey(timer);
+            key = await Input.ReadKeyAsync(timer);
         }
 
         if (IsClick(key))
@@ -2433,9 +2533,9 @@ internal sealed class Interpreter
     /// waits a while for any key, as Arthur's does, swallows a script's
     /// first command.
     /// </summary>
-    private bool TimerEndsReplayedRead(InputTimer? timer)
+    private async ValueTask<bool> TimerEndsReplayedReadAsync(InputTimer? timer)
     {
-        if (timer is null || !timer.Interrupt())
+        if (timer is null || !await timer.InterruptAsync())
         {
             return false;
         }
@@ -2481,7 +2581,7 @@ internal sealed class Interpreter
         _lastClick = null;
     }
 
-    private void SelectOutputStream(Instruction instruction, ushort[] a)
+    private async ValueTask SelectOutputStreamAsync(Instruction instruction, ushort[] a)
     {
         // [zm op:output_stream] A stream number, and for stream 3 the
         // table to write into. In Version 6 a third operand asks for
@@ -2496,7 +2596,7 @@ internal sealed class Interpreter
             lineWidth = width < 0 ? -width : windows.TextWidth(width);
         }
 
-        switch (Streams.Select(number, table, lineWidth))
+        switch (await Streams.SelectAsync(number, table, lineWidth))
         {
             case StreamSelection.Unknown:
                 ReportRuntimeError(instruction, $"there is no output stream {Math.Abs(number)}");
@@ -2515,7 +2615,7 @@ internal sealed class Interpreter
         }
     }
 
-    private void SelectInputStream(Instruction instruction, ushort number)
+    private async ValueTask SelectInputStreamAsync(Instruction instruction, ushort number)
     {
         // [zm op:input_stream] and [zm 10.2] There are two: 0 for the
         // keyboard and 1 for a file of commands.
@@ -2527,7 +2627,7 @@ internal sealed class Interpreter
             case 1:
                 // [zm 10.2.3] The frontend chooses the file however it
                 // likes, and if it chooses none the keyboard stays.
-                if (_commandFile is null && Files.OpenCommandFile() is { } commands)
+                if (_commandFile is null && await Files.OpenCommandFileAsync() is { } commands)
                 {
                     PlayCommands(commands);
                 }

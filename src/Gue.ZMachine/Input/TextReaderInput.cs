@@ -39,7 +39,13 @@ internal sealed class TextReaderInput : IInput
     /// <summary>A reader has no clock.</summary>
     public bool SupportsTimedInput => false;
 
-    public LineInput ReadLine(LineInputRequest request)
+    /// <summary>The next line, which a reader has at once.</summary>
+    public ValueTask<LineInput> ReadLineAsync(LineInputRequest request) => new(ReadLineNow(request));
+
+    /// <summary>The next key, which a reader has at once.</summary>
+    public ValueTask<ushort> ReadKeyAsync(InputTimer? timer) => new(ReadKeyNow());
+
+    private LineInput ReadLineNow(LineInputRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -66,7 +72,7 @@ internal sealed class TextReaderInput : IInput
         return new LineInput(text, Zscii.Newline);
     }
 
-    public ushort ReadKey(InputTimer? timer)
+    private ushort ReadKeyNow()
     {
         // The characters of the next line, one per read, or the return
         // itself when the line is empty, which is the best a

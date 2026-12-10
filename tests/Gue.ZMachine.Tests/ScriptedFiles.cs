@@ -45,13 +45,17 @@ internal sealed class ScriptedFiles : IFileChooser
 
     public int RestoreRequests { get; private set; }
 
-    public Stream? OpenSaveFile()
+    public ValueTask<Stream?> OpenSaveFileAsync() => new(OpenSaveFile());
+
+    private Stream? OpenSaveFile()
     {
         SaveRequests++;
         return SaveFile;
     }
 
-    public Stream? OpenRestoreFile()
+    public ValueTask<Stream?> OpenRestoreFileAsync() => new(OpenRestoreFile());
+
+    private Stream? OpenRestoreFile()
     {
         RestoreRequests++;
         // The interpreter closes the stream it saved to, and a closed
@@ -60,7 +64,9 @@ internal sealed class ScriptedFiles : IFileChooser
         return bytes is null ? null : new MemoryStream(bytes, writable: false);
     }
 
-    public Stream? OpenAuxiliaryFile(string name, bool forWriting, bool prompt)
+    public ValueTask<Stream?> OpenAuxiliaryFileAsync(string name, bool forWriting, bool prompt) => new(OpenAuxiliaryFile(name, forWriting, prompt));
+
+    private Stream? OpenAuxiliaryFile(string name, bool forWriting, bool prompt)
     {
         AuxiliaryPrompts.Add(prompt);
         if (forWriting)
@@ -73,19 +79,25 @@ internal sealed class ScriptedFiles : IFileChooser
         return AuxiliaryReadable.TryGetValue(name, out var bytes) ? new MemoryStream(bytes, writable: false) : null;
     }
 
-    public TextWriter? OpenTranscript()
+    public ValueTask<TextWriter?> OpenTranscriptAsync() => new(OpenTranscript());
+
+    private TextWriter? OpenTranscript()
     {
         TranscriptRequests++;
         return Transcript;
     }
 
-    public TextWriter? OpenCommandRecord()
+    public ValueTask<TextWriter?> OpenCommandRecordAsync() => new(OpenCommandRecord());
+
+    private TextWriter? OpenCommandRecord()
     {
         RecordRequests++;
         return Record;
     }
 
-    public TextReader? OpenCommandFile()
+    public ValueTask<TextReader?> OpenCommandFileAsync() => new(OpenCommandFile());
+
+    private TextReader? OpenCommandFile()
     {
         var file = CommandFile;
         CommandFile = null;
