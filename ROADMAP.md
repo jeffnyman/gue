@@ -1066,8 +1066,9 @@ Chosen:
   `-p:WasmAot=false` publishes interpreted. A build, CI's included, does not ask for the
   `wasm-tools` workload. The WebAssembly SDK publishes again inside the publish with
   `_IsPublishing` cleared and passed on as `_WasmIsPublishing`, so the condition takes either.
-- The memory ceiling raised to 4 GB (`EmccMaximumHeapSize`, applied where a publish links the
-  runtime). Measured first: from run to run the heap's high-water mark with Nemesis loaded went
+- The memory ceiling raised to 4 GB (`EmccMaximumHeapSize`, set only when publishing, as the
+  ahead-of-time switch is: the workload manifest counts the property, set at all, as needing
+  `wasm-tools`, and set on every build it failed CI's builds, which have no workload). Measured first: from run to run the heap's high-water mark with Nemesis loaded went
   from 1,558 MB to 1,956 MB, as the runtime grows its heap and never gives it back, and the 2 GB
   ceiling would sooner or later have been met. At 4 GB the whole `zork-nemesis` folder (3.3 GB)
   was read, the heap at 3,510 MB, and Nemesis played from it.

@@ -11,8 +11,9 @@
     <RunAOTCompilation Condition="('$(_IsPublishing)' == 'true' or '$(_WasmIsPublishing)' == 'true') and '$(WasmAot)' != 'false'">true</RunAOTCompilation>
     <!-- A game is read whole into memory, and Zork Nemesis is 1.4 GB: the runtime's 2 GB ceiling left
          it between 0.1 and 0.5 GB to play in, 4 GB leaves it 2.5 (ROADMAP, B4). The memory still grows
-         only as far as a game needs it. Applied where the runtime is linked, which a publish does. -->
-    <EmccMaximumHeapSize>4294967296</EmccMaximumHeapSize>
+         only as far as a game needs it. Applied where the runtime is linked, which a publish does;
+         set on a build, it would make the build ask for the wasm-tools workload too. -->
+    <EmccMaximumHeapSize Condition="'$(_IsPublishing)' == 'true' or '$(_WasmIsPublishing)' == 'true'">4294967296</EmccMaximumHeapSize>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Gue.Made\Gue.Made.csproj" />
