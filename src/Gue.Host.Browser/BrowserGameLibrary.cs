@@ -89,6 +89,8 @@ public sealed class BrowserGameLibrary
     /// a container whose names are paths relative to the picked folder. Returns the container and
     /// the picked folder's name. The files stay at hand for <see cref="KeepAsync"/>.
     /// </summary>
+    /// <exception cref="NotSupportedException">A file is larger than one array can hold (2 GB), such as a DVD image; nothing is read.</exception>
+    /// <exception cref="OutOfMemoryException">The files do not fit in the memory the browser gives the page.</exception>
     public Task<(MemoryGameContainer Tree, string Folder)> ReadPickedAsync(string inputId, IProgress<string>? progress = null)
         => ReadSourceAsync(Interop.PickedFiles(inputId), progress);
 
@@ -105,6 +107,8 @@ public sealed class BrowserGameLibrary
     public Task UpdateAsync(LibraryGame game) => Interop.LibraryUpdate(game.ToJson());
 
     /// <summary>Reads a kept game's files back into a container.</summary>
+    /// <exception cref="NotSupportedException">A file is larger than one array can hold (2 GB), such as a DVD image; nothing is read.</exception>
+    /// <exception cref="OutOfMemoryException">The files do not fit in the memory the browser gives the page.</exception>
     public async Task<MemoryGameContainer> OpenAsync(LibraryGame game, IProgress<string>? progress = null)
     {
         var (tree, _) = await ReadSourceAsync(await Interop.LibraryOpen(game.Id), progress, game.Folder);
@@ -159,6 +163,14 @@ public sealed class BrowserGameLibrary
     private static async Task<(MemoryGameContainer Tree, string Folder)> ReadSourceAsync(string listingJson, IProgress<string>? progress, string? folder = null)
     {
         var listing = JsonSerializer.Deserialize(listingJson, LibraryJson.Default.SourceListing) ?? new SourceListing(string.Empty, []);
+
+        // a file is read into one array, which cannot be longer than this: refused before anything is read, rather than
+        // failing in the browser (NotReadableError) once the files before it are in memory
+        if (listing.Files.FirstOrDefault(f => f.Size > Array.MaxLength) is { } huge)
+        {
+            throw new NotSupportedException($"{huge.Path} is {huge.Size / (1024.0 * 1024 * 1024):F1} GB, larger than the page can read as one file (2 GB).");
+        }
+
         // files picked by themselves, such as a story file and its Blorb, go by the first one's name
         folder ??= listing.Folder.Length > 0 ? listing.Folder
             : listing.Files.Select(f => f.Path).Order(StringComparer.OrdinalIgnoreCase).FirstOrDefault() ?? "game";

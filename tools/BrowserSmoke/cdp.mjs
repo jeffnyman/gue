@@ -1,6 +1,6 @@
 // Drives headless Chrome over the DevTools protocol, for smoke tests of the browser host:
 //   node cdp.mjs <url> "<step>;<step>;..."
-// steps: wait:<ms>  shot:<png>  eval:<js>  key:<Key>[+code]  text:<chars>  click:<fbx>,<fby>  nav:[url]  title
+// steps: wait:<ms>  shot:<png>  eval:<js>  key:<Key>[+code]  ctrl:<letter>  text:<chars>  click:<fbx>,<fby>  move:<fbx>,<fby>  nav:[url]  title
 //        files:<css selector>|<path>[|<path>...]  (sets a file input, a folder for a webkitdirectory one)
 //        downloads:<folder>  (where the page's downloads are written)
 // Confirmation dialogs (window.confirm) are accepted.
@@ -108,6 +108,15 @@ for (const step of script.split(";")) {
         await send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", text, ...common });
         await sleep(40);
         await send("Input.dispatchKeyEvent", { type: "keyUp", ...common });
+    } else if (op === "ctrl") {
+        // a letter with Ctrl held, as the games' Ctrl+S and Ctrl+R: the browser types no character
+        const key = arg.toLowerCase();
+        const common = { key, code: "Key" + key.toUpperCase(), windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0), modifiers: 2 };
+        await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Control", code: "ControlLeft", windowsVirtualKeyCode: 17, modifiers: 2 });
+        await send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...common });
+        await sleep(40);
+        await send("Input.dispatchKeyEvent", { type: "keyUp", ...common });
+        await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Control", code: "ControlLeft", windowsVirtualKeyCode: 17 });
     } else if (op === "text") {
         for (const ch of arg) {
             const common = { key: ch, code: /[a-z]/i.test(ch) ? "Key" + ch.toUpperCase() : /[0-9]/.test(ch) ? "Digit" + ch : ch === " " ? "Space" : "", windowsVirtualKeyCode: ch.toUpperCase().charCodeAt(0) };
@@ -116,6 +125,11 @@ for (const step of script.split(";")) {
             await send("Input.dispatchKeyEvent", { type: "keyUp", ...common });
             await sleep(30);
         }
+    } else if (op === "move") {
+        // the mouse moved to a point without a click, as a hand reaching for a menu bar
+        const [fx, fy] = arg.split(",").map(Number);
+        const { rect, size } = await canvasRect();
+        await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rect.left + (fx + 0.5) * rect.width / size[0], y: rect.top + (fy + 0.5) * rect.height / size[1] });
     } else if (op === "click") {
         const [fx, fy] = arg.split(",").map(Number);
         const { rect, size } = await canvasRect();

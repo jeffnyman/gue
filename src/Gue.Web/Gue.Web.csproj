@@ -2,9 +2,17 @@
   <PropertyGroup>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
     <Description>GUE in the browser: a page that plays Return to Zork, Zork Nemesis, Zork: Grand Inquisitor and Infocom's games from a folder you pick.</Description>
-    <!-- ahead-of-time compilation makes the interpreters several times faster but needs the
-         wasm-tools workload: dotnet workload install wasm-tools, then publish with -p:WasmAot=true -->
-    <RunAOTCompilation Condition="'$(WasmAot)' == 'true'">true</RunAOTCompilation>
+    <!-- Published compiled ahead of time: Zork Nemesis's ticks take 1.5 to 1.9 ms instead of 22 to
+         24 ms interpreted, at the cost of about 3 MB more to download and two minutes to publish
+         (ROADMAP, B3). It needs the wasm-tools workload (dotnet workload install wasm-tools), so
+         only a publish asks for it, and a build, CI's included, does not; -p:WasmAot=false
+         publishes interpreted. The WebAssembly SDK publishes again inside the publish, with
+         _IsPublishing cleared and passed on as _WasmIsPublishing, so either says publishing. -->
+    <RunAOTCompilation Condition="('$(_IsPublishing)' == 'true' or '$(_WasmIsPublishing)' == 'true') and '$(WasmAot)' != 'false'">true</RunAOTCompilation>
+    <!-- A game is read whole into memory, and Zork Nemesis is 1.4 GB: the runtime's 2 GB ceiling left
+         it between 0.1 and 0.5 GB to play in, 4 GB leaves it 2.5 (ROADMAP, B4). The memory still grows
+         only as far as a game needs it. Applied where the runtime is linked, which a publish does. -->
+    <EmccMaximumHeapSize>4294967296</EmccMaximumHeapSize>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Gue.Made\Gue.Made.csproj" />

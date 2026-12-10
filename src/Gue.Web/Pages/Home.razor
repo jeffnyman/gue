@@ -221,6 +221,8 @@
             return;
         }
 
+        Unload();
+        bool keeping = false;
         try
         {
             var (tree, folder) = await _library.ReadPickedAsync(inputId, Progress());
@@ -233,6 +235,7 @@
             {
                 string found = _status ?? string.Empty;
                 _status = $"Keeping {_games[0].Title} in this browser…";
+                keeping = true;
                 StateHasChanged();
                 var record = LibraryGame.For(_games[0], folder, files, bytes, DateTimeOffset.Now);
                 await _library.KeepAsync(record);
@@ -249,8 +252,17 @@
         }
         catch (JSException ex)
         {
-            _status = $"Could not keep the game in this browser: {ex.Message}";
+            _status = keeping ? $"Could not keep the game in this browser: {ex.Message}" : $"Could not read the files picked: {ex.Message}";
             _log.Error("web", ex.ToString());
+        }
+        catch (NotSupportedException ex)
+        {
+            _status = $"{ex.Message} Pick only the game's own folder, such as Zork Nemesis's scummvm folder; Grand Inquisitor's DVD image cannot be played in the browser yet.";
+        }
+        catch (OutOfMemoryException)
+        {
+            Unload();
+            _status = TooLarge("The files picked");
         }
     }
 
@@ -261,6 +273,7 @@
             return;
         }
 
+        Unload();
         try
         {
             var tree = await _library.OpenAsync(kept, Progress());
@@ -276,7 +289,30 @@
             _status = $"Could not read {kept.Title}: {ex.Message}";
             _log.Error("web", ex.ToString());
         }
+        catch (OutOfMemoryException)
+        {
+            Unload();
+            _status = TooLarge(kept.Title);
+        }
     }
+
+    /// <summary>
+    /// Stops the game playing and lets go of the files read for it, before another is read: the page holds a game's
+    /// files whole in memory, which the browser gives the page up to 4 GB of, so two large games at once would not fit.
+    /// </summary>
+    private void Unload()
+    {
+        _player?.Stop();
+        _container = null;
+        _games = [];
+        _current = null;
+        GC.Collect();
+    }
+
+    // what the page says when the browser has no more memory to give it
+    private static string TooLarge(string what)
+        => $"{what} would not fit in the memory the browser gives this page (up to 4 GB, less on some machines). "
+            + "Pick only the game's own folder, such as Zork Nemesis's scummvm folder, rather than the folder above it.";
 
     private async Task RemoveKeptAsync(LibraryGame kept)
     {
@@ -415,7 +451,12 @@
     private void OnStopped(Exception? error)
     {
         _playing = null;
-        _status = error is null ? "Stopped" : $"Stopped: {error.Message}";
+        _status = error switch
+        {
+            null => "Stopped",
+            OutOfMemoryException => "Stopped: the browser has no more memory to give the game",
+            _ => $"Stopped: {error.Message}",
+        };
     }
 
     // ---- music ----

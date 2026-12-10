@@ -51,7 +51,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
 | Z-MACHINE | ZM0 to ZM3 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected and played in the window with saves: versions 1 to 5, Beyond Zork with its title, map, colours and mouse, and Zork Zero with its pictures, windows and mouse; and a text-only transcript. | Nothing known. |
-| Browser host | B0 to B3 done: the page plays Return to Zork and the Infocom stories, keeps games and saves; Zork Nemesis fits whole when the page is compiled ahead of time; see "Browser host stages". | B4, Zork Nemesis in the page; then B5; Grand Inquisitor later, in B6. |
+| Browser host | B0 to B4 done: the page, compiled ahead of time, plays Return to Zork, Zork Nemesis and the Infocom stories, keeps games and saves; see "Browser host stages". | B5, the package and the published page; Grand Inquisitor later, in B6. |
 
 ## Game data
 
@@ -1060,25 +1060,41 @@ Chosen:
   memory, where 1.56 GB of the 2 GB may not be had; and whether a 4 GB ceiling
   (`EmccMaximumHeapSize`) works with the .NET runtime.
 
-### B4. Zork Nemesis in the page
+### B4. Zork Nemesis in the page: done (2026-12-10)
 
-- The page compiled ahead of time by default (`Gue.Web`'s `WasmAot`), and Return to Zork and the
-  Infocom stories checked again on it.
-- Zork Nemesis picked as its `scummvm` folder, then the opening as the walkthrough test plays it:
-  the title, New Game, the opening video skipped with Space, the Temple of Agrippa's panoramas
-  and turning, the cursors, an AVI video with its sound, subtitles and menus in the TrueType
-  fonts, a save and a restore through the game's own screens, across a reload of the page.
-- Kept in the browser: whether IndexedDB takes the 1.4 GB, how long it takes, and that the game
-  plays from the kept copy.
-- Measured: the panorama warp and the TrueMotion decoding per tick, and the heap through play.
-  What the page says when memory runs out, rather than failing silently.
+- Compiled ahead of time by default: `Gue.Web` sets `RunAOTCompilation` when published, and
+  `-p:WasmAot=false` publishes interpreted. A build, CI's included, does not ask for the
+  `wasm-tools` workload. The WebAssembly SDK publishes again inside the publish with
+  `_IsPublishing` cleared and passed on as `_WasmIsPublishing`, so the condition takes either.
+- The memory ceiling raised to 4 GB (`EmccMaximumHeapSize`, applied where a publish links the
+  runtime). Measured first: from run to run the heap's high-water mark with Nemesis loaded went
+  from 1,558 MB to 1,956 MB, as the runtime grows its heap and never gives it back, and the 2 GB
+  ceiling would sooner or later have been met. At 4 GB the whole `zork-nemesis` folder (3.3 GB)
+  was read, the heap at 3,510 MB, and Nemesis played from it.
+- The page lets go of the game playing and the files read for it before it reads another
+  (picked twice, Nemesis's heap stayed at 1,851 MB). A file larger than one array holds (2 GB),
+  such as Grand Inquisitor's DVD image, is refused before anything is read, with a message
+  saying so; running out of memory while reading or playing says so too, rather than leaving
+  Blazor's "An unhandled error has occurred" bar. The out-of-memory messages could not be seen:
+  no folder at hand is larger than 4 GB without a file over 2 GB.
+- Checked in headless Chrome: Nemesis picked as its `scummvm` folder and kept in the browser
+  (3,676 files, 1.4 GB, in about 30 seconds; the page counts 1.6 GB kept of 11.6 GB); played from
+  the kept copy, read back in about 10 seconds: the title, New Game once its video has played,
+  the opening video skipped with Space, the Temple of Agrippa and its panorama turned, the menu
+  bar from the top edge, and Ctrl+S saving "Temple" to slot 1 (`znemesis.001`, in ScummVM's
+  format, about 160 KB, kept in local storage as 216 KB of base64). In a new browser session the title's Restore listed "Temple"
+  and restored the gate it was saved at. Return to Zork, Zork I and Zork Zero again on the
+  compiled page.
+- Measured, compiled ahead of time: Nemesis 1.5 to 1.7 ms a tick through its videos, 2.0 to
+  2.4 ms turning a panorama; Return to Zork 0.2 to 0.3 ms; Zork I 0.1 ms. Sound never ran short.
+- The smoke tool gained `ctrl:<letter>` and `move:<x>,<y>`.
 
 ### B5. Packages and the published page
 
 - `Gue.Host.Browser` as the eighth package: new public API, so 1.1.0, documented and guarded by the
   `PublicAPI` files as the other libraries are.
 - `Gue.Web` on GitHub Pages from release tags and by hand, as Daventry's workflow (with the
-  WebAssembly workload its runner's SDK names).
+  WebAssembly workload its runner's SDK names, which the ahead-of-time publish needs).
 - The README: playing in the browser, what the page keeps and where, and its limits.
 
 ### B6. Grand Inquisitor, files read on demand

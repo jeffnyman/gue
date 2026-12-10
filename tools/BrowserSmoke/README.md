@@ -9,6 +9,11 @@ dotnet publish src/Gue.Web -c Release -o <out>
 node tools\BrowserSmoke\server.mjs <out>\wwwroot 8124
 ```
 
+A publish compiles ahead of time, which takes about two minutes and needs the `wasm-tools`
+workload; `-p:WasmAot=false` publishes interpreted, in seconds, when speed does not matter. Publish
+into an empty folder: one published before keeps its old, fingerprinted runtime files beside the
+new ones.
+
 Python's http.server cuts off the runtime's larger files, which is why there is a server here.
 Then drive the page, picking a game folder the way a person would:
 
@@ -24,8 +29,9 @@ and start it by itself: the manifest is `{ "name": "...", "files": ["...", ...] 
 files.
 
 The steps: `wait:<ms>`, `shot:<png>` of the page, `key:<Key>` (`Enter`, `Escape`, `F5`,
-`ArrowRight`, a letter), `text:<chars>` typed one by one, `click:<x>,<y>` in framebuffer pixels,
-`nav:` to reload the page, `eval:<js>` to print a value, awaited when it is a promise
+`ArrowRight`, a letter), `ctrl:<letter>` with Ctrl held (`ctrl:s`), `text:<chars>` typed one
+by one, `click:<x>,<y>` in framebuffer pixels, `move:<x>,<y>` there without a click, `nav:` to
+reload the page, `eval:<js>` to print a value, awaited when it is a promise
 (`eval:document.querySelector('.status')?.textContent`, `eval:Object.keys(localStorage)`),
 `title`, `files:<css selector>|<path>` to set a file input, and `downloads:<folder>` for where
 the page's downloads go. Steps are separated by semicolons, so an `eval` cannot contain one: put a
