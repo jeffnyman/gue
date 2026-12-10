@@ -893,6 +893,8 @@ Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the sh
   started on Linux; a release's are tried by hand on a Mac.
 - Not yet: the folder dialog when the player is started without a game, as Distaff's and
   Daventry's ask.
+- Every push's Build runs on Windows and Linux only; macOS is `macos.yml`, by hand from the Actions
+  tab and on release tags, as Daventry's: a hosted Mac held each push's run open, waiting.
 
 ## Later
 
