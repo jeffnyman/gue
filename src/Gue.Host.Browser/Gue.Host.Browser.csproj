@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- new in 1.1.0: package validation starts once it is published -->
+    <FirstRelease>1.1.0</FirstRelease>
+    <Description>Browser host for the Gue interpreters: a canvas, Web Audio, keyboard and mouse, and saved games in local storage, as a Blazor component.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <InternalsVisibleTo Include="Gue.Host.Browser.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gue.Core\Gue.Core.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+  </ItemGroup>
+</Project>

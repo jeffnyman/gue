@@ -8,6 +8,7 @@
   <ItemGroup>
     <!-- the engine's internals, for GUE's own libraries, player, tools and tests: the public API is the host contract and the providers -->
     <InternalsVisibleTo Include="Gue.Audio" />
+    <InternalsVisibleTo Include="Gue.Host.Browser" />
     <InternalsVisibleTo Include="Gue.Host.Sdl" />
     <InternalsVisibleTo Include="Gue.Made" />
     <InternalsVisibleTo Include="Gue.ZMachine" />
@@ -16,6 +17,7 @@
     <InternalsVisibleTo Include="MadeDump" />
     <InternalsVisibleTo Include="ZVisionDump" />
     <InternalsVisibleTo Include="Gue.Audio.Tests" />
+    <InternalsVisibleTo Include="Gue.Host.Browser.Tests" />
     <InternalsVisibleTo Include="Gue.Made.Tests" />
     <InternalsVisibleTo Include="Gue.ZMachine.Tests" />
     <InternalsVisibleTo Include="Gue.ZVision.Tests" />

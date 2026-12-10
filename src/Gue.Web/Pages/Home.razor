@@ -1,0 +1,582 @@
+@page "/"
+@using System.Runtime.InteropServices.JavaScript
+@using Gue.Audio.Mt32
+@using Gue.Made
+@using Gue.ZMachine
+@using Gue.ZVision
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>GUE</PageTitle>
+
+<header class="bar">
+    <strong>GUE</strong>
+    <span class="hint">Pick the folder of Return to Zork, Zork Nemesis or Zork: Grand Inquisitor, or an Infocom story file. Nothing leaves your browser.</span>
+</header>
+
+<section class="controls">
+    <label class="pick">
+        <input type="file" id="@PickerId" webkitdirectory multiple @onchange="OnFolderPicked" />
+        <span>Choose a game folder</span>
+    </label>
+
+    <label class="pick" title="An Infocom story file (.z3, .z5, .z6, .dat), with its Blorb (.blb) for Beyond Zork's and Zork Zero's pictures">
+        <input type="file" id="@StoryPickerId" multiple accept="@StoryExtensions" @onchange="OnStoryPicked" />
+        <span>Choose a story file</span>
+    </label>
+
+    <label class="keep" title="Keep the game's files in this browser, so it can be played again without picking the folder">
+        <input type="checkbox" @bind="_keep" /> Keep in this browser
+    </label>
+
+    @if (_status is not null)
+    {
+        <span class="status">@_status</span>
+    }
+
+    @foreach (var game in _games.Take(1))
+    {
+        <button type="button" @onclick="() => PlayAsync(game)" disabled="@(_player?.IsPlaying == true && _playing == game)">@game.Title <small>@game.Variant</small></button>
+    }
+
+    @if (_games.Count > 1)
+    {
+        @* a folder can hold several games or releases (Return to Zork's V1.1 data and its V1.0
+           packed database, or several Zork I stories); the first is the best guess, the others are offered as such *@
+        <span class="hint">also detected as</span>
+        @foreach (var game in _games.Skip(1))
+        {
+            <button type="button" class="alternate" @onclick="() => PlayAsync(game)" disabled="@(_player?.IsPlaying == true && _playing == game)">@game.Title <small>@game.Variant</small></button>
+        }
+    }
+
+    @if (_player?.IsPlaying == true)
+    {
+        <button type="button" @onclick="Stop">Stop</button>
+    }
+
+    <label class="sound" title="Return to Zork's music; the other games have recorded sound">Music
+        <select @bind="_sound" @bind:after="RememberSound">
+            <option value="adlib">AdLib</option>
+            <option value="mt32">Roland MT-32</option>
+        </select>
+    </label>
+
+    @if (_sound == "mt32")
+    {
+        <span class="roms">
+            <span class="hint">@(_mt32RomsFile is { } rf ? $"MT-32 ROMs: {rf.Name}" : "The MT-32 needs the control and PCM ROMs of an MT-32 or CM-32L")</span>
+            <label class="pick small">
+                <input type="file" id="@Mt32RomsPickerId" multiple @onchange="OnMt32RomsPicked" />
+                <span>@(_mt32RomsFile is null ? "Choose the ROM files" : "Change")</span>
+            </label>
+        </span>
+    }
+</section>
+
+<div class="body">
+    <main class="stage">
+        <GuePlayer @ref="_player" Log="_log" OnStopped="OnStopped" />
+    </main>
+
+    <aside class="panels">
+        <details open="@(_kept.Count > 0)">
+            <summary>Your games <span class="hint">@KeptSummary</span></summary>
+            @if (_kept.Count == 0)
+            {
+                <p class="hint">Games picked with "Keep in this browser" on are listed here, ready to play without picking their folder again.</p>
+            }
+            <ul class="list">
+                @foreach (var kept in _kept)
+                {
+                    <li>
+                        <span class="name">@kept.Title <small>@kept.Variant</small></span>
+                        <span class="hint">@kept.Folder, @Size(kept.Bytes)</span>
+                        <span class="actions">
+                            <button type="button" @onclick="() => PlayKeptAsync(kept)">Play</button>
+                            <button type="button" class="quiet" @onclick="() => RemoveKeptAsync(kept)">Remove</button>
+                        </span>
+                    </li>
+                }
+            </ul>
+        </details>
+
+        <details>
+            <summary>Saved games <span class="hint">@SavesSummary</span></summary>
+            <p class="hint">
+                Saved games live in this browser. Download them to keep a copy or to play on in GUE's
+                desktop player (its <code>--saves</code> folder) or in ScummVM; files from either can be imported here.
+            </p>
+            <ul class="list">
+                @foreach (var save in Saves())
+                {
+                    <li>
+                        <span class="name">@save.Name</span>
+                        <span class="hint">@Size(save.Size)</span>
+                        <span class="actions">
+                            <button type="button" @onclick="() => DownloadSave(save.Name)">Download</button>
+                            <button type="button" class="quiet" @onclick="() => DeleteSave(save.Name)">Delete</button>
+                        </span>
+                    </li>
+                }
+            </ul>
+            <label class="pick small">
+                <InputFile OnChange="OnSavesImported" multiple />
+                <span>Import saved games</span>
+            </label>
+        </details>
+    </aside>
+</div>
+
+<footer class="bar">
+    <span class="hint">Click the picture to give it the keyboard. Alt+Enter or F11 for full screen; Ctrl+Alt+Up, Down and M for the volume.</span>
+</footer>
+
+@code {
+    private const string PickerId = "gue-folder";
+    private const string StoryPickerId = "gue-story";
+    private const string StoryExtensions = ".z1,.z2,.z3,.z4,.z5,.z6,.z7,.z8,.dat,.zblorb,.zlb,.blb,.blorb";
+    private const string SoundSettingKey = "gue:setting:sound";
+    private const string Mt32RomsPickerId = "gue-mt32roms";
+    private const string Mt32ControlKey = "mt32-control";
+    private const string Mt32PcmKey = "mt32-pcm";
+
+    private readonly ILog _log = new TextWriterLog(Console.Out, LogLevel.Info);
+    private string _sound = "adlib";
+    private bool _keep = true;
+
+    // the music choice is read when a game starts: Return to Zork plays on the MT-32 when it has
+    // the ROMs, on the AdLib otherwise
+    private EngineRegistry Registry => new EngineRegistry()
+        .Add(new MadeEngineProvider { Log = _log, Mt32Roms = _sound == "mt32" ? _mt32Roms : null })
+        .Add(new ZVisionEngineProvider { Log = _log })
+        .Add(new ZMachineEngineProvider { Log = _log });
+
+    private GuePlayer? _player;
+    private BrowserGameLibrary? _library;
+    private IGameContainer? _container;
+    private IReadOnlyList<DetectedGame> _games = [];
+    private DetectedGame? _playing;
+    private string? _status;
+    private bool _autoPlay;
+
+    // the control ROM's record carries the module's name; the PCM ROM is kept beside it
+    private KeptFile? _mt32RomsFile;
+    private Mt32RomSet? _mt32Roms;
+
+    private IReadOnlyList<LibraryGame> _kept = [];
+    private LibraryGame? _current;
+    private StorageInfo? _storage;
+
+    private string KeptSummary => _kept.Count == 0 ? string.Empty
+        : $"{_kept.Count} {(_kept.Count == 1 ? "game" : "games")}, {Size(_kept.Sum(k => k.Bytes))}" +
+          (_storage is { Quota: > 0 } s ? $" of {Size(s.Quota)} available" : string.Empty);
+
+    private string SavesSummary => Saves() is { Count: > 0 } saves ? saves.Count.ToString() : string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _library = await BrowserGameLibrary.CreateAsync(new Uri(Navigation.BaseUri));
+        await RefreshKeptAsync();
+        _sound = new JsBrowserStorage().Get(SoundSettingKey) is { } sound && sound is "adlib" or "mt32" ? sound : _sound;
+        try
+        {
+            _mt32RomsFile = await _library.GetKeptFileAsync(Mt32ControlKey);
+        }
+        catch (JSException ex)
+        {
+            _log.Warning("web", $"The kept MT-32 ROMs are not available: {ex.Message}");
+        }
+
+        // ?game=<url of a manifest> loads a game from the server: the manifest is a JSON object
+        // with the game's name and the names of its files (with paths for files in subfolders),
+        // which sit next to it
+        var query = System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query);
+        if (query["game"] is { Length: > 0 } manifestUrl)
+        {
+            await LoadFromManifestAsync(manifestUrl);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_autoPlay && _player is not null && _games.Count > 0)
+        {
+            // a game given on the URL starts by itself; the sound waits for the first click or key
+            _autoPlay = false;
+            await PlayAsync(_games[0]);
+            StateHasChanged();
+        }
+    }
+
+    private Task OnFolderPicked(ChangeEventArgs e) => ReadPickedAsync(PickerId);
+
+    private Task OnStoryPicked(ChangeEventArgs e) => ReadPickedAsync(StoryPickerId);
+
+    /// <summary>Reads the files of a folder or of picked story files, finds the game in them and keeps it when asked.</summary>
+    private async Task ReadPickedAsync(string inputId)
+    {
+        if (_library is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var (tree, folder) = await _library.ReadPickedAsync(inputId, Progress());
+            int files = tree.EnumerateFiles().Count();
+            long bytes = tree.EnumerateFiles().Sum(tree.GetLength);
+            _current = null;
+            Detect(tree, $"{files} files, {Size(bytes)}");
+
+            if (_keep && _games.Count > 0)
+            {
+                string found = _status ?? string.Empty;
+                _status = $"Keeping {_games[0].Title} in this browser…";
+                StateHasChanged();
+                var record = LibraryGame.For(_games[0], folder, files, bytes, DateTimeOffset.Now);
+                await _library.KeepAsync(record);
+                _current = record;
+                if (_kept.Count == 0)
+                {
+                    // the first game kept: ask the browser not to clear it when the disk runs low
+                    await _library.RequestPersistenceAsync();
+                }
+
+                await RefreshKeptAsync();
+                _status = $"{found}, kept in this browser";
+            }
+        }
+        catch (JSException ex)
+        {
+            _status = $"Could not keep the game in this browser: {ex.Message}";
+            _log.Error("web", ex.ToString());
+        }
+    }
+
+    private async Task PlayKeptAsync(LibraryGame kept)
+    {
+        if (_library is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var tree = await _library.OpenAsync(kept, Progress());
+            _current = kept;
+            Detect(tree, $"{kept.Files} files, {Size(kept.Bytes)}");
+            if (kept.Choose(_games) is { } game)
+            {
+                await PlayAsync(game);
+            }
+        }
+        catch (JSException ex)
+        {
+            _status = $"Could not read {kept.Title}: {ex.Message}";
+            _log.Error("web", ex.ToString());
+        }
+    }
+
+    private async Task RemoveKeptAsync(LibraryGame kept)
+    {
+        if (_library is null || !BrowserPage.Confirm($"Remove {kept.Title} ({kept.Folder}) from this browser? Its saved games stay."))
+        {
+            return;
+        }
+
+        await _library.DeleteAsync(kept);
+        if (_current?.Id == kept.Id)
+        {
+            _current = null;
+        }
+
+        await RefreshKeptAsync();
+    }
+
+    private async Task RefreshKeptAsync()
+    {
+        if (_library is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _kept = await _library.ListAsync();
+            _storage = await _library.GetStorageInfoAsync();
+        }
+        catch (JSException ex)
+        {
+            // private windows of some browsers have no IndexedDB
+            _kept = [];
+            _log.Warning("web", $"The game library is not available: {ex.Message}");
+        }
+    }
+
+    private async Task LoadFromManifestAsync(string manifestUrl)
+    {
+        try
+        {
+            _status = "Loading…";
+            var manifestUri = new Uri(Http.BaseAddress!, manifestUrl);
+            var manifest = await Http.GetFromJsonAsync<GameManifest>(manifestUri) ?? throw new InvalidDataException("empty manifest");
+            var tree = new MemoryGameContainer(manifest.Name ?? "game");
+            foreach (var name in manifest.Files ?? [])
+            {
+                _status = $"Loading {name}";
+                StateHasChanged();
+                tree.Add(name, await Http.GetByteArrayAsync(new Uri(manifestUri, name)));
+            }
+
+            Detect(tree, $"{manifest.Files?.Count ?? 0} files from {manifestUrl}");
+            _autoPlay = _games.Count > 0;
+        }
+        catch (Exception ex)
+        {
+            _status = $"Could not load {manifestUrl}: {ex.Message}";
+        }
+    }
+
+    /// <summary>Finds the game in the files, at the top of the folder or in a subfolder up to two levels down.</summary>
+    private void Detect(IGameContainer tree, string loaded)
+    {
+        if (Registry.DetectInContainer(tree) is var (container, games))
+        {
+            _container = container;
+            _games = games;
+            _status = container.Folder.Length == 0 ? loaded : $"{loaded}, game data in {container.Folder}";
+        }
+        else
+        {
+            _container = null;
+            _games = [];
+            _status = $"No Return to Zork, Zork Nemesis, Grand Inquisitor or Infocom game found ({loaded})";
+        }
+    }
+
+    private async Task PlayAsync(DetectedGame game)
+    {
+        if (_player is null || _container is null)
+        {
+            return;
+        }
+
+        if (_sound == "mt32" && game.EngineId == "made" && !await EnsureMt32RomsAsync())
+        {
+            _status = "Choose the MT-32 ROM files, or the AdLib";
+            return;
+        }
+
+        try
+        {
+            await _player.PlayAsync(Registry, _container, game);
+            _playing = game;
+            _status = $"Playing {game.Title}";
+            await RememberPlayedAsync(game);
+        }
+        catch (Exception ex) when (ex is not JSException)
+        {
+            _status = ex.Message;
+            _log.Error("web", ex.ToString());
+        }
+    }
+
+    /// <summary>Notes which release of a kept game was played, and when, so the list can put it first.</summary>
+    private async Task RememberPlayedAsync(DetectedGame game)
+    {
+        if (_library is null || _current is null)
+        {
+            return;
+        }
+
+        _current = _current with
+        {
+            Title = game.Title,
+            Variant = game.Variant,
+            EngineId = game.EngineId,
+            GameId = game.GameId,
+            LastPlayed = DateTimeOffset.Now,
+        };
+
+        try
+        {
+            await _library.UpdateAsync(_current);
+            await RefreshKeptAsync();
+        }
+        catch (JSException ex)
+        {
+            _log.Warning("web", $"Could not update the game library: {ex.Message}");
+        }
+    }
+
+    private void Stop() => _player?.Stop();
+
+    private void OnStopped(Exception? error)
+    {
+        _playing = null;
+        _status = error is null ? "Stopped" : $"Stopped: {error.Message}";
+    }
+
+    // ---- music ----
+
+    private void RememberSound() => new JsBrowserStorage().Set(SoundSettingKey, _sound);
+
+    // ---- MT-32 ----
+
+    /// <summary>
+    /// Finds the best pair among the picked files by their contents, whatever they are called, and
+    /// keeps the two images; ROMs dumped a chip at a time are joined first.
+    /// </summary>
+    private async Task OnMt32RomsPicked(ChangeEventArgs e)
+    {
+        if (_library is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var (files, _) = await _library.ReadPickedAsync(Mt32RomsPickerId);
+            var roms = Mt32RomSet.Select(files.EnumerateFiles().Select(files.ReadAllBytes));
+            if (roms is null)
+            {
+                _status = "No complete pair of MT-32 or CM-32L control and PCM ROMs among those files";
+                return;
+            }
+
+            _status = "Keeping the MT-32 ROMs in this browser…";
+            StateHasChanged();
+            await _library.KeepBytesAsync(Mt32PcmKey, roms.Pcm.Info.Description, roms.Pcm.Data);
+            await _library.KeepBytesAsync(Mt32ControlKey, roms.Description, roms.Control.Data);
+            _mt32RomsFile = await _library.GetKeptFileAsync(Mt32ControlKey);
+            _mt32Roms = roms;
+            _status = $"MT-32 ROMs ready: {roms.Description}";
+        }
+        catch (JSException ex)
+        {
+            _status = $"Could not keep the MT-32 ROMs: {ex.Message}";
+        }
+    }
+
+    /// <summary>Reads the kept MT-32 ROMs once; false when there are none.</summary>
+    private async Task<bool> EnsureMt32RomsAsync()
+    {
+        if (_mt32Roms is not null)
+        {
+            return true;
+        }
+
+        if (_library is null || _mt32RomsFile is null)
+        {
+            return false;
+        }
+
+        var control = await _library.ReadKeptFileAsync(Mt32ControlKey);
+        var pcm = await _library.ReadKeptFileAsync(Mt32PcmKey);
+        _mt32Roms = control is null || pcm is null ? null : Mt32RomSet.Select([control, pcm]);
+        if (_mt32Roms is null)
+        {
+            _mt32RomsFile = null;
+        }
+
+        return _mt32Roms is not null;
+    }
+
+    // ---- saved games ----
+
+    private ISaveStore? SaveStore => _player?.Host?.Saves;
+
+    private IReadOnlyList<(string Name, long Size)> Saves()
+    {
+        if (SaveStore is not { } saves)
+        {
+            return [];
+        }
+
+        var list = new List<(string, long)>();
+        foreach (var name in saves.List(string.Empty))
+        {
+            using var stream = saves.OpenRead(name);
+            list.Add((name, stream?.Length ?? 0));
+        }
+
+        return list;
+    }
+
+    private void DownloadSave(string name)
+    {
+        using var stream = SaveStore?.OpenRead(name);
+        if (stream is null)
+        {
+            return;
+        }
+
+        var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        BrowserPage.Download(name, memory.ToArray());
+    }
+
+    private void DeleteSave(string name)
+    {
+        if (BrowserPage.Confirm($"Delete the saved game {name}? This cannot be undone."))
+        {
+            SaveStore?.Delete(name);
+        }
+    }
+
+    private async Task OnSavesImported(InputFileChangeEventArgs e)
+    {
+        if (SaveStore is not { } saves)
+        {
+            _status = "Saved games can be imported once the page has loaded";
+            return;
+        }
+
+        int imported = 0;
+        foreach (var file in e.GetMultipleFiles(maximumFileCount: 1000))
+        {
+            if (saves.List(file.Name).Contains(file.Name, StringComparer.OrdinalIgnoreCase)
+                && !BrowserPage.Confirm($"Replace the saved game {file.Name}?"))
+            {
+                continue;
+            }
+
+            await using var input = file.OpenReadStream(maxAllowedSize: 16 * 1024 * 1024);
+            using var output = saves.OpenWrite(file.Name);
+            await input.CopyToAsync(output);
+            imported++;
+        }
+
+        _status = imported == 1 ? "Imported 1 saved game" : $"Imported {imported} saved games";
+    }
+
+    // ---- helpers ----
+
+    private IProgress<string> Progress() => new InlineProgress(message =>
+    {
+        _status = message;
+        StateHasChanged();
+    });
+
+    private static string Size(long bytes) => bytes switch
+    {
+        >= 1L << 30 => $"{bytes / (double)(1L << 30):0.#} GB",
+        >= 1 << 20 => $"{bytes / (double)(1 << 20):0.#} MB",
+        >= 1 << 10 => $"{bytes / 1024.0:0.#} KB",
+        _ => $"{bytes} bytes",
+    };
+
+    /// <summary>Reports at once, on the caller's thread; Progress&lt;T&gt; would post to later.</summary>
+    private sealed class InlineProgress(Action<string> report) : IProgress<string>
+    {
+        public void Report(string value) => report(value);
+    }
+
+    private sealed class GameManifest
+    {
+        public string? Name { get; set; }
+
+        public List<string>? Files { get; set; }
+    }
+}

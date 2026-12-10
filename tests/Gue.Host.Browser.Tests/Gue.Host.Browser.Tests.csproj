@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gue.Host.Browser\Gue.Host.Browser.csproj" />
+  </ItemGroup>
+</Project>

@@ -3,7 +3,7 @@
   <PropertyGroup Condition="'$(IsPackable)' == 'true'">
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <EnablePackageValidation>true</EnablePackageValidation>
+    <EnablePackageValidation Condition="'$(FirstRelease)' == ''">true</EnablePackageValidation>
   </PropertyGroup>
 
   <!-- symbol packages for the libraries; the tool carries its own pdb files -->
@@ -16,7 +16,9 @@
        member that was there and is not now fails the pack. Move it to each release once that is
        published; a break meant on purpose goes in a CompatibilitySuppressions.xml beside the
        project, for review, until the baseline moves past it -->
-  <PropertyGroup Condition="'$(IsPackable)' == 'true' And '$(PackAsTool)' != 'true'">
+  <!-- a package not yet on nuget.org sets FirstRelease to the version that will publish it, and has
+       nothing to be compared with until then -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true' And '$(PackAsTool)' != 'true' And '$(FirstRelease)' == ''">
     <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>
   </PropertyGroup>
   <!-- GUE's libraries share their internals with one another (InternalsVisibleTo), so a package

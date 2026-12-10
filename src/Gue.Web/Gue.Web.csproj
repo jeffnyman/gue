@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <Description>GUE in the browser: a page that plays Return to Zork, Zork Nemesis, Zork: Grand Inquisitor and Infocom's games from a folder you pick.</Description>
+    <!-- ahead-of-time compilation makes the interpreters several times faster but needs the
+         wasm-tools workload: dotnet workload install wasm-tools, then publish with -p:WasmAot=true -->
+    <RunAOTCompilation Condition="'$(WasmAot)' == 'true'">true</RunAOTCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gue.Made\Gue.Made.csproj" />
+    <ProjectReference Include="..\Gue.ZMachine\Gue.ZMachine.csproj" />
+    <ProjectReference Include="..\Gue.ZVision\Gue.ZVision.csproj" />
+    <ProjectReference Include="..\Gue.Host.Browser\Gue.Host.Browser.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

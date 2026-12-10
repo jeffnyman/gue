@@ -2,10 +2,12 @@
   <Folder Name="/src/">
     <Project Path="src/Gue.Audio/Gue.Audio.csproj" />
     <Project Path="src/Gue.Core/Gue.Core.csproj" />
+    <Project Path="src/Gue.Host.Browser/Gue.Host.Browser.csproj" />
     <Project Path="src/Gue.Host.Sdl/Gue.Host.Sdl.csproj" />
     <Project Path="src/Gue.Made/Gue.Made.csproj" />
     <Project Path="src/Gue.Player/Gue.Player.csproj" />
     <Project Path="src/Gue.ZMachine/Gue.ZMachine.csproj" />
+    <Project Path="src/Gue.Web/Gue.Web.csproj" />
     <Project Path="src/Gue.ZVision/Gue.ZVision.csproj" />
   </Folder>
   <Folder Name="/tools/">
@@ -14,6 +16,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Gue.Audio.Tests/Gue.Audio.Tests.csproj" />
+    <Project Path="tests/Gue.Host.Browser.Tests/Gue.Host.Browser.Tests.csproj" />
     <Project Path="tests/Gue.Made.Tests/Gue.Made.Tests.csproj" />
     <Project Path="tests/Gue.ZMachine.Tests/Gue.ZMachine.Tests.csproj" />
     <Project Path="tests/Gue.ZVision.Tests/Gue.ZVision.Tests.csproj" />
