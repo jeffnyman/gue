@@ -1,0 +1,147 @@
+#nullable enable
+Gue.Host.Browser.BrowserGameLibrary
+Gue.Host.Browser.BrowserGameLibrary.DeleteAsync(Gue.Host.Browser.LibraryGame! game) -> System.Threading.Tasks.Task!
+Gue.Host.Browser.BrowserGameLibrary.DeleteKeptFileAsync(string! key) -> System.Threading.Tasks.Task!
+Gue.Host.Browser.BrowserGameLibrary.GetKeptFileAsync(string! key) -> System.Threading.Tasks.Task<Gue.Host.Browser.KeptFile?>!
+Gue.Host.Browser.BrowserGameLibrary.GetStorageInfoAsync() -> System.Threading.Tasks.Task<Gue.Host.Browser.StorageInfo!>!
+Gue.Host.Browser.BrowserGameLibrary.KeepAsync(Gue.Host.Browser.LibraryGame! game) -> System.Threading.Tasks.Task!
+Gue.Host.Browser.BrowserGameLibrary.KeepBytesAsync(string! key, string! name, byte[]! bytes) -> System.Threading.Tasks.Task!
+Gue.Host.Browser.BrowserGameLibrary.KeepFileAsync(string! key, string! inputId) -> System.Threading.Tasks.Task<Gue.Host.Browser.KeptFile?>!
+Gue.Host.Browser.BrowserGameLibrary.ListAsync() -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Gue.Host.Browser.LibraryGame!>!>!
+Gue.Host.Browser.BrowserGameLibrary.OpenAsync(Gue.Host.Browser.LibraryGame! game, System.IProgress<string!>? progress = null) -> System.Threading.Tasks.Task<Gue.Core.Storage.MemoryGameContainer!>!
+Gue.Host.Browser.BrowserGameLibrary.ReadKeptFileAsync(string! key) -> System.Threading.Tasks.Task<byte[]?>!
+Gue.Host.Browser.BrowserGameLibrary.ReadPickedAsync(string! inputId, System.IProgress<string!>? progress = null) -> System.Threading.Tasks.Task<(Gue.Core.Storage.MemoryGameContainer! Tree, string! Folder)>!
+Gue.Host.Browser.BrowserGameLibrary.RequestPersistenceAsync() -> System.Threading.Tasks.Task<bool>!
+Gue.Host.Browser.BrowserGameLibrary.UpdateAsync(Gue.Host.Browser.LibraryGame! game) -> System.Threading.Tasks.Task!
+Gue.Host.Browser.BrowserHost
+Gue.Host.Browser.BrowserHost.Dispose() -> void
+Gue.Host.Browser.BrowserHost.Engine.get -> Gue.Core.Hosting.Engine?
+Gue.Host.Browser.BrowserHost.Log.get -> Gue.Core.Hosting.ILog!
+Gue.Host.Browser.BrowserHost.Run(Gue.Core.Hosting.Engine! engine) -> void
+Gue.Host.Browser.BrowserHost.Saves.get -> Gue.Core.Storage.ISaveStore!
+Gue.Host.Browser.BrowserHost.Stop() -> void
+Gue.Host.Browser.BrowserHost.Stopped -> System.Action<System.Exception?>?
+Gue.Host.Browser.BrowserHost.Ticks.get -> long
+Gue.Host.Browser.BrowserHostOptions
+Gue.Host.Browser.BrowserHostOptions.AspectRatioCorrection.get -> bool
+Gue.Host.Browser.BrowserHostOptions.AspectRatioCorrection.init -> void
+Gue.Host.Browser.BrowserHostOptions.BrowserHostOptions() -> void
+Gue.Host.Browser.BrowserHostOptions.Log.get -> Gue.Core.Hosting.ILog!
+Gue.Host.Browser.BrowserHostOptions.Log.init -> void
+Gue.Host.Browser.BrowserHostOptions.ModuleUrl.get -> string?
+Gue.Host.Browser.BrowserHostOptions.ModuleUrl.init -> void
+Gue.Host.Browser.BrowserHostOptions.PageTitle.get -> string?
+Gue.Host.Browser.BrowserHostOptions.PageTitle.init -> void
+Gue.Host.Browser.BrowserHostOptions.SampleRate.get -> int
+Gue.Host.Browser.BrowserHostOptions.SampleRate.init -> void
+Gue.Host.Browser.BrowserHostOptions.Saves.get -> Gue.Core.Storage.ISaveStore?
+Gue.Host.Browser.BrowserHostOptions.Saves.init -> void
+Gue.Host.Browser.BrowserHostOptions.Volume.get -> int
+Gue.Host.Browser.BrowserHostOptions.Volume.init -> void
+Gue.Host.Browser.BrowserPage
+Gue.Host.Browser.GuePlayer
+Gue.Host.Browser.GuePlayer.AdditionalAttributes.get -> System.Collections.Generic.Dictionary<string!, object!>?
+Gue.Host.Browser.GuePlayer.AdditionalAttributes.set -> void
+Gue.Host.Browser.GuePlayer.AspectRatioCorrection.get -> bool
+Gue.Host.Browser.GuePlayer.AspectRatioCorrection.set -> void
+Gue.Host.Browser.GuePlayer.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Gue.Host.Browser.GuePlayer.GuePlayer() -> void
+Gue.Host.Browser.GuePlayer.Host.get -> Gue.Host.Browser.BrowserHost?
+Gue.Host.Browser.GuePlayer.IsPlaying.get -> bool
+Gue.Host.Browser.GuePlayer.Log.get -> Gue.Core.Hosting.ILog?
+Gue.Host.Browser.GuePlayer.Log.set -> void
+Gue.Host.Browser.GuePlayer.OnStopped.get -> Microsoft.AspNetCore.Components.EventCallback<System.Exception?>
+Gue.Host.Browser.GuePlayer.OnStopped.set -> void
+Gue.Host.Browser.GuePlayer.PlayAsync(Gue.Core.Hosting.EngineRegistry! registry, Gue.Core.Storage.IGameContainer! game, Gue.Core.Hosting.DetectedGame! detected) -> System.Threading.Tasks.Task!
+Gue.Host.Browser.GuePlayer.Stop() -> void
+Gue.Host.Browser.GuePlayer.Volume.get -> int
+Gue.Host.Browser.GuePlayer.Volume.set -> void
+Gue.Host.Browser.IBrowserStorage
+Gue.Host.Browser.IBrowserStorage.Get(string! key) -> string?
+Gue.Host.Browser.IBrowserStorage.Keys(string! prefix) -> System.Collections.Generic.IEnumerable<string!>!
+Gue.Host.Browser.IBrowserStorage.Remove(string! key) -> void
+Gue.Host.Browser.IBrowserStorage.Set(string! key, string! value) -> void
+Gue.Host.Browser.JsBrowserStorage
+Gue.Host.Browser.JsBrowserStorage.Get(string! key) -> string?
+Gue.Host.Browser.JsBrowserStorage.JsBrowserStorage() -> void
+Gue.Host.Browser.JsBrowserStorage.Keys(string! prefix) -> System.Collections.Generic.IEnumerable<string!>!
+Gue.Host.Browser.JsBrowserStorage.Remove(string! key) -> void
+Gue.Host.Browser.JsBrowserStorage.Set(string! key, string! value) -> void
+Gue.Host.Browser.KeptFile
+Gue.Host.Browser.KeptFile.<Clone>$() -> Gue.Host.Browser.KeptFile!
+Gue.Host.Browser.KeptFile.Deconstruct(out string! Name, out long Size) -> void
+Gue.Host.Browser.KeptFile.Equals(Gue.Host.Browser.KeptFile? other) -> bool
+Gue.Host.Browser.KeptFile.KeptFile(string! Name, long Size) -> void
+Gue.Host.Browser.KeptFile.Name.get -> string!
+Gue.Host.Browser.KeptFile.Name.init -> void
+Gue.Host.Browser.KeptFile.Size.get -> long
+Gue.Host.Browser.KeptFile.Size.init -> void
+Gue.Host.Browser.LibraryGame
+Gue.Host.Browser.LibraryGame.<Clone>$() -> Gue.Host.Browser.LibraryGame!
+Gue.Host.Browser.LibraryGame.Added.get -> System.DateTimeOffset
+Gue.Host.Browser.LibraryGame.Added.init -> void
+Gue.Host.Browser.LibraryGame.Bytes.get -> long
+Gue.Host.Browser.LibraryGame.Bytes.init -> void
+Gue.Host.Browser.LibraryGame.Choose(System.Collections.Generic.IReadOnlyList<Gue.Core.Hosting.DetectedGame!>! detected) -> Gue.Core.Hosting.DetectedGame?
+Gue.Host.Browser.LibraryGame.Deconstruct(out string! Id, out string! Folder, out string! Title, out string! Variant, out string! EngineId, out string! GameId, out int Files, out long Bytes, out System.DateTimeOffset Added, out System.DateTimeOffset? LastPlayed) -> void
+Gue.Host.Browser.LibraryGame.EngineId.get -> string!
+Gue.Host.Browser.LibraryGame.EngineId.init -> void
+Gue.Host.Browser.LibraryGame.Equals(Gue.Host.Browser.LibraryGame? other) -> bool
+Gue.Host.Browser.LibraryGame.Files.get -> int
+Gue.Host.Browser.LibraryGame.Files.init -> void
+Gue.Host.Browser.LibraryGame.Folder.get -> string!
+Gue.Host.Browser.LibraryGame.Folder.init -> void
+Gue.Host.Browser.LibraryGame.GameId.get -> string!
+Gue.Host.Browser.LibraryGame.GameId.init -> void
+Gue.Host.Browser.LibraryGame.Id.get -> string!
+Gue.Host.Browser.LibraryGame.Id.init -> void
+Gue.Host.Browser.LibraryGame.LastPlayed.get -> System.DateTimeOffset?
+Gue.Host.Browser.LibraryGame.LastPlayed.init -> void
+Gue.Host.Browser.LibraryGame.LibraryGame(string! Id, string! Folder, string! Title, string! Variant, string! EngineId, string! GameId, int Files, long Bytes, System.DateTimeOffset Added, System.DateTimeOffset? LastPlayed = null) -> void
+Gue.Host.Browser.LibraryGame.Title.get -> string!
+Gue.Host.Browser.LibraryGame.Title.init -> void
+Gue.Host.Browser.LibraryGame.Variant.get -> string!
+Gue.Host.Browser.LibraryGame.Variant.init -> void
+Gue.Host.Browser.LocalStorageSaveStore
+Gue.Host.Browser.LocalStorageSaveStore.Delete(string! name) -> bool
+Gue.Host.Browser.LocalStorageSaveStore.List(string! prefix) -> System.Collections.Generic.IReadOnlyList<string!>!
+Gue.Host.Browser.LocalStorageSaveStore.LocalStorageSaveStore(Gue.Host.Browser.IBrowserStorage! storage, string! keyPrefix = "gue:save:") -> void
+Gue.Host.Browser.LocalStorageSaveStore.OpenRead(string! name) -> System.IO.Stream?
+Gue.Host.Browser.LocalStorageSaveStore.OpenWrite(string! name) -> System.IO.Stream!
+Gue.Host.Browser.MemoryBrowserStorage
+Gue.Host.Browser.MemoryBrowserStorage.Get(string! key) -> string?
+Gue.Host.Browser.MemoryBrowserStorage.Keys(string! prefix) -> System.Collections.Generic.IEnumerable<string!>!
+Gue.Host.Browser.MemoryBrowserStorage.MemoryBrowserStorage() -> void
+Gue.Host.Browser.MemoryBrowserStorage.Remove(string! key) -> void
+Gue.Host.Browser.MemoryBrowserStorage.Set(string! key, string! value) -> void
+Gue.Host.Browser.StorageInfo
+Gue.Host.Browser.StorageInfo.<Clone>$() -> Gue.Host.Browser.StorageInfo!
+Gue.Host.Browser.StorageInfo.Deconstruct(out long Usage, out long Quota, out bool Persisted) -> void
+Gue.Host.Browser.StorageInfo.Equals(Gue.Host.Browser.StorageInfo? other) -> bool
+Gue.Host.Browser.StorageInfo.Persisted.get -> bool
+Gue.Host.Browser.StorageInfo.Persisted.init -> void
+Gue.Host.Browser.StorageInfo.Quota.get -> long
+Gue.Host.Browser.StorageInfo.Quota.init -> void
+Gue.Host.Browser.StorageInfo.StorageInfo(long Usage, long Quota, bool Persisted) -> void
+Gue.Host.Browser.StorageInfo.Usage.get -> long
+Gue.Host.Browser.StorageInfo.Usage.init -> void
+override Gue.Host.Browser.KeptFile.Equals(object? obj) -> bool
+override Gue.Host.Browser.KeptFile.GetHashCode() -> int
+override Gue.Host.Browser.KeptFile.ToString() -> string!
+override Gue.Host.Browser.LibraryGame.Equals(object? obj) -> bool
+override Gue.Host.Browser.LibraryGame.GetHashCode() -> int
+override Gue.Host.Browser.LibraryGame.ToString() -> string!
+override Gue.Host.Browser.StorageInfo.Equals(object? obj) -> bool
+override Gue.Host.Browser.StorageInfo.GetHashCode() -> int
+override Gue.Host.Browser.StorageInfo.ToString() -> string!
+static Gue.Host.Browser.BrowserGameLibrary.CreateAsync(System.Uri! baseUri) -> System.Threading.Tasks.Task<Gue.Host.Browser.BrowserGameLibrary!>!
+static Gue.Host.Browser.BrowserHost.CreateAsync(string! canvasId, Gue.Host.Browser.BrowserHostOptions? options = null) -> System.Threading.Tasks.Task<Gue.Host.Browser.BrowserHost!>!
+static Gue.Host.Browser.BrowserPage.Confirm(string! text) -> bool
+static Gue.Host.Browser.BrowserPage.Download(string! name, byte[]! bytes) -> void
+static Gue.Host.Browser.KeptFile.operator !=(Gue.Host.Browser.KeptFile? left, Gue.Host.Browser.KeptFile? right) -> bool
+static Gue.Host.Browser.KeptFile.operator ==(Gue.Host.Browser.KeptFile? left, Gue.Host.Browser.KeptFile? right) -> bool
+static Gue.Host.Browser.LibraryGame.For(Gue.Core.Hosting.DetectedGame! game, string! folder, int files, long bytes, System.DateTimeOffset now) -> Gue.Host.Browser.LibraryGame!
+static Gue.Host.Browser.LibraryGame.operator !=(Gue.Host.Browser.LibraryGame? left, Gue.Host.Browser.LibraryGame? right) -> bool
+static Gue.Host.Browser.LibraryGame.operator ==(Gue.Host.Browser.LibraryGame? left, Gue.Host.Browser.LibraryGame? right) -> bool
+static Gue.Host.Browser.StorageInfo.operator !=(Gue.Host.Browser.StorageInfo? left, Gue.Host.Browser.StorageInfo? right) -> bool
+static Gue.Host.Browser.StorageInfo.operator ==(Gue.Host.Browser.StorageInfo? left, Gue.Host.Browser.StorageInfo? right) -> bool

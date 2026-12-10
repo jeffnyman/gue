@@ -51,7 +51,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
 | Z-MACHINE | ZM0 to ZM3 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected and played in the window with saves: versions 1 to 5, Beyond Zork with its title, map, colours and mouse, and Zork Zero with its pictures, windows and mouse; and a text-only transcript. | Nothing known. |
-| Browser host | B0 to B4 done: the page, compiled ahead of time, plays Return to Zork, Zork Nemesis and the Infocom stories, keeps games and saves; see "Browser host stages". | B5, the package and the published page; Grand Inquisitor later, in B6. |
+| Browser host | B0 to B5 done: the page, compiled ahead of time, plays Return to Zork, Zork Nemesis and the Infocom stories, keeps games and saves; `Gue.Host.Browser` is the eighth package, and the page goes to GitHub Pages with each release; see "Browser host stages". | Pages to be switched on in the repository's settings, then a v1.1.0 tag; Grand Inquisitor later, in B6. |
 
 ## Game data
 
@@ -1089,13 +1089,28 @@ Chosen:
   2.4 ms turning a panorama; Return to Zork 0.2 to 0.3 ms; Zork I 0.1 ms. Sound never ran short.
 - The smoke tool gained `ctrl:<letter>` and `move:<x>,<y>`.
 
-### B5. Packages and the published page
+### B5. Packages and the published page: done (2026-12-10)
 
-- `Gue.Host.Browser` as the eighth package: new public API, so 1.1.0, documented and guarded by the
-  `PublicAPI` files as the other libraries are.
-- `Gue.Web` on GitHub Pages from release tags and by hand, as Daventry's workflow (with the
-  WebAssembly workload its runner's SDK names, which the ahead-of-time publish needs).
-- The README: playing in the browser, what the page keeps and where, and its limits.
+- `Gue.Host.Browser` is the eighth package, first released as 1.1.0 (`FirstRelease`, so it is
+  validated against nothing until then). Its public API, 146 entries, is in
+  `PublicAPI.Unshipped.txt`, guarded by the analyzer as the other libraries are. `GuePlayer` is
+  sealed: a page places it rather than deriving from it, and the render tree the Razor compiler
+  generates stays out of the API (the analyzer called its unannotated `BuildRenderTree` RS0041
+  otherwise).
+- `.github/workflows/pages.yml` publishes `Gue.Web` to GitHub Pages on each `v*` tag and by hand,
+  as Daventry's does: the WebAssembly workload its runner's SDK names, the publish (compiled
+  ahead of time), a check that the runtime has the 4 GB ceiling, and the `<base>` element
+  rewritten for `/gue/`. Checked by hand: the page served from `/gue/` with its base rewritten
+  loads, keeps Zork I and plays it.
+- The README and the NuGet page: playing in the browser, `Gue.Host.Browser` beside the SDL host,
+  an "In the browser" section (what to pick, the music, what is kept and where, memory, the
+  ahead-of-time publish), and the browser's limits: Grand Inquisitor's DVD image, no touch input.
+  `PackageReleaseNotes` are written for 1.1.0.
+- Checked: all seven libraries pack as 1.1.0, the six released ones validated against 1.0.0; the
+  browser package carries `gue.js` as a static web asset and depends on `Gue.Core` [1.1.0].
+- Left to do by hand, once: Settings > Pages > Source: GitHub Actions, and Settings >
+  Environments > github-pages allowing tags matching `v*` to deploy. Then the `v1.1.0` tag
+  publishes the packages, the release and the page.
 
 ### B6. Grand Inquisitor, files read on demand
 

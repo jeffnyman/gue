@@ -13,5 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Gue.Core\Gue.Core.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
   </ItemGroup>
 </Project>

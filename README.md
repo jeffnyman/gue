@@ -55,6 +55,10 @@ Taken by the headless player from the games' own data, at their native sizes: Re
 
 ## Installing
 
+**To play without installing anything**, open [jeffnyman.github.io/gue](https://jeffnyman.github.io/gue/) in a desktop
+browser and pick a game's folder or a story file. The page is this repository's browser host,
+published with every release; the game's files stay in your browser (see [In the browser](#in-the-browser)).
+
 The player is a download for each system, and also a dotnet tool; the engines are libraries, all
 on nuget.org. The player is run from a terminal (PowerShell or Windows Terminal on Windows,
 Terminal on macOS).
@@ -98,7 +102,8 @@ Gue.Player` removes it. `gue --help` lists the options.
 
 ### The library
 
-The engines, each with the host contract (`Gue.Core`) it runs behind:
+The engines, each with the host contract (`Gue.Core`) it runs behind, and a host for a window
+(`Gue.Host.Sdl`) or a web page (`Gue.Host.Browser`) if it shows the game:
 
 ```
 dotnet add package Gue.Made
@@ -152,11 +157,39 @@ gue <game> --headless 3600 --click 3000:320,352 --screenshot end.png --wav sound
 presses a key at a tick (`F2`, `Escape`, `Return`, or a character). For a Z-machine game,
 `--transcript FILE` runs it with no screen at all and writes its text (`-` for the console).
 
+## In the browser
+
+The page is published at [jeffnyman.github.io/gue](https://jeffnyman.github.io/gue/) with every release tag
+(`.github/workflows/pages.yml`). To run it yourself:
+
+```
+dotnet run --project src/Gue.Web                # a development server with the page
+dotnet publish src/Gue.Web -c Release -o out    # static files for any web server
+```
+
+- Pick a game's folder (Return to Zork's or Zork Nemesis's; for the ScummVM editions, the
+  `scummvm` folder), or an Infocom story file with its Blorb file if it has one. Click the picture
+  to give it the keyboard; the keys and the mouse are the desktop's.
+- Music offers the AdLib or the Roland MT-32 for Return to Zork; the MT-32 asks for its ROM files
+  once (pick them all, and the page finds the pair) and keeps them in the browser.
+- With "Keep in this browser" on (the default), a picked game is stored and listed under "Your
+  games" for next time. Zork Nemesis takes 1.4 GB of the browser's storage.
+- Saves are kept in the browser's local storage. The "Saved games" panel downloads them, for the
+  desktop player's `--saves` folder or ScummVM's, and imports them from either.
+- A game's files are held in memory while it plays; the page has up to 4 GB of it, less on some
+  machines. A publish is compiled ahead of time, which Zork Nemesis needs to keep up; that takes a
+  few minutes and the `wasm-tools` workload (`dotnet workload install wasm-tools`), and
+  `-p:WasmAot=false` publishes without it.
+- The engines log to the browser console, where the host also prints its ticks per second;
+  `gueAudio` in the console shows whether sound is flowing (`state`, chunks `pushed` and
+  `audible`, `peak`, `underruns`).
+
 ## Using the library
 
 Each engine is a provider. An `EngineRegistry` of them finds the games at a path (a game's folder,
 a disc image, or a story file) and creates the engine for one, which a host then runs: the
-`HeadlessHost` here, or `Gue.Host.Sdl`'s `SdlHost` for a window.
+`HeadlessHost` here, `Gue.Host.Sdl`'s `SdlHost` for a window, or `Gue.Host.Browser`'s
+`GuePlayer` component in a Blazor WebAssembly page.
 
 ```csharp
 using Gue.Core.Hosting;
@@ -190,7 +223,8 @@ the others at its own version exactly.
 ## Status
 
 The three graphical games play in the window, with their saves. The Z-machine games play in the
-window too, versions 1 to 6, with Beyond Zork's and Zork Zero's pictures and the mouse.
+window too, versions 1 to 6, with Beyond Zork's and Zork Zero's pictures and the mouse. In the
+browser, Return to Zork, Zork Nemesis and the Z-machine games play as they do in the window.
 [ROADMAP.md](ROADMAP.md) has the stages, what is in scope and what is not.
 
 ## Known limitations
@@ -202,6 +236,10 @@ window too, versions 1 to 6, with Beyond Zork's and Zork Zero's pictures and the
   Richard Scarry discs) are not played: GUE is for the Zork games.
 - **Return to Zork's floppy release and demo** are recognised, but have not been played: only its
   CD releases have.
+- **Grand Inquisitor in the browser**: its DVD image (4.6 GB) is more than the page can hold, and
+  the page refuses it; it plays in the window. Reading its files as the game asks for them is
+  planned.
+- **The browser** has no touch input, so the page wants a desktop's keyboard and mouse.
 - **The Z-Vision games' panoramas** can differ from one system to another in a few pixels, by a
   few shades: they are warped with the system's own floating-point maths, whose last digits
   differ between Windows, Linux and macOS. Everything else GUE draws and plays is the same, to the
@@ -226,6 +264,8 @@ A tag (`v1.1.0`) publishes the packages to nuget.org and makes the tag's GitHub 
 notes from `PackageReleaseNotes` and the four players attached, built by
 `.github/workflows/players.yml` on Windows and Linux (the macOS ones too, signed for Apple silicon
 by the .NET SDK there).
+The same tag publishes the browser page to GitHub Pages (`.github/workflows/pages.yml`), compiled
+ahead of time.
 
 ## Author
 

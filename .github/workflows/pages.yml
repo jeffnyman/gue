@@ -1,0 +1,77 @@
+# Publishes the browser page (src/Gue.Web) to GitHub Pages, at
+# https://<owner>.github.io/<repository>/, on every release tag and by hand from the Actions tab.
+# A publish of the page is compiled ahead of time (ROADMAP, B3 and B4): Zork Nemesis needs it to
+# keep up, and the 4 GB memory ceiling is set where the runtime is linked.
+#
+# One-time setup, in the repository's settings:
+#   - Settings > Pages > Source: GitHub Actions
+#   - Settings > Environments > github-pages: allow tags matching v* to deploy, besides main
+name: Pages
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write      # deploy to Pages
+  id-token: write   # the deployment proves where it came from with the workflow's OIDC token
+
+# one deployment at a time, and a newer one waits rather than cancelling one under way
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      # ahead-of-time compilation to WebAssembly needs the wasm-tools workload for net10.0. The
+      # runner's newest SDK builds the project (11.0 on the image of 2026-12, beside the 10.0 that
+      # setup-dotnet adds), and a newer SDK names the workload for an older target wasm-tools-net10
+      - name: WebAssembly tools
+        run: |
+          major=$(dotnet --version | cut -d. -f1)
+          if [ "$major" = "10" ]; then workload=wasm-tools; else workload=wasm-tools-net10; fi
+          echo "SDK $(dotnet --version): installing $workload"
+          dotnet workload install $workload
+
+      - name: Publish
+        run: dotnet publish src/Gue.Web -c Release -o site
+
+      # the published runtime must be the ahead-of-time one with the 4 GB ceiling, not a fallback
+      - name: Check the runtime
+        run: |
+          grep -q 4294901760 site/wwwroot/_framework/dotnet.native.*.js || { echo "the runtime does not have the 4 GB memory ceiling"; exit 1; }
+
+      # a project site is served from /<repository>/, not from the root; the page resolves
+      # everything through NavigationManager.BaseUri, so the base element is all that changes.
+      # 404.html is the page again, so a link with a path still opens it.
+      - name: Base path
+        run: |
+          base="/${{ github.event.repository.name }}/"
+          sed -i "s|<base href=\"/\" />|<base href=\"$base\" />|" site/wwwroot/index.html
+          grep -q "<base href=\"$base\" />" site/wwwroot/index.html || { echo "base element not rewritten"; exit 1; }
+          cp site/wwwroot/index.html site/wwwroot/404.html
+          touch site/wwwroot/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
