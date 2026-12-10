@@ -1,0 +1,80 @@
+# Builds the standalone players, one file each with the .NET runtime and SDL inside, for Windows,
+# Linux and macOS. The publish workflow calls it for a release, which carries them; run it by hand
+# from the Actions tab to try the players without publishing anything.
+name: Players
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version, with or without its v"
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to stamp, for example 1.1.0-test"
+        type: string
+        required: true
+        default: "0.0.0-test"
+
+permissions:
+  contents: read
+
+jobs:
+  # the macOS players are built on Linux: the .NET 10 SDK gives them the ad-hoc signature Apple
+  # silicon requires on any system, and a tar.gz made on Linux keeps the executable bit. GitHub's
+  # hosted Macs are scarce, and a job waiting for one held Distaff's v1.1.0 release back until it
+  # was cancelled; built here, a release waits on no Mac. They cannot be started here, so a release's
+  # Mac players are tried by hand on a Mac.
+  players:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: windows, rids: win-x64 }
+          - { os: ubuntu-latest, name: linux, rids: linux-x64 }
+          - { os: ubuntu-latest, name: macos, rids: "osx-arm64 osx-x64" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          $version = "${{ inputs.version }}" -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "not a version: $version" }
+          New-Item -ItemType Directory -Force artifacts/players | Out-Null
+          foreach ($rid in "${{ matrix.rids }}".Split(' ')) {
+            $out = "artifacts/player-$rid"
+            dotnet publish src/Gue.Player -c Release -r $rid -o $out -p:Version=$version
+            if ($LASTEXITCODE -ne 0) { throw "publishing the $rid player failed" }
+
+            # it starts: its version, without a window (the macOS players cannot run on Linux)
+            if ($rid -notlike 'osx-*') {
+              $exe = if ($rid -like 'win-*') { "$out/gue.exe" } else { "$out/gue" }
+              & $exe --version
+              if ($LASTEXITCODE -ne 0) { throw "the $rid player did not start" }
+            }
+
+            # the executable alone (the libraries' symbol files stay behind) and the licence
+            $name = "gue-$version-$rid"
+            Copy-Item LICENSE "$out/LICENSE"
+            Push-Location $out
+            if ($rid -like 'win-*') {
+              Compress-Archive -Path gue.exe, LICENSE -DestinationPath "../players/$name.zip"
+            } else {
+              tar -czf "../players/$name.tar.gz" gue LICENSE
+            }
+            Pop-Location
+          }
+
+          Get-ChildItem artifacts/players
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: player-${{ matrix.name }}
+          path: artifacts/players

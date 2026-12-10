@@ -11,6 +11,19 @@
     <Description>Command line player for Return to Zork, Zork Nemesis, Zork: Grand Inquisitor and Infocom's Z-machine games: dotnet tool install -g Gue.Player, then gue &lt;game folder or story file&gt;.</Description>
   </PropertyGroup>
 
+  <!-- published for a platform (dotnet publish -c Release -r win-x64), the player is one file that
+       needs nothing installed: the runtime, SDL3 and the engines inside, compressed. As
+       Daventry's, it is not trimmed. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+
   <!-- SDL3 ships native libraries for every platform; a desktop tool does not need the Android
        and iOS ones, which are most of the package -->
   <Target Name="GueTrimMobileNatives" AfterTargets="ComputeResolvedFilesToPublishList">

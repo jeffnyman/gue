@@ -877,6 +877,23 @@ Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the sh
   baseline is 1.0.0 since, and `DetectedGame.GameFile` is in `Gue.Core`'s
   `PublicAPI.Shipped.txt`.
 
+## Releases on GitHub
+
+- Every tag has a GitHub release: 0.1.0-alpha, 0.2.0-alpha and 1.0.0 were made afterwards from
+  their tags' `PackageReleaseNotes`, with how to install that version. From the next tag on,
+  `publish.yml` makes the release itself, after the packages are pushed: the notes, how to play
+  and install, and the players and packages attached; a version with a suffix is a prerelease.
+- The players: `players.yml` publishes `gue` as one self-contained file (the runtime, SDL3 and the
+  engines inside, compressed; not trimmed, as Daventry's is not) for win-x64, linux-x64, osx-arm64
+  and osx-x64. All four are built on Windows and Linux: the .NET 10 SDK gives the macOS ones the
+  ad-hoc signature Apple silicon requires on any system (checked: the osx-arm64 player carries its
+  LC_CODE_SIGNATURE), so a release waits on no hosted Mac, which held Distaff's v1.1.0 back.
+- Checked: the four players publish without a warning, the Windows one reports its version, and
+  the release step reads the notes from `Directory.Build.props`. The macOS players cannot be
+  started on Linux; a release's are tried by hand on a Mac.
+- Not yet: the folder dialog when the player is started without a game, as Distaff's and
+  Daventry's ask.
+
 ## Later
 
 - A browser host, modelled on Daventry's `Host.Browser`, once the SDL player is solid.

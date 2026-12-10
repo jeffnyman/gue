@@ -46,11 +46,20 @@ Taken by the headless player from the games' own data, at their native sizes: Re
 
 ## Installing
 
-The player is a dotnet tool, and the engines libraries, all on nuget.org. The player is installed
-and run from a terminal (PowerShell or Windows Terminal on Windows, Terminal on macOS) with .NET's
-own `dotnet` command.
+The player is a download for each system, and also a dotnet tool; the engines are libraries, all
+on nuget.org. The player is run from a terminal (PowerShell or Windows Terminal on Windows,
+Terminal on macOS).
 
 ### The player
+
+The simplest way: download the player for your system from the
+[latest release](https://github.com/jeffnyman/gue/releases/latest) (Windows, Linux, and macOS for
+Apple silicon or Intel) and unpack it. It needs nothing else installed: from a terminal in the
+folder it was unpacked to, `gue <game folder, .iso or story file>` plays a game. On macOS the
+player is not notarised: run `xattr -d com.apple.quarantine gue` once after unpacking, then
+`./gue`. The release notes say more.
+
+Or, with .NET, install it as a .NET tool, which `dotnet tool update` keeps current:
 
 1. Install the .NET 10 SDK, once, from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0)
    (the SDK, not just the runtime: installing a tool needs the SDK). From a terminal instead:
