@@ -86,13 +86,28 @@ internal static class Program
             return 2;
         }
 
+        // started with no game, as a double-clicked program is: ask for a folder, unless the options
+        // are for the console or there is no display to ask on
+        bool picking = options.GamePath is null;
+        if (picking && (options.ListOnly || options.Headless is not null || !SdlDialogs.Available()))
+        {
+            PrintUsage();
+            return 2;
+        }
+
         var log = new TextWriterLog(Console.Error, options.Verbose || options.Trace ? LogLevel.Debug : LogLevel.Info);
         var registry = new EngineRegistry()
             .Add(new MadeEngineProvider { Log = log })
             .Add(new ZVisionEngineProvider { Log = log })
             .Add(new ZMachineEngineProvider { Log = log });
 
-        var found = registry.DetectAt(options.GamePath!);
+        options.GamePath ??= PickGame(registry);
+        if (options.GamePath is null)
+        {
+            return 0;
+        }
+
+        var found = registry.DetectAt(options.GamePath);
         if (found.Count == 0)
         {
             Console.Error.WriteLine($"No supported game found in {options.GamePath}.");
@@ -118,7 +133,7 @@ internal static class Program
             .FirstOrDefault(f => options.GameId is null || f.Game.GameId.Equals(options.GameId, StringComparison.OrdinalIgnoreCase));
         if (detected is null)
         {
-            Console.Error.WriteLine($"No game '{options.GameId}' in {options.GamePath}; --list shows what is there.");
+            Fail(picking, $"No game '{options.GameId}' in {options.GamePath}; --list shows what is there.");
             return 1;
         }
 
@@ -129,7 +144,7 @@ internal static class Program
             mt32Roms = Directory.Exists(options.Mt32Roms) ? Mt32RomSet.FromDirectory(options.Mt32Roms, options.Mt32Model) : null;
             if (mt32Roms is null)
             {
-                Console.Error.WriteLine($"No complete pair of MT-32 or CM-32L control and PCM ROMs in {options.Mt32Roms}");
+                Fail(picking, $"No complete pair of MT-32 or CM-32L control and PCM ROMs in {options.Mt32Roms}");
                 return 1;
             }
 
@@ -156,7 +171,68 @@ internal static class Program
         return 0;
     }
 
-    /// <summary>The games at a path: a folder or disc as the registry finds them, or one story file.</summary>
+    /// <summary>
+    /// Asks for a game folder until one has a game in it or the player gives up: the folder, or
+    /// null. The dialog opens where the last game was found.
+    /// </summary>
+    private static string? PickGame(EngineRegistry registry)
+    {
+        var remembered = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "gue", "last-folder.txt");
+        string? last = null;
+        try
+        {
+            last = File.Exists(remembered) ? File.ReadAllText(remembered).Trim() : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        try
+        {
+            while (SdlDialogs.PickFolder(last) is { } folder)
+            {
+                last = folder;
+                if (registry.DetectAt(folder).Count > 0)
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(remembered)!);
+                        File.WriteAllText(remembered, folder);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                    }
+
+                    return folder;
+                }
+
+                if (!SdlDialogs.Ask(
+                    "GUE",
+                    $"No Return to Zork, Zork Nemesis, Grand Inquisitor or Infocom game was found in {folder} or its subfolders.",
+                    "Choose another folder",
+                    "Quit"))
+                {
+                    break;
+                }
+            }
+
+            return null;
+        }
+        finally
+        {
+            SdlDialogs.Close();
+        }
+    }
+
+    /// <summary>Reports an error on the console, and in a message box when the game was picked, as a double-clicked player's console goes unread.</summary>
+    private static void Fail(bool picking, string message)
+    {
+        Console.Error.WriteLine(message);
+        if (picking)
+        {
+            SdlDialogs.ShowError("GUE", message);
+        }
+    }
 
     /// <summary>
     /// The game's icon, carried in the player, named by the first part of the game's ID: every
@@ -452,7 +528,8 @@ internal static class Program
             }
         }
 
-        return options.GamePath is not null && (Directory.Exists(options.GamePath) || File.Exists(options.GamePath)) ? options : null;
+        // no path at all is allowed: the player then asks for a folder
+        return options.GamePath is null || Directory.Exists(options.GamePath) || File.Exists(options.GamePath) ? options : null;
     }
 
     /// <summary>The player's version, as its package is numbered: <c>0.2.0-alpha</c>, without the commit the build adds after a plus.</summary>
@@ -471,6 +548,7 @@ internal static class Program
         Console.Error.WriteLine("""
             usage: gue <game folder, .iso or Z-code story file> [options]
                    gue --version
+              with no game, asks for a folder in the system's folder dialog
               --list                  show the games found and stop
               --game ID               run this game when there are several (rtz, znemesis, zgi, zork1-r88)
               --scale N               window scale (default 3, or 1 for a Z-machine game)

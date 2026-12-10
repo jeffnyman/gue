@@ -45,7 +45,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 
 | Area | Where it stands | Main open items |
 |---|---|---|
-| Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.ZMachine`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. CI on Windows, Linux and macOS; NuGet packages published from a tag, as Maniacal's. | The first release. |
+| Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.ZMachine`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. CI on Windows, Linux and macOS; NuGet packages published from a tag, as Maniacal's; 1.0.0 on nuget.org, with players for each platform on the GitHub releases. | The browser host (see "Later"). |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, sounds, music, `.red` unpacking; every resource in the RTZ archive decodes. | Nothing. |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
@@ -891,10 +891,31 @@ Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the sh
 - Checked: the four players publish without a warning, the Windows one reports its version, and
   the release step reads the notes from `Directory.Build.props`. The macOS players cannot be
   started on Linux; a release's are tried by hand on a Mac.
-- Not yet: the folder dialog when the player is started without a game, as Distaff's and
-  Daventry's ask.
+- The folder dialog: see "The player asks for a folder".
 - Every push's Build runs on Windows and Linux only; macOS is `macos.yml`, by hand from the Actions
   tab and on release tags, as Daventry's: a hosted Mac held each push's run open, waiting.
+
+## The player asks for a folder (2026-12-10)
+
+- Started with no game, as a double-clicked program is, `gue` opens the system's folder dialog
+  through SDL (`SdlDialogs` in `Gue.Host.Sdl`, copied from Daventry's: `SDL_ShowOpenFolderDialog`,
+  its callback awaited while the events are pumped, and SDL's message boxes). It is internal,
+  visible to the player only, so the libraries' public API is unchanged. A folder with no game
+  brings a message with "Choose another folder" and "Quit"; Cancel quits. The folder a game was
+  found in is kept in `gue/last-folder.txt` in the user's application data, beside the saves, and
+  the dialog opens there next time. An unknown `--game` or MT-32 ROM folder given with a picked
+  game is reported in a message box as well as on the console.
+- The dialog asks for folders only: a story file or the DVD image is still named on the command
+  line, or found by picking the folder that holds it.
+- `--list` and `--headless` without a game still print the usage, as does a machine with no
+  display (SDL's video does not start, as over SSH).
+- Checked on Windows 11, the dialog driven through UI Automation and window messages: a folder
+  without a game, the message, "Choose another folder", Return to Zork's `scummvm` folder, which
+  opened in the window and was remembered; then a new start, the dialog on that folder, and Cancel,
+  which exits with 0. Not checked: Linux (the dialog goes through the desktop portal or zenity)
+  and macOS.
+- On Windows the player is still a console program, so a double-click also opens a console
+  window, where its log goes.
 
 ## Later
 

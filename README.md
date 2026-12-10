@@ -119,7 +119,9 @@ GUE ships no game data: point it at a game as it came on its disc, or as ScummVM
 
 ## Running
 
-`gue <game>` plays the game in a window. `gue <folder> --list` lists the games a folder holds;
+`gue <game>` plays the game in a window. Started with no game, as it is when double-clicked, it
+asks for a folder in the system's folder dialog, which opens where the last game was found.
+`gue <folder> --list` lists the games a folder holds;
 when it holds more than one, `--game ID` picks one (`rtz`, `znemesis`, `zgi`, `zork1-r88`).
 
 | Option | What it does |
