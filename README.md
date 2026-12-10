@@ -53,9 +53,51 @@ Taken by the headless player from the games' own data, at their native sizes: Re
 </tr>
 </table>
 
-## Getting started
+## Installing
 
-### Game data
+The player is a dotnet tool, and the engines libraries, all on nuget.org. The player is installed
+and run from a terminal (PowerShell or Windows Terminal on Windows, Terminal on macOS) with .NET's
+own `dotnet` command.
+
+### The player
+
+1. Install the .NET 10 SDK, once, from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0)
+   (the SDK, not just the runtime: installing a tool needs the SDK). From a terminal instead:
+   `winget install Microsoft.DotNet.SDK.10` on Windows, `brew install --cask dotnet-sdk` on macOS
+   with Homebrew; on Linux, see
+   [Install .NET on Linux](https://learn.microsoft.com/dotnet/core/install/linux) for your
+   distribution. `dotnet --version` should then print 10 or later.
+2. Install the player:
+
+   ```
+   dotnet tool install -g Gue.Player
+   ```
+
+3. Play, pointing it at a game's folder, a disc image or a story file (see [Game data](#game-data)):
+
+   ```
+   gue <game folder, .iso or story file>
+   ```
+
+If the terminal says `gue` is not found, open a new one: the first tool installed adds .NET's
+tools folder (`%USERPROFILE%\.dotnet\tools`, `~/.dotnet/tools`) to the path, and a terminal
+already open does not see that. On macOS and Linux with zsh, if a new terminal still does not
+find it, `dotnet tool install` printed the line to add to `~/.zprofile`.
+
+`dotnet tool update -g Gue.Player` moves to the latest release, and `dotnet tool uninstall -g
+Gue.Player` removes it. `gue --help` lists the options.
+
+### The library
+
+The engines, each with the host contract (`Gue.Core`) it runs behind:
+
+```
+dotnet add package Gue.Made
+dotnet add package Gue.ZVision
+dotnet add package Gue.ZMachine
+```
+
+## Game data
 
 GUE ships no game data: point it at a game as it came on its disc, or as ScummVM keeps it.
 
@@ -66,17 +108,10 @@ GUE ships no game data: point it at a game as it came on its disc, or as ScummVM
 | Zork: Grand Inquisitor | The game's folder from its CD or DVD, or the DVD's `.iso` itself, read in place (the DVD carries Zork Nemesis too). |
 | Infocom's games | The story files (`.z3`, `.z5`, `.z6`); Beyond Zork's and Zork Zero's pictures from their Blorb file beside the story, with the same name (`zork0-r393-s890714.blb`). |
 
-### Running
+## Running
 
-With the [.NET 10 runtime](https://dotnet.microsoft.com/download), install the player from NuGet:
-
-```
-dotnet tool install -g Gue.Player
-gue <game folder, .iso or story file>
-```
-
-`gue <folder> --list` lists the games a folder holds; when it holds more than one, `--game ID`
-picks one (`rtz`, `znemesis`, `zgi`, `zork1-r88`).
+`gue <game>` plays the game in a window. `gue <folder> --list` lists the games a folder holds;
+when it holds more than one, `--game ID` picks one (`rtz`, `znemesis`, `zgi`, `zork1-r88`).
 
 | Option | What it does |
 |---|---|
@@ -93,7 +128,7 @@ Return to Zork's and the Z-Vision games' saves are in ScummVM's format. Alt+Ente
 to the full screen and back; Ctrl+Alt+Up and Ctrl+Alt+Down change the volume, and Ctrl+Alt+M
 mutes it.
 
-### Headless
+## Headless
 
 The same engines run without a window, for a number of ticks of 1/60 s, from scripted clicks and
 keys, and write what they show and play:
@@ -106,15 +141,7 @@ gue <game> --headless 3600 --click 3000:320,352 --screenshot end.png --wav sound
 presses a key at a tick (`F2`, `Escape`, `Return`, or a character). For a Z-machine game,
 `--transcript FILE` runs it with no screen at all and writes its text (`-` for the console).
 
-### As a library
-
-The engines are libraries on nuget.org too, behind the same host contract:
-
-```
-dotnet add package Gue.Made
-dotnet add package Gue.ZVision
-dotnet add package Gue.ZMachine
-```
+## Using the library
 
 Each engine is a provider. An `EngineRegistry` of them finds the games at a path (a game's folder,
 a disc image, or a story file) and creates the engine for one, which a host then runs: the

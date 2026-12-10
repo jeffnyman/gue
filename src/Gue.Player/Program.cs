@@ -74,6 +74,12 @@ internal static class Program
             return 0;
         }
 
+        if (args is ["--help"] or ["-h"])
+        {
+            PrintUsage();
+            return 0;
+        }
+
         if (Parse(args) is not { } options)
         {
             PrintUsage();
