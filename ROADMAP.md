@@ -45,12 +45,13 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 
 | Area | Where it stands | Main open items |
 |---|---|---|
-| Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.ZMachine`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. CI on Windows, Linux and macOS; NuGet packages published from a tag, as Maniacal's; 1.0.0 on nuget.org, with players for each platform on the GitHub releases. | The browser host (see "Later"). |
+| Solution | `Gue.Core`, `Gue.Audio`, `Gue.Host.Sdl`, `Gue.Made`, `Gue.ZVision`, `Gue.ZMachine`, `Gue.Player` (`gue`), the tests and dump tools; builds warning-free. CI on Windows, Linux and macOS; NuGet packages published from a tag, as Maniacal's; 1.0.0 on nuget.org, with players for each platform on the GitHub releases. | The browser host (see "Browser host stages"). |
 | MADE detection | ScummVM's Return to Zork table ported; finds the game in `_gue/_games/return-to-zork/scummvm`. | Nothing. |
 | MADE resources | Archive index, pictures, animations, fonts, menus, sounds, music, `.red` unpacking; every resource in the RTZ archive decodes. | Nothing. |
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
 | Z-MACHINE | ZM0 to ZM3 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected and played in the window with saves: versions 1 to 5, Beyond Zork with its title, map, colours and mouse, and Zork Zero with its pictures, windows and mouse; and a text-only transcript. | Nothing known. |
+| Browser host | Planned: B0 to B4 in "Browser host stages". | B0, the host and the page. |
 
 ## Game data
 
@@ -917,6 +918,85 @@ Gue.ZMachine 131, Gue.ZVision 133, Gue.Made 34). 0.2.0 chooses an API, in the sh
 - On Windows the player is still a console program, so a double-click also opens a console
   window, where its log goes.
 
+## Browser host stages
+
+The games played from a web page, as Daventry's and Distaff's are. Daventry's `Host.Browser` and
+`Web` (1.0.x, about 1,800 lines with a 500-line JavaScript module) are copied and renamed, as the
+SDL host was; nothing references Daventry. The page holds no game data: the player picks a folder,
+and the page may keep it in the browser.
+
+What is known before starting:
+
+- Already in `Gue.Core`, from the copy of Daventry's: `MemoryGameContainer`,
+  `SubfolderGameContainer` and the managed `Md5` (the runtime's is not in the browser). No engine
+  starts a thread, so the single-threaded page can tick them as the SDL host does.
+- Sizes: Return to Zork's `scummvm` folder is 251 MB, the Infocom stories 78 MB in all, which
+  Daventry's way of reading a picked game whole into memory takes (King's Quest 7, 517 MB, plays
+  that way). Zork Nemesis's folder is 1.4 GB (`zassets` 631 MB, `Disc2` 392 MB, `Disc3` 387 MB);
+  Grand Inquisitor is here only on the 4.6 GB DVD image. See B2.
+- The engines read through `IGameContainer.Open`, synchronously; a browser reads a picked file's
+  Blob asynchronously.
+- Saves are 90 to 120 KB (`rtz.001`, `zgi.001`), so local storage holds a few dozen, as for
+  Daventry's SCI games.
+- Speed is unknown: the OPL3 and MT-32 emulation, FLAC, the Z-Vision panorama warp at 640x480,
+  TrueMotion video and the TrueType text are heavier than anything Daventry's page runs (SCI at
+  0.3 to 0.6 ms a tick, interpreted).
+
+### B0. The host and the page
+
+- `Gue.Host.Browser`, a Razor class library, from `Daventry.Host.Browser`: the canvas driver with a
+  true-colour path added (`ITrueColorGraphicsDriver`, for Z-Vision and the Z-machine), Web Audio,
+  keys and mouse, local storage saves, the tick scheduler and the IndexedDB library of kept games;
+  the JavaScript module as `gue.js`.
+- `Gue.Web`, the standalone WebAssembly page: the folder picker, a story file picker for the
+  Z-machine (with its Blorb), "Your games", the saves panel, and an MT-32 ROM picker kept as an
+  asset, as Daventry's SoundFont is (`Mt32RomSet.Select` takes the ROMs' bytes).
+- `tools/BrowserSmoke` from Daventry's: headless Chrome over the DevTools protocol.
+- Done when: the solution builds warning-free with the two projects, and the page loads and
+  detects a picked game.
+
+### B1. The Z-machine and Return to Zork in the page
+
+- Zork I typed through its opening, Beyond Zork's map and mouse, Zork Zero's pictures and windows.
+- Return to Zork: the opening, a PMV movie, the CD audio from FLAC, the AdLib music and the MT-32
+  with picked ROMs, a save and a restore across a reload of the page.
+- Measured: the time a tick takes in each, on the interpreted runtime. If it does not keep up,
+  ahead-of-time compilation (`wasm-tools`, `-p:WasmAot=true`, as Daventry's page allows) and
+  what it costs in download size.
+
+### B2. Large games: a decision
+
+The Z-Vision games are too large to be sure of reading whole. To settle, by measurement, before B3:
+
+- Whole in memory: whether Chrome and the .NET browser runtime's heap take Nemesis's 1.4 GB, and on
+  what kind of machine. The simplest, if it works; it cannot take the DVD image.
+- Files read on demand. Either the runtime in a Web Worker, with the picked files copied once into
+  the origin private file system, whose synchronous access handles fit `IGameContainer` as it is
+  (the largest change: the canvas through an `OffscreenCanvas`, sound and input posted between the
+  worker and the page); or the files a location needs read ahead, before it is entered, and
+  awaited through `FrameScheduler` as the engines' other waits are. Reading the DVD image in place
+  needs one of these.
+- Recorded here: what was measured and the way chosen.
+
+### B3. Zork Nemesis and Grand Inquisitor in the page
+
+- The way B2 chose. Then the walkthrough's opening in each game: panoramas and turning, the
+  cursors, an AVI video with its sound, subtitles and menus in the TrueType fonts, a save and a
+  restore through the games' own screens.
+- Measured: the panorama warp and TrueMotion decoding per tick; ahead-of-time compilation if B1
+  did not already need it.
+
+### B4. Packages and the published page
+
+- `Gue.Host.Browser` as the eighth package: new public API, so 1.1.0, documented and guarded by the
+  `PublicAPI` files as the other libraries are.
+- `Gue.Web` on GitHub Pages from release tags and by hand, as Daventry's workflow (with the
+  WebAssembly workload its runner's SDK names).
+- The README: playing in the browser, what the page keeps and where, and its limits.
+
+Not planned: touch input (a phone has no keyboard for the Z-machine, and Daventry's page has none
+either), and Blazor Server (the engines have to run in the page).
+
 ## Later
 
-- A browser host, modelled on Daventry's `Host.Browser`, once the SDL player is solid.
+- Nothing yet.
