@@ -51,7 +51,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
 | Z-MACHINE | ZM0 to ZM3 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected and played in the window with saves: versions 1 to 5, Beyond Zork with its title, map, colours and mouse, and Zork Zero with its pictures, windows and mouse; and a text-only transcript. | Nothing known. |
-| Browser host | B0 to B2 done: the page plays Return to Zork and the Infocom stories, keeps games and saves; see "Browser host stages". | B3, the decision on large games; then B4 and B5. |
+| Browser host | B0 to B3 done: the page plays Return to Zork and the Infocom stories, keeps games and saves; Zork Nemesis fits whole when the page is compiled ahead of time; see "Browser host stages". | B4, Zork Nemesis in the page; then B5; Grand Inquisitor later, in B6. |
 
 ## Game data
 
@@ -941,7 +941,8 @@ What is known before starting:
   Daventry's SCI games.
 - Speed is unknown: the OPL3 and MT-32 emulation, FLAC, the Z-Vision panorama warp at 640x480,
   TrueMotion video and the TrueType text are heavier than anything Daventry's page runs (SCI at
-  0.3 to 0.6 ms a tick, interpreted).
+  0.3 to 0.6 ms a tick, interpreted). Measured since: Return to Zork keeps up interpreted (B2);
+  Zork Nemesis needs the page compiled ahead of time (B3).
 
 ### B0. The host and the page: done (2026-12-10)
 
@@ -1027,27 +1028,50 @@ Checked in headless Chrome, with the page published in Release and nothing chang
 - Found along the way: the DOS folder's CD music is `rtz_NN.ogg`, for DOSBox, which GUE does not
   read; the ScummVM folder's FLAC tracks are the ones to pick, as before.
 
-### B3. Large games: a decision
+### B3. Large games: a decision: done (2026-12-10)
 
-The Z-Vision games are too large to be sure of reading whole. To settle, by measurement, before B4:
+Measured in headless Chrome, with the page as it is (every picked file read whole into a
+`MemoryGameContainer`):
 
-- Whole in memory: whether Chrome and the .NET browser runtime's heap take Nemesis's 1.4 GB, and on
-  what kind of machine. The simplest, if it works; it cannot take the DVD image.
-- Files read on demand. Either the runtime in a Web Worker, with the picked files copied once into
-  the origin private file system, whose synchronous access handles fit `IGameContainer` as it is
-  (the largest change: the canvas through an `OffscreenCanvas`, sound and input posted between the
-  worker and the page); or the files a location needs read ahead, before it is entered, and
-  awaited through `FrameScheduler` as the engines' other waits are. Reading the DVD image in place
-  needs one of these.
-- Recorded here: what was measured and the way chosen.
+- The ceiling: the published runtime's WebAssembly memory is capped at 2 GB (Emscripten's heap
+  maximum, in `dotnet.native.js`).
+- Zork Nemesis's `scummvm` folder (1.4 GB, 3,676 files, the largest 24 MB) is read whole in under
+  30 seconds and detected. The heap settles at 1,848 MB and stays there through the title, New
+  Game, the opening video and play.
+- Too slow interpreted: 22 to 24 ms a tick through the title and the videos, against 16.7 ms, so
+  about 42 ticks a second. Sound never ran short.
+- Compiled ahead of time (`-p:WasmAot=true`, about two minutes to publish): 1.5 to 1.9 ms a tick
+  and 60 ticks a second, from the title through the opening video into the first panorama at the
+  Temple of Agrippa, turning with the mouse; the heap is 1,558 MB with the game loaded. The
+  download grows from about 5.5 MB to 8.5 MB compressed (the runtime's `.wasm` from 0.9 MB to
+  4.4 MB).
+- Not faults, though they first looked like ones: Nemesis's title buttons answer only once its
+  video has played out, and a video is skipped with Space, not Escape, as in ScummVM.
+- Grand Inquisitor is here only as its 4.6 GB DVD image, more than twice the ceiling, so it cannot
+  be read whole however the page is built.
 
-### B4. Zork Nemesis and Grand Inquisitor in the page
+Chosen:
 
-- The way B3 chose. Then the walkthrough's opening in each game: panoramas and turning, the
-  cursors, an AVI video with its sound, subtitles and menus in the TrueType fonts, a save and a
-  restore through the games' own screens.
-- Measured: the panorama warp and TrueMotion decoding per tick; ahead-of-time compilation if B2
-  did not already need it.
+- Whole in memory, as now, for Zork Nemesis, with the published page compiled ahead of time. No
+  new reading code.
+- Grand Inquisitor waits for files read on demand, its own stage (B6), after the page is
+  published.
+- Not settled, and left to B4: keeping the 1.4 GB folder in the browser; machines with less
+  memory, where 1.56 GB of the 2 GB may not be had; and whether a 4 GB ceiling
+  (`EmccMaximumHeapSize`) works with the .NET runtime.
+
+### B4. Zork Nemesis in the page
+
+- The page compiled ahead of time by default (`Gue.Web`'s `WasmAot`), and Return to Zork and the
+  Infocom stories checked again on it.
+- Zork Nemesis picked as its `scummvm` folder, then the opening as the walkthrough test plays it:
+  the title, New Game, the opening video skipped with Space, the Temple of Agrippa's panoramas
+  and turning, the cursors, an AVI video with its sound, subtitles and menus in the TrueType
+  fonts, a save and a restore through the game's own screens, across a reload of the page.
+- Kept in the browser: whether IndexedDB takes the 1.4 GB, how long it takes, and that the game
+  plays from the kept copy.
+- Measured: the panorama warp and the TrueMotion decoding per tick, and the heap through play.
+  What the page says when memory runs out, rather than failing silently.
 
 ### B5. Packages and the published page
 
@@ -1056,6 +1080,16 @@ The Z-Vision games are too large to be sure of reading whole. To settle, by meas
 - `Gue.Web` on GitHub Pages from release tags and by hand, as Daventry's workflow (with the
   WebAssembly workload its runner's SDK names).
 - The README: playing in the browser, what the page keeps and where, and its limits.
+
+### B6. Grand Inquisitor, files read on demand
+
+- Its DVD image (4.6 GB) cannot be held in the 2 GB the runtime has, so its files are read when
+  the game asks for them. Either the runtime in a Web Worker, with the picked files copied once
+  into the origin private file system, whose synchronous access handles fit `IGameContainer` as
+  it is (the canvas through an `OffscreenCanvas`, sound and input posted between the worker and
+  the page); or the files a location needs read ahead, before it is entered, and awaited through
+  `FrameScheduler` as the engines' other waits are.
+- Then Grand Inquisitor's opening as its walkthrough plays it, as B4 does for Nemesis.
 
 Not planned: touch input (a phone has no keyboard for the Z-machine, and Daventry's page has none
 either), and Blazor Server (the engines have to run in the page).
