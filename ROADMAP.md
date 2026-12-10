@@ -51,7 +51,7 @@ belong to GUE, and a fix in one project does not reach the other on its own.
 | MADE engine | Database, interpreter, kernel functions, screen and visual effects, digital sound and voices, CD audio, PMV movies, AdLib and MT-32 music, saves through the game's screens. Plays in the window. | Nothing known. |
 | ZVISION | Z0 to Z6 done, with a walkthrough test: detection and data access (both games from a folder or the DVD image), the scripts, the screen (panoramas, tilts, turning, cursors, region effects), the controls, the sound, the RLF and AVI animations and videos, the text and subtitles in TrueType fonts, the menus, and saves in ScummVM's format through the games' own screens. | Nothing known. |
 | Z-MACHINE | ZM0 to ZM3 done: Rezrov's interpreter copied in with its tests, every story in `_gue/_zcode` detected and played in the window with saves: versions 1 to 5, Beyond Zork with its title, map, colours and mouse, and Zork Zero with its pictures, windows and mouse; and a text-only transcript. | Nothing known. |
-| Browser host | B0 and B1 done: the page plays Return to Zork and Zork I, and keeps games; see "Browser host stages". | B2, the Z-machine and Return to Zork in the page; then B3 to B5. |
+| Browser host | B0 to B2 done: the page plays Return to Zork and the Infocom stories, keeps games and saves; see "Browser host stages". | B3, the decision on large games; then B4 and B5. |
 
 ## Game data
 
@@ -1005,14 +1005,27 @@ thread to block on, and the browser gives .NET none.
   page, Zork I is picked, detected, kept and typed through its opening ("open mailbox", "read
   leaflet", "north"), with the status line following.
 
-### B2. The Z-machine and Return to Zork in the page
+### B2. The Z-machine and Return to Zork in the page: done (2026-12-10)
 
-- Zork I typed through its opening, Beyond Zork's map and mouse, Zork Zero's pictures and windows.
-- Return to Zork: the opening, a PMV movie, the CD audio from FLAC, the AdLib music and the MT-32
-  with picked ROMs, a save and a restore across a reload of the page.
-- Measured: the time a tick takes in each, on the interpreted runtime. If it does not keep up,
-  ahead-of-time compilation (`wasm-tools`, `-p:WasmAot=true`, as Daventry's page allows) and
-  what it costs in download size.
+Checked in headless Chrome, with the page published in Release and nothing changed to get there:
+
+- Zork I typed through its opening. Beyond Zork, picked with its Blorb: the title picture, the
+  character setup, and the Hilltop with its boxed description and map. Zork Zero, picked with its
+  Blorb: the border and the room pictures, the banner, the paged [MORE]s, and a click on the
+  compass rose's E, which entered "east" and walked to the Kitchen.
+- Return to Zork, played from the copy kept in the browser: the intro movie, the credits and play
+  in the Valley of the Vultures, with the AdLib music and the CD tracks from the ScummVM folder's
+  FLAC files (no track missing). F2, slot 1, "Valley" and "save" wrote `rtz.001` to local storage.
+  In a new browser session the save was still listed, the game's F3 screen showed it, and loading
+  it went back to the valley. With the MT-32 picked and its 1.07 control and PCM ROMs chosen, the
+  page named the ROMs and the game played, its ticks taking about twice as long.
+- Measured: 0.3 to 0.6 ms a tick for the Z-machine stories; 0.4 to 2.5 ms for Return to Zork with
+  AdLib, and 1.0 to 1.8 ms with the MT-32, against the 16.7 ms a tick at 60 a second. Sound never
+  ran short. Ahead-of-time compilation is not needed for these on the development machine; a
+  slower machine might still want it. During movies the host ticks 20 to 30 times a second because
+  MADE asks to be woken when its next frame is due.
+- Found along the way: the DOS folder's CD music is `rtz_NN.ogg`, for DOSBox, which GUE does not
+  read; the ScummVM folder's FLAC tracks are the ones to pick, as before.
 
 ### B3. Large games: a decision
 
